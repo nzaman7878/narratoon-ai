@@ -1,76 +1,163 @@
-# Narratoon AI · Delivery plan
+# Narratoon AI · Implementation and review plan
 
-[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · [Stitch handoff](../design/README.md)
+[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · [Stitch handoff](../design/README.md) · [QA matrix](TESTING-PLAN.md)
 
-**Current checkpoint — awaiting the complete Stitch design.** No implementation phase has started. Work on one phase at a time. Start Phase 0 only after the creator approves the whole design and authorizes implementation.
+**Current checkpoint — awaiting the complete Stitch design and creator approval.** No implementation has started. No application setup or testing is needed for this planning change.
 
-## Before Phase 0
+| Current progress | Next action |
+| --- | --- |
+| 0 of 31 phases accepted | Review the design handoff, approve the complete design and explicitly start 0.1 |
 
-1. Prepare Git, [design files](../design/README.md), a tracked [.env.example](../.env.example) and an ignored local `.env`. Use no credentials for planning. Confirm the target GitHub repository and base branch before pushing. Keep local work local until a remote is agreed.
-2. The creator directs the UI/UX in Stitch. Use Stitch MCP when connected, or review the creator’s exported screens and specifications. Cover the full workflow, responsive layouts, error states and later V1 controls. Keep extension controls out of the MVP build.
-3. Review the complete set together. Record the exact Stitch version or dated export, approved palette, component states and screen references in the design handoff. Resolve gaps before coding. The old interactive demo illustrates flow only. Exclude green throughout the new UI, including success states.
-4. Commit the approved handoff as `design: record approved Narratoon workspace and component states`. Record the approval and wait for the creator to start Phase 0. This checkpoint does not change PRD phase numbering.
+The seven numbered headings match the PRD milestones. Each decimal ID is a separate implementation, commit and review. **Stop after every ID.** Approval of one ID does not approve the remaining work in its milestone. Only the creator can accept a phase.
 
-## Review cycle for every phase
+## Before implementation
 
-1. **Scope.** Start from the last accepted commit. Name the current phase, approved design references, affected files and acceptance tests. Check the working tree first and preserve unrelated edits. Create the single phase branch listed below from the accepted base.
-2. **Build and verify.** Implement only that row. Self-review the diff, run applicable [test cases](TESTING-PLAN.md) and record blocked or unrun checks. For every UI change compare desktop and narrow screenshots with the approved Stitch frames. Request a design decision for uncovered behavior.
-3. **Commit for review.** Stage only relevant files and review the staged diff. Commit the working phase using the suggested subject below. With a confirmed GitHub remote, push the branch and open one review pull request for the phase. Otherwise hand over the local branch and commit hash. Never include credentials, private recordings or generated masters.
-4. **Pause for the creator.** Share the review record below. The creator can review code, exercise the app and run quality checks in parallel against the same commit. Keep that commit stable. Do not start the next phase while review is open.
-5. **Fix and retest.** Reproduce each reported issue, add a regression check, fix it on the same branch and rerun affected tests. Commit separately, for example `fix(render): preserve captions after scene reorder`. Update the same pull request and hand over the new hash for another review. Preserve earlier commits so the creator can compare revisions.
-6. **Close.** Advance only after explicit creator acceptance of the latest revision and resolution or agreed deferral of findings. Record the accepted hash and outstanding items. Merge through the agreed repository workflow once authorized. Start the next branch from that accepted base only when the creator gives the go-ahead. Passing tests or silence never count as approval.
+- Keep the [environment template](../.env.example) in Git and private local settings in ignored `.env`. Record required tools and versions as each becomes necessary. Never commit secrets, private recordings or generated masters.
+- Review the creator’s complete Stitch project via MCP or supplied dated exports. Cover D01–D09, responsive states, errors and recovery. The old demo is for navigation only. Exclude green from the new interface. Only the creator selects a palette.
+- Record the approved frames, design version and decisions in the handoff. Commit as `design: record approved Narratoon workspace and component states`. Wait for authorization before 0.1. Extension screens stay out of the MVP build.
 
-| Phase branch | Suggested primary commit | Review focus |
+## One phase at a time
+
+1. **Start from the accepted base.** Confirm the requested ID, latest approved revision, scope, affected files and relevant tests. Preserve unrelated edits. Create the branch in the commit list below. Mark the row **In progress**. Do not implement neighboring rows.
+2. **Check the work.** Review the diff, run applicable automated tests and manually verify what is possible locally. Compare UI changes with approved Stitch frames at desktop and narrow widths. Add each extra check requested by the creator to the review log, run it and report the evidence. Identify exactly what requires the creator’s device, account or judgment.
+3. **Update this file and commit together.** Update the phase status, current checkpoint and progress. Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
+4. **Publish a stable review revision.** Inspect staged files, commit and push the phase branch to GitHub. Open or update one review pull request for that ID where available. Share the exact commit link, base-to-head comparison, changed files and test report. If publishing fails, report the local SHA and blocker. Never claim a push or review happened without confirmation.
+5. **Pause for manual review.** The creator can inspect the committed files, run QA and review the design in parallel on the same SHA. State what works, what failed, what remains unverified and whether the revision is ready for acceptance. Give exact setup and test steps, including expected and incorrect outcomes. If no setup is needed, say so. Keep the revision stable while the creator reviews it.
+6. **Respond to findings.** Mark **Changes requested**, record each issue or additional check, reproduce it and compare actual with expected behavior. Add a regression test where practical. Fix on the same branch, rerun the affected checks, update this plan and push a separate commit such as `fix(render): preserve captions after scene reorder`. Share both the incremental diff and new review SHA. Return to step 5. Never amend away a reviewed commit.
+7. **Close only on an explicit decision.** Record the creator’s approval of the latest tested SHA, date and any agreed deferrals. Update the accepted count and commit the acceptance record separately as `docs(plan): record acceptance of phase <ID>`. Keep this commit documentation-only. Merge only when authorized. An accepted phase can remain paused. Start the next ID only when the creator explicitly says to proceed.
+
+## How to read the checks
+
+Each phase inherits the accepted setup from prior phases. Use disposable test data. Supply the exact working directory, tested commands and fixture paths at handoff. The checks below describe future behavior. They are not completed test results.
+
+- **Pass** means observed behavior matches the expected result and all required checks ran. Recommend acceptance and wait.
+- **Fail** means a result differs from the expected behavior. Explain the impact, reproduction steps and fix. Recommend holding acceptance.
+- **Blocked** means a dependency or required manual check is missing. State what is needed and which evidence is still missing. Mark unrun optional checks **Not run**. Never count either as a pass.
+
+## Phase checklist
+
+### 0 · Feasibility
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 0.1 | Planned | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
+| 0.2 | Planned | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
+| 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
+
+### 1 · Rendering engine
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 1.1 | Planned | Implement the [scene contract](SCENE-SCHEMA.md) and migration fixture. T03 | Load the valid fixture and its broken variants. | Duplicate an ID and remove p2. Approval fails at the right fields before encoding. |
+| 1.2 | Planned | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
+| 1.3 | Planned | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
+| 1.4 | Planned | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
+| 1.5 | Planned | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
+
+### 2 · Local foundation
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 2.1 | Planned | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
+| 2.2 | Planned | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
+| 2.3 | Planned | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
+| 2.4 | Planned | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
+| 2.5 | Planned | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
+| 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
+| 2.7 | Planned | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
+| 2.8 | Planned | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
+| 2.9 | Planned | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
+| 2.10 | Planned | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
+
+### 3 · Optional AI
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 3.1 | Planned | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
+| 3.2 | Planned | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
+| 3.3 | Planned | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
+| 3.4 | Planned | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
+
+### 4 · Editing and revision
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 4.1 | Planned | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
+| 4.2 | Planned | Add scene and global proposals, ambiguity handling, diff, discard and restore. D04, D06, T09 | Select scene three and open a second editing tab. | Ask for larger labels. Only scene three changes. Reject stale proposals and require a new story approval for changed meaning. |
+| 4.3 | Planned | Connect revision invalidation, preview corrections and history to rendering. D04–D07, T05, T07, T09 | Save a reviewed master and cache report. | Compare label, caption, voice and scene-order edits. Verify expected rebuilds and zero speech calls for spelling. Approve every new export separately. |
+| 4.4 | Planned | Review Flows A–G and resolve responsive, focus and recovery issues. D01–D08, T17 | Use the approved frames, keyboard, screen reader, reduced motion, 320 px width and 200% zoom. | Compare captures, navigate without a mouse and check mixed text. Every action remains reachable and status changes are announced. |
+
+### 5 · MVP evaluation
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 5.1 | Planned | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
+| 5.2 | Planned | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
+
+### 6 · Personal V1 extension
+
+| ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
+| --- | --- | --- | --- | --- |
+| 6.1 | Planned | After separate extension authorization implement the four later templates. D09, T20 | Use supplied numerical notes and a labeled illustrative dataset. | Review all four schematics and renders. Reject invented chart values and check their source labels. |
+| 6.2 | Planned | Add optional local catalog, imports, rights, audition, trim, fades and cue editing. D09, T19 | Start with effects off and licensed test clips. | Enable effects, move a cue, edit its phrase and remove a clip. Missing anchors and files require review. |
+| 6.3 | Planned | Add gain, solo, mute, ducking, peak limits and final V1 verification. D09, T19–T20 | Use overlapping loud clips, a long tail and multilingual recordings. | Mute and remix. Preserve speech, silent segments, caption timing and duration. Check the last word, rerun T01–T18 and record the V1 decision. |
+
+## GitHub branch and commit list
+
+Use the suggested subject when it accurately describes the delivered change. Include the phase ID in the commit body. Keep review fixes and additional checks on the original branch.
+
+| ID | Branch | Suggested first commit |
 | --- | --- | --- |
-| `phase/0-feasibility` | `feat(prototype): render the multilingual internet explainer locally` | Playback, cue timing and measured resource use |
-| `phase/1-rendering` | `feat(render): compile validated scenes and reuse unchanged segments` | T03–T05, T08 |
-| `phase/2-foundation` | `feat(workspace): support offline creation, recovery and approved exports` | T01, T10, T12–T17, manual screens |
-| `phase/3-ai` | `feat(ai): add optional planning and speech with manual fallback` | T02, T07, T11, T14, T18 |
-| `phase/4-editing` | `feat(editor): add translation drafts and selective revisions` | T06–T09, T17 and full Stitch comparison |
-| `phase/5-evaluation` | `test(mvp): record multilingual release and performance results` | T01–T18, all 20 topics and release decision |
-| `phase/6-extension` | `feat(studio): add four scene templates and local sound effects` | T19–T20 and MVP regressions after separate extension approval |
+| 0.1 | `phase/0.1-workspace` | `chore(workspace): establish local TypeScript tools and startup checks` |
+| 0.2 | `phase/0.2-sample` | `feat(prototype): animate the router example from a timed fixture` |
+| 0.3 | `phase/0.3-playback` | `feat(prototype): export a multilingual phone playback benchmark` |
+| 1.1 | `phase/1.1-contracts` | `feat(schema): validate versioned scene and phrase references` |
+| 1.2 | `phase/1.2-templates` | `feat(visuals): register local assets and four MVP templates` |
+| 1.3 | `phase/1.3-timing` | `feat(timeline): compile measured speech and caption boundaries` |
+| 1.4 | `phase/1.4-encode` | `feat(render): validate assembled vertical video and audio` |
+| 1.5 | `phase/1.5-cache` | `perf(render): reuse verified scene segments across revisions` |
+| 2.1 | `phase/2.1-storage` | `feat(storage): persist projects and protect private media` |
+| 2.2 | `phase/2.2-api` | `feat(api): expose versioned local project commands` |
+| 2.3 | `phase/2.3-jobs` | `feat(worker): checkpoint jobs and fence stale attempts` |
+| 2.4 | `phase/2.4-library` | `feat(library): build the project dashboard and navigation` |
+| 2.5 | `phase/2.5-idea` | `feat(editor): capture manual ideas and video language` |
+| 2.6 | `phase/2.6-storyboard` | `feat(editor): author scenes and preserve draft history` |
+| 2.7 | `phase/2.7-recordings` | `feat(audio): import speech and edit phrase timing manually` |
+| 2.8 | `phase/2.8-progress` | `feat(workspace): submit approved stories and recover progress` |
+| 2.9 | `phase/2.9-export` | `feat(export): review and download the approved master` |
+| 2.10 | `phase/2.10-backup` | `feat(storage): verify backups and recover from low disk space` |
+| 3.1 | `phase/3.1-providers` | `feat(ai): gate provider access and disclose outbound content` |
+| 3.2 | `phase/3.2-planning` | `feat(ai): propose validated topic ideas and storyboards` |
+| 3.3 | `phase/3.3-voices` | `feat(speech): preview tested voices and cache approved narration` |
+| 3.4 | `phase/3.4-quota` | `fix(ai): recover partial generation after provider failures` |
+| 4.1 | `phase/4.1-translation` | `feat(editor): create translated drafts without losing originals` |
+| 4.2 | `phase/4.2-revisions` | `feat(editor): review scoped conversational changes` |
+| 4.3 | `phase/4.3-regeneration` | `feat(render): rebuild only affected assets after edits` |
+| 4.4 | `phase/4.4-accessibility` | `fix(ui): align the complete workspace with approved Stitch screens` |
+| 5.1 | `phase/5.1-regression` | `test(mvp): verify offline and assisted workflows end to end` |
+| 5.2 | `phase/5.2-quality` | `test(mvp): publish creator ratings and hardware evidence` |
+| 6.1 | `phase/6.1-extra-templates` | `feat(visuals): add comparison, timeline, chart and sequence templates` |
+| 6.2 | `phase/6.2-effects` | `feat(audio): manage licensed effects and anchored cues` |
+| 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
-### Review record
+## Review log
 
-Use this in each GitHub pull request or local review handoff. Report the exact tested revision again after every fix.
+No implementation records yet. Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
 
 ```text
-Phase and goal
-Branch, base SHA, review SHA and pull request link if available
-Approved design version and screen IDs
-Changes and exclusions
-Setup, run commands, sample inputs and expected results
-Test IDs, commands, results, skipped checks and reasons
-Screenshots or local evidence paths
-Creator findings, reproduction steps, fix SHAs and retest results
-Decision — awaiting review / changes requested / accepted
-Accepted SHA, date and authorization to proceed
+Date / phase ID / delivery, fix, check or decision
+Status / branch / base SHA / previous review SHA / PR link if available
+Goal / changed files / Stitch version and frames / exclusions
+Setup changes / working directory / exact commands / fixture paths / cleanup
+Automated and manual checks / expected vs observed / pass, fail, blocked or not run
+Creator QA steps / correct result / failure signs / evidence to return if it fails
+Finding or requested check ID / reproduction / impact / resolution / regression evidence
+Assessment / known risks / recommendation to accept or hold
+Creator decision / accepted SHA and date / agreed deferrals / permission to start next ID
 ```
 
-## Sequence and dependencies
+## Controls across phases
 
-The first milestone answers whether a local PC can create a convincing short. Build the evidence below in order. Each exit test uses a saved input and repeatable procedure. No phase is reported complete by this design.
+A contract change includes a migration example, reader compatibility test and updated fixture. A template change increments the registry version and invalidates dependent segments. A provider change requires fresh eligibility and listening checks. Keep rendering concurrency low on constrained hardware and release alignment resources before rendering. Track peak memory, temporary storage and elapsed time before making hardware claims.
 
-| Phase | Build in order | Evidence required to proceed |
-| --- | --- | --- |
-| 0 · Feasibility | Handwrite an eight-scene internet explanation. Record speech, time phrases, animate one packet and export. Repeat with Hindi and both Hinglish scripts. | Full phone playback, measured cue drift, hardware and storage log, manual timing when alignment is unavailable |
-| 1 · Rendering | Implement strict [contracts](SCENE-SCHEMA.md), asset registry and four templates. Build the [frame compiler](RENDERING-ENGINE.md), segment cache and validation. | Internet and photosynthesis fixtures pass. A label edit changes one segment. Invalid plans fail before encoding |
-| 2 · Foundation | Implement [repositories](DATABASE-SCHEMA.md), private storage, [API](API-SPECIFICATION.md), one worker, manual editor, player and export. Add history, cleanup and restore. | Offline Flow G from a blank library, duplicate submission, crash recovery and verified restore |
-| 3 · AI | Implement [provider adapters](AI-PIPELINE.md) with fixtures first, disclosure, capability checks, text validation, tested voices, alignment and recording fallback | Simulate quota and malformed output. Record separate live eligibility results per language. No paid calls |
-| 4 · Editing | Finish [workspace interactions](UI-UX-SPECIFICATION.md), conversational proposals, translation forks, caption review and invalidation | Complete Flows A–F. Demonstrate a mixed-script edit with zero TTS and an unchanged prior export |
-| 5 · MVP evaluation | Freeze registry, model settings and test inputs. Execute [release matrix](TESTING-PLAN.md) | Publish observed rates, timings, hardware profiles and unresolved defects. Require approval of release evidence |
-| 6 · Personal V1 extension | Add comparison, timeline, chart and step sequence, then local SFX catalog, editing, ducking and mix | Verify chart provenance, rights and audio bounds. Repeat MVP checks |
-
-## First implementation tasks
-
-1. Establish the [workspace modules](ARCHITECTURE.md) and one shared TypeScript configuration. Pin dependency versions after the first successful local build. Document supported Node, MongoDB, browser and FFmpeg versions from that run.
-2. Keep versioned example plans, licensed local assets and short original test recordings outside user project storage. Make a local render entry point accept a fixture and output directory. Return a manifest, validation report and MP4.
-3. Use the router example for the first narrow test. At frame 45 the server appears and the packet begins moving. At frame 102 the caption ends. Verify the single scene before assembling the full story.
-4. Benchmark CPU-only first. Run cold and warm renders, edit one label and repeat. Capture wall time by stage, peak memory, peak disk, cache hits, preview startup and final size. Compare automated alignment to hand marks.
-5. If memory is excessive, reduce concurrency and release alignment before rendering. If automatic timing fails, keep phrase entry. If visuals are inadequate, expand the catalog or simplify the reviewed diagram before adding new templates.
-
-## Change controls
-
-A contract change includes a migration example, reader compatibility test and updated fixture. A template change increments its registry version and invalidates dependent segments. A provider change requires a fresh eligibility and voice check. UI changes include keyboard and narrow-screen checks. Keep timing, prior approvals, downloadable bytes and zero paid calls as regression gates.
-
-Keep Atlas synchronization, cloud backup, sign-in, billing, social publishing and background music outside these phases. Defer hardware promises until measured. Retry and lease defaults, layout margins and input limits remain adjustable implementation proposals.
+Keep Atlas synchronization, cloud backup, accounts, billing, social publishing and background music outside this plan. The MVP ends at 5.2. Phase 6.1 requires a separate decision to expand scope.
