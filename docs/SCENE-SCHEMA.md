@@ -1,0 +1,87 @@
+# Narratoon AI · Scene and timeline contracts
+
+[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
+
+## Version 1
+
+The shared TypeScript package owns strict Zod schemas. Use a partial editor shape for drafts, a complete plan for approval and a separate measured manifest for rendering. Unknown properties fail validation. The model supplies content only. Server code assigns or verifies IDs, resolves pins and creates timestamps.
+
+| Field | Constraint |
+| --- | --- |
+| plan.schemaVersion | Literal 1. Reject newer versions. Migrate older copies before editing. |
+| plan.title, audience, objective | Nonblank strings after trimming. Supply a visible general audience default. |
+| plan.language, captionScript | english + latin, hindi + devanagari, hinglish + roman or mixed |
+| plan.scenes | Nonempty ordered array, normally 6–10. Unique IDs and consecutive order from 1. |
+| scene.id, order, purpose, template | Stable across edits, new ID on duplicate. Registry decides supported templates. |
+| scene.language, captionScript | Equal to plan values. Caption script affects display only. |
+| narration | Original text plus pronunciations array of {phraseId, written, spoken} scoped to one unambiguous occurrence |
+| phrases | Unique local ID, spokenText and displayText. Ordered spoken text reconstructs narration after whitespace normalization, before pronunciation substitutions. |
+| objects | Unique local ID, asset catalog key, slot, label. Optional registered size preset. |
+| animations | Enumerated type, objectId, anchorPhraseId, optional offsetMs and optional word span inside that phrase. Path motion also needs from and to. |
+| estimatedDurationMs | Positive integer. Never substitute it for measured speech. |
+| sourceRefs?, illustrative? | References to stable note blocks. Require sourced or clearly illustrative numeric chart data in the extension. |
+| soundCues? | Extension only. Each has id, clipId, anchorId, offsetMs, trimStartMs, trimEndMs, gainDb, fadeInMs, fadeOutMs and muted. |
+
+## Planned scene
+
+This is scene three from the PRD. It is a fragment of a longer video.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "scene_03",
+  "order": 3,
+  "purpose": "Show the router forwarding a request",
+  "template": "process_flow",
+  "language": "hinglish",
+  "captionScript": "roman",
+  "narration": {
+    "text": "Router aapki request server tak bhejta hai.",
+    "pronunciations": []
+  },
+  "estimatedDurationMs": 3500,
+  "phrases": [
+    {"id": "p1", "spokenText": "Router aapki request", "displayText": "Router aapki request"},
+    {"id": "p2", "spokenText": "server tak bhejta hai.", "displayText": "server tak bhejta hai."}
+  ],
+  "objects": [
+    {"id": "r", "asset": "network.router", "slot": "left", "label": "Router"},
+    {"id": "s", "asset": "network.server", "slot": "right", "label": "Server"},
+    {"id": "p", "asset": "network.packet", "slot": "path", "label": ""}
+  ],
+  "animations": [
+    {"type": "reveal", "objectId": "r", "anchorPhraseId": "p1"},
+    {"type": "reveal", "objectId": "s", "anchorPhraseId": "p2"},
+    {"type": "move_along_path", "objectId": "p", "from": "r", "to": "s", "anchorPhraseId": "p2"}
+  ]
+}
+```
+
+## Registry and checks
+
+| Template | Slots | Allowed behavior |
+| --- | --- | --- |
+| hook | hero, optional badge | reveal, emphasis |
+| labeled_diagram | center, top, left, right, bottom | reveal, connect, emphasis |
+| process_flow | left, optional center, right, optional path | reveal, connect, move_along_path, emphasis |
+| takeaway | hero, optional summary | reveal, emphasis |
+
+Each occupied slot accepts one compatible asset. Registry entries include version, tags, type, viewBox, dimensions, named ports, compatible slots, source, rights, integrity hash and bundled file ID. A connector needs two distinct visible endpoints. Resolve reveals before movement at the same frame. Hide objects until their first reveal or motion. Enforce path endpoints in the same scene. Reject unsupported IDs, raw SVG, code, external URLs and arbitrary CSS. Suggest labeled primitives when an illustration is unavailable. Confirm the replacement before approval.
+
+Proposed initial limits are 48 grapheme clusters per label and 240 per caption phrase, subject to a stricter measured layout check. Reject a third caption line. Preserve conjuncts and vowel marks. Return errors with stable codes and field paths such as scenes[2].animations[2].to. When deleting a phrase list every broken anchor for repair. Renumber order without renaming surviving IDs.
+
+## Measured fragment
+
+```json
+{
+  "sceneId": "scene_03",
+  "durationMs": 3500,
+  "frameCount": 105,
+  "phrases": [
+    {"id":"p1","startMs":100,"endMs":1500,"startFrame":3,"endFrame":45},
+    {"id":"p2","startMs":1500,"endMs":3400,"startFrame":45,"endFrame":102}
+  ]
+}
+```
+
+Attach clip checksum, alignment method, confidence or manual confirmation, dependency versions and global scene offset in the containing manifest. Local intervals are half-open. Validate coverage, order, positive lengths and bounds in both units. A missing word span requires a reviewed phrase anchor if only phrase timing is available. The example packet starts at local frame 45. See [frame arithmetic](RENDERING-ENGINE.md).

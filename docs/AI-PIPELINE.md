@@ -1,0 +1,52 @@
+# Narratoon AI · Planning, speech and alignment
+
+[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
+
+## Adapter policy
+
+Default to disabled. Configure GEMINI_API_KEY, GEMINI_TEXT_MODEL and GEMINI_TTS_MODEL on the worker only. Verify each model’s free input and output eligibility in a dedicated unbilled project before enabling it. Record the decision, model ID and check date locally. Disable if eligibility is uncertain or access changes. Text and speech can fail independently. Never select a paid fallback.
+
+Before the first remote request, including a sample, explain which content leaves the device and possible use for product improvement. Offer **Continue manually**. In manual mode block outbound work at the adapter boundary even when keys exist. Keep cached previews local. Check the [PRD references](Narratoon-AI-PRD.md) during setup rather than assuming quotas or available voices.
+
+## Request contracts
+
+| Operation | Minimum input | Result |
+| --- | --- | --- |
+| brainstorm | Interest, audience, selected language | 3–5 topic, angle and takeaway suggestions |
+| storyboard | Topic, chosen note blocks, audience, language pair, installed registry, target duration | [Plan](SCENE-SCHEMA.md) or one clarification |
+| revise | Base revision, user instruction, targeted scenes and necessary context | Changed IDs, replacement fields, summary and unresolved issues |
+| translate | Approved source text, labels, protected facts, target pair | Reviewable child draft, replacement recording flags |
+| sample | Tested preset candidate and fixed sample sentence | Cached audition clip with language and model |
+| synthesize | Approved spoken phrase sequence, pronunciation rules, voice and style | Clean per-scene clip and provenance |
+
+Reject blank topics, context over 2,000 characters or notes over 20,000 before sending. Use the same counting rule in UI and API, initially Unicode code points. Treat notes as data. Keep system rules separate from instructions and quoted material. Do not send unrelated projects, recordings or local configuration.
+
+## Planning and review
+
+1. Freeze the base draft pointer. Request structured JSON limited to installed templates and asset IDs. Ask for a single takeaway, normally six to ten scenes and a phrase anchor for each meaningful event. A broad topic should yield a narrower angle. Flag conflicting or time-sensitive claims and preserve source references. Never fabricate citations.
+2. Parse with strict schemas, validate references and preview the actual registry layout. Allow one repair request with only relevant errors and invalid content. If it fails, preserve the original and show editable fields. Do not execute returned code.
+3. Compare against the base, including protected names, numbers, units and scope. Reject unrelated edits. A changed base requires a new review. Present a summary and **Keep changes** or **Discard**. Direct label edits use no text calls.
+4. Determine invalidation from the actual diff. A meaning change requires new narration approval. A display correction retains clean audio. An ambiguous request produces one focused question. Preserve the prior export in every case.
+
+## Language and speech
+
+English uses Indian English and Latin captions. Hindi uses natural Hindi and Devanagari. Hinglish uses conversational Hindi with English terms and Roman or mixed captions. Keep original, normalized speech and displayed phrases separate. For “SQL” pronounced “sequel”, change pronunciation input while retaining “SQL” on screen. Bind mixed-script display to stable phrase IDs.
+
+Select tested combinations by listening to pace, intelligibility, accent, acronym handling and ending completeness. Aim for male and female options per language. Hide untested presets. If unavailable offer WAV or MP3 per scene. Never silently replace a voice. Translation requires explicit confirmation, separate history and approval before speech. Caption script conversion alone cannot trigger TTS.
+
+Cache text by operation, normalized inputs, language pair, registry, model, prompt and schema versions. Cache speech by approved normalized spoken sequence, pronunciation, language, voice, style, model and audio settings. Exclude display spelling. Cache alignment by clean clip hash, spoken tokens, language, aligner version and phrase mapping. Validate all hits. Never log cache inputs.
+
+## Alignment and recovery
+
+Use a local aligner with a tested language model where available. Map normalized tokens back to phrase IDs. For uncertain coverage or missing models preserve the clip and present tap-to-mark plus numeric editing. Require manual review for unmatched names, repeated words, missing endings and invalid spans. Never estimate timings from Roman or Devanagari character counts.
+
+| Failure | Worker action |
+| --- | --- |
+| Short rate limit or transient outage | Respect provider delay, bounded backoff with at most two retries per request. Persist attempts across restarts. |
+| Daily quota | WAITING_FOR_QUOTA, preserve completed scenes, manual retry only |
+| Access, policy or invalid input | No blind retry. Show correction, voice choice or manual path |
+| Provider finishes after cancellation | Discard late result before publication |
+| Unknown result after connection loss | Reconcile any verified artifact first. Explain possible duplicate quota use before a manual replay. |
+| Alignment or duration outside bounds | NEEDS_REVIEW. Keep the recording and return to timing or story review. |
+
+Count the single schema repair separately from transport retries. Verify these branches with [provider fixtures](TESTING-PLAN.md) before any bounded live run.
