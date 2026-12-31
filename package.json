@@ -1,0 +1,22 @@
+{
+  "name": "narratoon-ai",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.6.0",
+  "engines": {
+    "node": "^22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "npm run build && node dist/apps/worker/src/check.js",
+    "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.18.6"
+  }
+}

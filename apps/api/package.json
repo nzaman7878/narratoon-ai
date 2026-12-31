@@ -1,0 +1,5 @@
+{
+  "name": "@narratoon/api",
+  "private": true,
+  "type": "module"
+}
