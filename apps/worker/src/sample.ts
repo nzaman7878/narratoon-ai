@@ -6,7 +6,7 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 import synth from 'espeak-ng';
 import { fps, frames, phrases } from '../../../packages/visuals/src/router.js';
 import { executable } from './media-tools.js';
-import { checkRouter, fixture } from './router-contract.js';
+import { prepareRouter, fixture } from './router-contract.js';
 import { browserPath, bytesPerFrame, decode, ff } from './pcm.js';
 
 async function narration(dir: string, recorded: boolean) {
@@ -35,7 +35,7 @@ async function narration(dir: string, recorded: boolean) {
 
 let stage = 'preflight';
 async function main() {
-  const checked=checkRouter(fixture('v1'));
+  const checked=prepareRouter(fixture('v1'));
   if (!checked.ok) {
     for (const {code,field} of checked.errors) console.error(code,field);
     process.exitCode=1;
@@ -50,10 +50,11 @@ async function main() {
   const serveUrl = await bundle({entryPoint: resolve('dist/packages/visuals/src/scene.js'),
     outDir: join(dir,'bundle'), publicDir: null});
   stage = 'browser startup';
-  const composition = await selectComposition({serveUrl, id: 'Router', browserExecutable});
+  const inputProps = {data:checked.value.data};
+  const composition = await selectComposition({inputProps, serveUrl, id: 'Router', browserExecutable});
   const silent = join(dir,'silent.mp4');
   stage = 'scene render';
-  await renderMedia({composition, serveUrl, browserExecutable, codec:'h264', outputLocation: silent,
+  await renderMedia({inputProps, composition, serveUrl, browserExecutable, codec:'h264', outputLocation: silent,
     concurrency: 2, muted:true, pixelFormat:'yuv420p', crf:16});
   stage = 'audio mux';
   const output = join(dir,'router.mp4');

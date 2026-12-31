@@ -32,7 +32,7 @@ function check() {
       'template',
       'template',
       (s) => {
-        s.template = 'hook';
+        Object.assign(s,{template:'uninstalled'});
       },
     ],
     [
