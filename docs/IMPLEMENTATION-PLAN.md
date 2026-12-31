@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.2 awaiting creator review |
-| Progress | 1 of 31 phases accepted (3.2%) |
-| Last completed | Single-scene router render and frame checks |
-| Current task | Review the 3.5-second clip and accept or request changes |
-| Next implementation | Phase 0.3 — eight-scene feasibility benchmark after approval and authorization |
-| Blockers | None for sample review. A human voice take and phone playback remain unverified. |
+| Current stage | Phase 0.2 accepted |
+| Progress | 2 of 31 phases accepted (6.5%) |
+| Last completed | Phase 0.2 — timed router prototype |
+| Current task | Prepare multilingual CPU playback trials |
+| Next implementation | Phase 0.3 — eight-scene benchmark (authorized) |
+| Blockers | Phone playback requires creator review during 0.3. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -52,7 +52,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
-| 0.2 | Awaiting review | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
+| 0.2 | Accepted | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
 | 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
 ### 1 · Rendering engine
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 0.2 accepted
+
+The creator accepted [c86a87b](https://github.com/nzaman7878/narratoon-ai/commit/c86a87b3d074635b426ffcf692df3bf0dbaed7cd) on [PR #3](https://github.com/nzaman7878/narratoon-ai/pull/3) and authorized Phase 0.3. The sample used synthetic narration. Phone review remains part of 0.3. No merge authorized.
 
 ### 2026-12-31 · Phase 0.2 delivery · Awaiting creator review
 
