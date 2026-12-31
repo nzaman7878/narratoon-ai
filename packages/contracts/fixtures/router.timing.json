@@ -1,0 +1,30 @@
+{
+  "sceneId": "scene_03",
+  "durationMs": 3500,
+  "frameCount": 105,
+  "phrases": [
+    {
+      "id": "p1",
+      "startMs": 100,
+      "endMs": 1500,
+      "startFrame": 3,
+      "endFrame": 45
+    },
+    {
+      "id": "p2",
+      "startMs": 1500,
+      "endMs": 3400,
+      "startFrame": 45,
+      "endFrame": 102
+    }
+  ],
+  "clipChecksum": "0000000000000000000000000000000000000000000000000000000000000000",
+  "alignment": {
+    "method": "manual",
+    "confirmed": true
+  },
+  "dependencyVersions": {
+    "fixture": "1.0"
+  },
+  "globalStartFrame": 306
+}
