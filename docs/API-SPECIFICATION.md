@@ -1,0 +1,82 @@
+# Narratoon AI · Local HTTP API
+
+[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
+
+## Transport
+
+Base path `/api/v1` on the UI origin. JSON in UTF-8 unless specified. Use opaque IDs, UTC ISO timestamps and integer milliseconds. Obtain a session token from bootstrap and send X-Session-Token on writes. Reject unknown origins and invalid tokens with 403. Never return local paths, credentials or raw provider responses.
+
+In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key generated once per user action. Replay the original response for the same key, target and body. Return 409 KEY_REUSED on a different payload. Check replay before stale-version checks. Draft mutations and draft-based commands require If-Match containing the quoted draft ETag, for example "d_1:7". Missing precondition returns 428, stale returns 412 with the current pointer. Preserve the local edit.
+
+## Library and editor
+
+| Method and path | Input | Success |
+| --- | --- | --- |
+| GET /bootstrap | none | 200 token, defaults, local checks, disclosure version, adapter availability, registry version |
+| GET /catalog | language, template optional | 200 installed templates, assets, tested voices and local samples |
+| GET /projects | filter, cursor, limit | 200 items, nextCursor. Include separate job, draft and export summaries |
+| POST /projects | title, mode manual or assisted, optional language pair | 201 project, empty draft and ETag |
+| GET P | none | 200 project, draft, ETag, active job, last render and approved export |
+| PATCH P | title | 200 renamed project |
+| DELETE P | confirmed project ID | 202 deletion job after revocation |
+| PUT P/draft | full editable draft including language, captionScript, plan, notes and voice | 200 new draft pointer and ETag |
+| GET P/revisions | cursor | 200 history with approval lineage |
+| POST P/revisions/{id}/restore | current ETag | 201 child draft, new ETag |
+| POST P/assets | multipart file and role recording or extension effect | 201 validated asset ID, checksum, duration |
+| GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
+| POST /preferences/disclosure | accepted version | 200 recorded choice |
+
+## Operations
+
+| Method and path | Input | Success |
+| --- | --- | --- |
+| POST P/plans | kind brainstorm, storyboard, revise, translate or sample, optional sceneId, instruction, target pair or preset | 202 job referencing frozen draft |
+| GET P/jobs/{id} | none | 200 state, stage, measured counts, result or recovery |
+| POST P/jobs/{id}/apply | proposal ID, current ETag | 201 child draft after base check |
+| POST P/generations | draftId, draftVersion, approval, optional storyApprovalId | 202 jobId, revisionId, state |
+| POST P/jobs/{id}/cancel | none | 200 cancellation recorded or existing terminal state |
+| POST P/jobs/{id}/retry | unchanged input | 202 same job, new attempt |
+| GET P/renders/{id} | none | 200 validation, profile, measured duration, checksum, preview URL |
+| GET P/renders/{id}/media | optional Range | 200 or 206 verified inline video |
+| POST P/exports | renderId, checksum | 201 exportId and download URL after explicit approval |
+| GET P/exports/{id}/download | none | 200 approved bytes with attachment filename and Content-Length |
+| GET P/storage | none | 200 free, pinned and reclaimable bytes |
+| POST P/cache/clear | confirmed scope | 200 reclaimed bytes |
+| POST P/backups | snapshot request | 202 backup job |
+| POST /restores | multipart local backup | 202 restore job with new project ID for polling |
+
+For restore, expose a temporary project status for polling until verified. Separate maintenance jobs from render admission. All destructive commands check ownership and explicit confirmation. Fetching catalog or bootstrap never generates remote samples.
+
+## Example interaction
+
+After a successful save, submit POST /api/v1/projects/p_1/generations with If-Match "d_1:7" and Idempotency-Key op_810.
+
+```json
+{"draftId":"d_1","draftVersion":7,"approval":"story"}
+```
+
+```json
+{"jobId":"j_8","revisionId":"r_3","state":"QUEUED"}
+```
+
+Use approval "variant" with storyApprovalId only when a server diff permits reuse. Require story approval for translations, meaning, order or spoken changes. Require final approval for every new render. Poll GET /api/v1/projects/p_1/jobs/j_8 every two seconds while visible, back off on failure and refresh the project on focus. On reload recover the operation by project ID before submitting again.
+
+Generation states progress through QUEUED, PREPARING, CREATING_NARRATION, ALIGNING, RENDERING, VALIDATING and COMPLETED. WAITING_FOR_QUOTA, NEEDS_REVIEW, FAILED and CANCELLED interrupt the sequence. Planning can skip media stages. Completed planning returns suggestions, a question or a proposal. Completed generation returns renderId. Only completed validated full-size renders can be approved.
+
+## Recoverable errors
+
+```json
+{"error":{"code":"BROKEN_ANCHOR","field":"scenes[2].animations[2].to","message":"Choose a destination in scene 3.","retryable":false,"action":"edit_scene"}}
+```
+
+| Status | Code | Client behavior |
+| --- | --- | --- |
+| 404 | UNKNOWN_RESOURCE | Reload project list |
+| 409 | PROJECT_BUSY, APPROVAL_REQUIRED, STALE_PROPOSAL | Show active job or review changes |
+| 410 | MEDIA_UNAVAILABLE | Restore or reimport, never substitute another revision |
+| 413 / 415 | INPUT_TOO_LARGE, INVALID_MEDIA | Keep text or select another file |
+| 422 | BROKEN_ANCHOR, LANGUAGE_REQUIRED, INVALID_TIMING | Focus the offending control |
+| 503 | LOCAL_SERVICE_DOWN | Keep unsaved text and reconnect |
+| 507 | DISK_FULL | Show required and available bytes |
+
+After admission failures belong to job status. Include error code, safe action and retryAfterMs if known. Do not resubmit accepted work on a polling error.
