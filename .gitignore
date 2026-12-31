@@ -1,7 +1,22 @@
 # Local configuration
 .env
 .env.*
-!.env.example
+.envrc
+*.env
+*.env.*
+!/.env.example
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials*.json
+*service-account*.json
+*serviceAccount*.json
+secrets/
+private/
 
 # Dependencies, builds and local runs
 node_modules/
@@ -15,3 +30,23 @@ coverage/
 /renders/
 /tmp/
 /design/private/
+
+# Keep test evidence, browser sessions and raw provider data local
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+.auth/
+storageState*.json
+*.har
+*.trace
+*.log.*
+*.dump
+*.sqlite*
+*.bak
+/artifacts/
+/backups/
+/recordings/
+/screenshots/
+/traces/
+/logs/

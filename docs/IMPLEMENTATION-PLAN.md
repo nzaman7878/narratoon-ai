@@ -18,6 +18,8 @@ The seven numbered headings match the PRD milestones. Each decimal ID is a separ
 
 ## One phase at a time
 
+**Public repository check for every phase, fix and review.** Follow the [repository privacy rules](../AGENTS.md). Check staged files before committing and all outgoing commits before pushing. Keep secrets, local environment files and sensitive QA data out of GitHub, including comments, attachments and CI artifacts. Use synthetic fixtures and sanitized results. If a check fails or cannot run, hold publication and report the blocker without revealing any private value.
+
 1. **Start from the accepted base.** Confirm the requested ID, latest approved revision, scope, affected files and relevant tests. Preserve unrelated edits. Create the branch in the commit list below. Mark the row **In progress**. Do not implement neighboring rows.
 2. **Check the work.** Review the diff, run applicable automated tests and manually verify what is possible locally. Compare UI changes with approved Stitch frames at desktop and narrow widths. Add each extra check requested by the creator to the review log, run it and report the evidence. Identify exactly what requires the creator’s device, account or judgment.
 3. **Update this file and commit together.** Update the phase status, current checkpoint and progress. Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
@@ -148,7 +150,8 @@ No implementation records yet. Append a record for each delivery, fix, extra ver
 Date / phase ID / delivery, fix, check or decision
 Status / branch / base SHA / previous review SHA / PR link if available
 Goal / changed files / Stitch version and frames / exclusions
-Setup changes / working directory / exact commands / fixture paths / cleanup
+Setup changes / repository-relative paths / commands with placeholders / synthetic fixtures / cleanup
+Public repository check / staged files and outgoing history / sanitized evidence only
 Automated and manual checks / expected vs observed / pass, fail, blocked or not run
 Creator QA steps / correct result / failure signs / evidence to return if it fails
 Finding or requested check ID / reproduction / impact / resolution / regression evidence
