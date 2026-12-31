@@ -1,3 +1,4 @@
+import type {Caption} from './captions.js';
 import {templateRules} from '../../contracts/src/templates.js';
 import type {Approval,Scene} from '../../contracts/src/index.js';
 import {GlyphArt,ink,coral,paper,violet} from './art.js';
@@ -8,6 +9,7 @@ type Position=readonly [x:number,y:number,width:number];
 type Layout=Record<string,Position>;
 type MeasuredPhrase={startFrame:number;endFrame:number;id:string};
 export type VisualScene={
+  captions?:Caption[];
   scene: Scene;
   pins: Approval['pins'];
   eventFrames:number[];
@@ -85,7 +87,9 @@ export function TemplateFrame({data,frame}:Props) {
     boxes.set(node.id,[x,y,node.sizePreset==='small'?w*.75:w]);
   }
   const current=phrases.find(p=>frame>=p.startFrame && frame<p.endFrame);
-  const caption=scene.phrases.find(p=>p.id===current?.id)?.displayText.split('\n')??[];
+  const index=scene.phrases.findIndex(p=>p.id===current?.id);
+  const measured=data.captions?.[index];
+  const caption=measured?.lines ?? scene.phrases[index]?.displayText.split('\n') ?? [];
   const hook=name==='hook';
   const title=scene.purpose.split('\n');
   const headings={hook:'THE QUESTION',labeled_diagram:'INSIDE THE SYSTEM',process_flow:'HOW IT WORKS',takeaway:'REMEMBER'};
@@ -120,7 +124,7 @@ export function TemplateFrame({data,frame}:Props) {
       </g>;
     })}
     {caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>
-      {caption.map((line,i)=><text key={i} x="495" y={caption.length===1?1480:1445+i*78}
-        fontSize={Math.min(59,1260/Math.max(1,line.length))} fill={paper}>{line}</text>)}</g>}
+      {caption.map((line,i)=><text key={i} x="495" y={caption.length===1?1480:1430+i*103}
+        fontSize={measured?.size ?? Math.min(59,1260/Math.max(1,line.length))} fill={paper}>{line}</text>)}</g>}
   </svg>;
 }

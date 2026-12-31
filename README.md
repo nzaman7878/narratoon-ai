@@ -84,3 +84,15 @@ See the [workspace boundaries](docs/ARCHITECTURE.md), [current status and review
 After installing dependencies, run `npm run specimens` from the repository root. Open the printed local `renders/specimens-.../index.html` file offline. Each Internet and plant example opens on its final frame. Select Play or drag the slider to see each reveal, connection and movement. The gallery uses synthetic phrase timing without audio. The adjacent `registry.json` records scene inputs, version pins and SHA-256 hashes of the rendered glyph markup.
 
 Run `npm run specimens -- --missing` to simulate missing sunlight artwork. This stops before export and proposes a shape labeled Sunlight. To accept that replacement for this example, run `npm run specimens -- --missing --accept-shape`. This creates a separate gallery. Keep generated files local.
+
+## Local scene timing
+
+Use the existing workspace prerequisites, including FFmpeg and a local Chrome or Edge browser. From the repository root, place one clean clip in `recordings/speech.wav` or `recordings/speech.mp3` (up to 90 seconds). The default plan is the [two-phrase router example](packages/contracts/fixtures/router.v1.json). To use your own v1 plan, save it as `recordings/plan.json`. For another scene, append `--scene=2` to the commands after the npm separator.
+
+1. Run `npm run timing -- --mark` and open the printed local `mark.html` file. Play the clip and tap Start and End for each phrase, or type milliseconds. You can also fill in the adjacent `marks.json` template and set `confirmed` to true after listening. For word anchors, confirm each phrase fallback explicitly.
+2. Save the confirmed file as `recordings/marks.json`. Run `npm run timing -- --manual`. Correct any reported field errors and rerun. Keep phrase intervals in order, inside the clip and at least one rounded frame long.
+3. A successful run writes a private `renders/timing-.../timeline.json` with phrase and event frames, version pins, padding and caption lines. This is a single-scene timeline. Video assembly follows in Phase 1.4.
+
+For optional automatic timing, use a local Python 3 environment with NumPy and faster-whisper 1.x importable by `python -I`. Put a complete compatible multilingual CTranslate2 model including its tokenizer in `private/model/`. Run `npm run timing`. The adapter uses CPU int8 and offline mode. Missing or uncertain alignment stops timeline generation and offers manual marking. No language model is bundled or validated in this phase.
+
+Keep the clip, marks, generated HTML (which embeds audio) and timeline private. Use the ignored local folders above.

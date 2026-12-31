@@ -8,7 +8,7 @@
 - The [v0 example](../packages/contracts/fixtures/router.v0.json) is a synthetic compatibility fixture. It has a plan version, no scene versions and a phrase field named `caption`. The reader creates a new [v1 copy](../packages/contracts/fixtures/router.v1.json), adds scene versions and maps that field to `displayText`. It rejects unrecognized versions and conflicting fields. The original ID remains `scene_03` and the isolated example uses order 1.
 - `validateTiming` takes an approved scene and [separate phrase measurements](../packages/contracts/fixtures/router.timing.json). The fixture uses an all-zero placeholder checksum, not a claim of media integrity. The sample gate checks the manual cue sheet against the prototype before encoding. Measuring and hashing actual media are separate tasks. This fixture uses whole millisecond durations at 30 fps.
 - A word span uses zero-based, end-exclusive whitespace-delimited word indices in the original spoken phrase. The phrase-only manifest requires an explicit reviewed fallback for each such event, listed by animation index for that revision. Recheck after edits. Offsets apply before frame rounding. Same-frame reveals are visible to movement.
-- The local registry supports hook, labeled diagram, process flow and takeaway. Approval checks required slots and path roles. Rendering requires the pinned template and asset versions. A missing illustration can be replaced with a labeled primitive only after explicit confirmation and fresh approval. Measured text layout follows in 1.3. Sound cues and chart fields stay outside the MVP schema.
+- The local registry supports hook, labeled diagram, process flow and takeaway. Approval checks required slots and path roles. Rendering requires the pinned template and asset versions. A missing illustration can be replaced with a labeled primitive only after explicit confirmation and fresh approval. Template version 1.1 uses measured captions in the rendering browser. Sound cues and chart fields stay outside the MVP schema.
 
 ## Version 1
 
@@ -93,3 +93,12 @@ Proposed initial limits are 48 grapheme clusters per label and 240 per caption p
 ```
 
 Attach clip checksum, alignment method, confidence or manual confirmation, dependency versions and global scene offset in the containing manifest. Local intervals are half-open. Validate coverage, order, positive lengths and bounds in both units. A missing word span requires a reviewed phrase anchor if only phrase timing is available. The example packet starts at local frame 45. See [frame arithmetic](RENDERING-ENGINE.md).
+
+
+## Phase 1.3 timing
+
+The [timing worker](../apps/worker/src/timing.ts) compiles one approved scene at global frame zero. The optional `sampleCount` records mono 48 kHz samples before padding. Compute whole milliseconds with ceiling division by 48 and frame count with ceiling division by 1,600 directly from samples. Legacy manifests without sample counts retain the whole-millisecond calculation. For example, 1,600 samples occupy one frame even though the duration rounds up to 34 ms. The existing [router manifest](../packages/contracts/fixtures/router.timing.json) can add `"sampleCount": 168000` without changing its frame count.
+
+Each measured phrase may include `words` with one ordered local `{startMs, endMs}` interval per spoken whitespace token. Word spans use the first selected word's onset. A manually reviewed phrase fallback uses the phrase onset instead. The manual revision includes spoken text, language, pronunciations, phrase IDs and animations. Display-only edits preserve marks. Every new layout is measured from display text in the rendering browser.
+
+The local adapter uses an exact normalized token match with a provisional minimum word probability of 0.85. Adjacent duplicate tokens, explicit pronunciation overrides, uncertain matches and unavailable models require manual marking. The threshold and language coverage have not been evaluated. Local model timestamps are recognition estimates. They are never extrapolated from caption length.
