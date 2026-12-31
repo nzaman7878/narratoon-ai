@@ -1,3 +1,4 @@
+import { executable } from './media-tools.js';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,7 @@ type Tool = typeof tools[number][0];
 
 export function probe(tool: Tool, flag: string): boolean {
   // Never forward tool output, provider settings or raw OS errors.
-  const { status, stdout } = spawnSync(tool, [flag], {
+  const { status, stdout } = spawnSync(executable(tool), [flag], {
     shell: false, windowsHide: true, timeout: 4000, maxBuffer: 65536,
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },

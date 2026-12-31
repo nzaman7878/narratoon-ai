@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.1 accepted |
+| Current stage | Phase 0.2 awaiting creator review |
 | Progress | 1 of 31 phases accepted (3.2%) |
-| Last completed | Phase 0.1 — TypeScript workspace and startup checks |
-| Current task | Prepare the router fixture and local rendering tools |
-| Next implementation | Phase 0.2 — single manually timed scene (authorized) |
-| Blockers | FFmpeg and ffprobe required for 0.2. Stitch review continues separately. |
+| Last completed | Single-scene router render and frame checks |
+| Current task | Review the 3.5-second clip and accept or request changes |
+| Next implementation | Phase 0.3 — eight-scene feasibility benchmark after approval and authorization |
+| Blockers | None for sample review. A human voice take and phone playback remain unverified. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -52,7 +52,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
-| 0.2 | Planned | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
+| 0.2 | Awaiting review | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
 | 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
 ### 1 · Rendering engine
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 0.2 delivery · Awaiting creator review
+
+- Branch `phase/0.2-sample` from `daceca7`. Commit subject `feat(prototype): animate the router example from a timed fixture`. Updated the README, plan, npm dependencies, TypeScript config, worker media tools and tests, and the React/SVG fixture in `packages/visuals/src`. No application screens changed.
+- Windows x64, Chrome, Node 22.19.0, npm 11.6.0, Remotion 4.0.553 and its bundled FFmpeg tools. A clean staged copy passed `npm ci --offline --ignore-scripts --no-audit --no-fund` with cached packages, `npm test` (6/6) and `npm run check`. MongoDB remains optional until 2.1.
+- From the repository root, `npm run sample` produced a 3.5-second 1080 × 1920 H.264 clip at 30 fps with mono 48 kHz AAC. Inspected decoded frames 44, 45, 73, 101 and 102. The packet appears with the second caption on 45, reaches the server on 101 and clears with the caption on 102. The synthetic voice sounds robotic.
+- Tested the recorded input path using a disposable WAV made from the synthetic fixture. All 168,000 PCM samples matched before AAC encoding. Missing, malformed, silent, short and overlong inputs failed. Human narration and phone playback were not tested. No Gemini calls, recordings, generated video or private QA artifacts are included in the commit.
+- Creator QA follows the [sample instructions](../README.md). Check for early movement, a stale caption or a clipped last word. Report frame numbers only. Remove the relevant ignored render directory after review. Recommend acceptance for prototype timing if playback matches. Phase 0.3 needs a separate decision.
 
 ### 2026-12-31 · Phase 0.1 accepted
 
