@@ -9,10 +9,13 @@
     "outDir": "dist",
     "types": [
       "node"
-    ]
+    ],
+    "jsx": "react-jsx",
+    "skipLibCheck": true
   },
   "include": [
     "apps/*/src/**/*.ts",
-    "packages/*/src/**/*.ts"
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx"
   ]
 }
