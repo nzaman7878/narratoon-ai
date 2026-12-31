@@ -1,30 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 import synth from 'espeak-ng';
-import { fps, frames, phrases, samplesPerFrame } from '../../../packages/visuals/src/router.js';
+import { fps, frames, phrases } from '../../../packages/visuals/src/router.js';
 import { executable } from './media-tools.js';
 
-const bytesPerFrame = samplesPerFrame * 2;
-const ff = (args: string[]) => execFileSync(executable('ffmpeg'), ['-v','error','-nostdin', ...args],
-  {windowsHide: true, stdio: ['ignore','pipe','pipe'], maxBuffer: 4_000_000});
-
-function decode(path: string, maxFrames: number) {
-  const wave = ff(['-protocol_whitelist','file','-f','wav','-i',path,'-ac','1','-ar','48000','-c:a','pcm_s16le','-f','wav','pipe:1']);
-  // FFmpeg writes unbounded chunk sizes to pipes. Skip metadata, then read to EOF.
-  let offset = 12;
-  while (offset + 8 <= wave.length && wave.toString('ascii', offset, offset+4) !== 'data') {
-    const length = wave.readUInt32LE(offset+4);
-    offset += 8 + length + (length % 2);
-  }
-  const pcm = wave.subarray(offset+8);
-  if (!pcm.some(Boolean) || pcm.length > maxFrames * bytesPerFrame) {
-    throw new Error('Invalid length or silent WAV');
-  }
-  return pcm;
-}
+import {browserPath, bytesPerFrame, decode, ff} from './pcm.js';
 
 async function narration(dir: string, recorded: boolean) {
   const track = Buffer.alloc(frames * bytesPerFrame);
@@ -52,11 +35,7 @@ async function narration(dir: string, recorded: boolean) {
 
 let stage = 'preflight';
 async function main() {
-  const browserExecutable = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-    .find(path => existsSync(path));
-  if (!browserExecutable) throw new Error('Browser required');
+  const browserExecutable = browserPath();
   mkdirSync('renders', {recursive:true});
   const dir = mkdtempSync(resolve('renders/router-'));
   stage = 'speech preparation (check WAV timing and format)';

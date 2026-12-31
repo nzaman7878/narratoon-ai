@@ -1,6 +1,6 @@
 # Narratoon AI
 
-A local workspace for narrated educational videos. Phase 0.2 adds a local single-scene prototype. The application UI is planned.
+A local workspace for narrated educational videos. Phase 0.3 adds a multilingual playback benchmark. The application UI is planned.
 
 ## Check a clean checkout
 
@@ -29,6 +29,39 @@ This builds a synthetic Hinglish WAV fixture in two phrases with local eSpeak NG
 For a private timed recording, put a WAV at `recordings/router.wav` and run `npm run sample -- --recorded`. Use a 3.4–3.5 second recording matching the cues below. Short tails are padded with silence. No stretching or automatic alignment occurs. Missing, silent or out-of-range recordings should fail without a synthetic fallback. Keep recordings and outputs out of Git.
 
 Check the 1080 × 1920, 30 fps clip in a frame-stepping player. Count from zero. The caption “Router aapki request” appears on frames 3–44. At 45 (1.5 s) the server and packet appear and the caption switches to “server tak bhejta hai.” The packet reaches the server on 101. At 102 (3.4 s) both packet and caption disappear. The devices remain until the 105-frame clip ends. Check that the final word is audible.
+
+## Phase 0.3 phone playback benchmark
+
+Use the same checkout, dependencies and browser as above. Run these commands separately from the repository root. On Windows use `npm.cmd` if necessary.
+
+```sh
+npm run benchmark -- --preview
+npm run benchmark
+```
+
+The preview command renders one 540 × 960 PNG per version at frame 405, including setup and audio preparation in the reported latency. The full command renders five 64-second MP4 files sequentially under one new ignored `renders/internet-*/` directory. Allow several minutes per file. Keep the computer awake. Rendering uses two browser workers, software graphics and software H.264 with BT.709 color. Each MP4 is checked with ffprobe and decoded through FFmpeg.
+
+| File | Purpose |
+| --- | --- |
+| `cold.mp4` | First English render of the process |
+| `en.mp4` | Repeat English render for warm timing |
+| `hi.mp4` | Hindi with Devanagari captions |
+| `roman.mp4` | Hinglish with Roman captions |
+| `mixed.mp4` | Same Hinglish recording with mixed-script captions |
+
+### Timing and recordings
+
+The [fixture](packages/visuals/src/internet.ts) has eight scenes of eight seconds each. Each scene has three 80-frame phrases. The manual caption window is frames 3 through 75 within each phrase, counting from zero. Local detection measures the first and last active 10 ms windows in each known slot. It needs clean speech with quiet gaps. It cannot identify words or correct a misplaced phrase. If detection fails, check the recording or use `npm run benchmark -- --manual` to bypass detection. This uses the fixed windows even if a speaker stops early.
+
+By default eSpeak NG creates synthetic test speech locally. Pronunciation overrides spell out DNS and IP, and Hinglish uses a separate phonetic script. To use your own timed WAV recordings, supply exactly 64 seconds each in `recordings/en.wav`, `recordings/hi.wav` and `recordings/roman.wav`. Run `npm run benchmark -- --recorded`. Combine with `--manual` or `--preview` as needed. A missing recording fails the trial. No provider account is needed. Never commit recordings, generated files or raw reports.
+
+### How to review
+
+On a phone in portrait orientation, play the four language versions locally. Check the name Maya and the number two at the start, DNS and IP at 8–16 seconds, the middle request and reply at 32–48 seconds and the final word before 64 seconds. Check for cropped text, broken characters, lag above 200 ms and missing audio. Compare the two Hinglish versions for unchanged speech. Report the version and time of any issue.
+
+For each full render, the matching local JSON records milliseconds to first frame, export and completed verification. Timing starts before audio preparation and excludes TypeScript compilation. Cold means the first run in a new process. Warm repeats the same work without clearing OS caches. Both rebuild the bundle. The offsets are detected start and end minus the manual positions in frames. Positive values are later. First-frame latency includes browser startup.
+
+Peak measurements sample the Node worker RSS, whole-system memory in use and growth of the render directory once per second when the event loop is free. Worker RSS excludes child processes. Disk growth includes the bundle, temporary browser data and output. Brief peaks may be missed. These are observations on one machine. Remove only the specific ignored run directory after review.
 
 ## Development
 

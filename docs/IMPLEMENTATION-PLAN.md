@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.2 accepted |
+| Current stage | Phase 0.3 awaiting phone review |
 | Progress | 2 of 31 phases accepted (6.5%) |
-| Last completed | Phase 0.2 — timed router prototype |
-| Current task | Prepare multilingual CPU playback trials |
-| Next implementation | Phase 0.3 — eight-scene benchmark (authorized) |
-| Blockers | Phone playback requires creator review during 0.3. |
+| Last completed | Eight-scene CPU exports and local cue checks |
+| Current task | Review the four playback files on a phone and report any timing or speech issues |
+| Next implementation | Phase 1.1 — scene contract after acceptance and authorization |
+| Blockers | Phone playback and creator judgment on speech and readability remain open. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -53,7 +53,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | --- | --- | --- | --- | --- |
 | 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
 | 0.2 | Accepted | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
-| 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
+| 0.3 | Awaiting phone review | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
 ### 1 · Rendering engine
 
@@ -152,6 +152,26 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 0.3 delivery · Awaiting phone review
+
+Branch `phase/0.3-playback` from `64a4911`. Commit subject `feat(prototype): export a multilingual phone playback benchmark`. Added the timed internet fixture, SVG composition, Devanagari font, local speech trial, benchmark CLI and tests. Shared WAV and browser setup with 0.2. Updated npm files, README, technical index and dashboard. No application screens changed.
+
+From the repository root, a clean cached `npm ci --offline --ignore-scripts --no-audit --no-fund`, `npm test` (10/10), `npm run check` and `npm run sample` passed. On Windows 11 x64, six CPU cores and about 15.3 GiB usable RAM, `npm run benchmark` used SwiftShader and software H.264. The first English run starts a fresh worker process with existing OS caches. Warm repeats the same work. An initial render stopped for an undetermined reason. A second failed media validation. Sampling now tolerates transient browser files. Explicit BT.709 fixed the full-range pixel format mismatch.
+
+| Trial | Export (s) | First frame (s) | Detection (ms) | Worker peak (MiB) | Run disk growth peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English cold | 164.7 | 23.4 | 10.3 | 1159 | 125 |
+| English warm | 163.3 | 21.8 | 11.9 | 851 | 104 |
+| Hindi | 169.0 | 24.9 | 9.8 | 957 | 110 |
+| Hinglish Roman | 165.5 | 23.6 | 9.1 | 799 | 110 |
+| Hinglish mixed | 157.4 | 13.2 | 8.9 | 753 | 104 |
+
+- Sampled worker RSS excludes browser and encoder children. Separate process-tree sampling observed up to 2.36 GiB summed working sets, which may count shared pages twice. See [measurement limits and playback steps](../README.md#phase-03-phone-playback-benchmark). Results describe one workstation. Raw counters, generated media and recordings stay local.
+- Five 64-second exports passed full decoding and stream checks at 1080 × 1920, 30 fps, H.264 and 48 kHz mono AAC. The two English files matched byte for byte. The two Hinglish versions had identical encoded speech and cue positions. Caption panel visibility matched every frame in each file.
+- Phrase starts were within one frame of the fixed synthetic schedule, below the proposed 200 ms threshold. The detector looks for energy within known slots. It cannot recognize words or validate free-form narration. Manual windows intentionally include silence. The largest end difference was 42 frames (1.4 seconds) on Hindi phrase 13. See the local offsets for individual end differences.
+- `npm run benchmark -- --preview --recorded --manual` passed with disposable 64-second WAVs in the clean copy. All three PCM tracks matched after import. Four half-size previews took 14.1–17.4 seconds each while another render ran. Missing WAV input failed as expected. Removed the disposable checkout.
+- **Hold acceptance for phone review.** Synthetic speech is robotic. Human speech and phone playback remain unverified. Play English, Hindi and both Hinglish scripts on a phone, checking Maya, the number two, DNS, IP, the final word, timing and glyphs. Report only version, timestamp and symptom. Do not publish private evidence. Phase 1.1 remains planned.
 
 ### 2026-12-31 · Phase 0.2 accepted
 
