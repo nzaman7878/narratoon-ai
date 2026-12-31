@@ -2,9 +2,13 @@ import { z } from 'zod';
 import { id, parse, type FieldError, type Result, type Scene } from './scene.js';
 
 const ms = z.int().nonnegative();
-const interval = z.strictObject({ id, startMs: ms, endMs: ms, startFrame: ms, endFrame: ms });
+export const boundary = z.strictObject({startMs:ms,endMs:ms});
+const interval = boundary.extend({
+  id, startFrame:ms, endFrame:ms, words:z.array(boundary).min(1).optional(),
+});
 const manifest = z.strictObject({
   sceneId: id,
+  sampleCount: z.int().positive().optional(),
   durationMs: z.int().positive(),
   frameCount: z.int().positive(),
   phrases: z.array(interval).min(1),
@@ -18,9 +22,9 @@ const manifest = z.strictObject({
   reviewedPhraseFallbacks: z.array(z.int().nonnegative()).optional(),
 });
 type Manifest = z.infer<typeof manifest>;
-const roundFrame = (value: number) => Math.floor((value * 30 + 500) / 1000);
+export const roundFrame = (value: number) => Math.floor((value * 30 + 500) / 1000);
 
-// This phase accepts phrase-level measurements. Word-level timing comes later.
+
 export function validateTiming(
   scene: Scene,
   input: unknown,
@@ -32,7 +36,9 @@ export function validateTiming(
   const fail = (field: string, code = 'INVALID_TIMING') => errors.push({ field, code });
   if (m.sceneId !== scene.id) fail('sceneId', 'BROKEN_ANCHOR');
   if (m.phrases.length !== scene.phrases.length) fail('phrases', 'PHRASE_COVERAGE');
-  if (m.frameCount !== Math.ceil((m.durationMs * 30) / 1000)) fail('frameCount');
+  const samples = m.sampleCount ?? m.durationMs * 48;
+  if (m.durationMs !== Math.ceil(samples / 48)) fail('durationMs');
+  if (m.frameCount !== Math.ceil(samples / 1600)) fail('frameCount');
   const starts = new Map<string, number>();
   m.phrases.forEach((p, i) => {
     const path = 'phrases[' + i + '].';
@@ -44,6 +50,15 @@ export function validateTiming(
       fail(path + 'startFrame');
     if (p.endFrame !== roundFrame(p.endMs) || p.endFrame <= p.startFrame || p.endFrame > m.frameCount)
       fail(path + 'endFrame');
+    if (p.words) {
+      const count = scene.phrases[i]?.spokenText.trim().split(/\s+/u).length;
+      if (count !== p.words.length) fail(path+'words','WORD_COVERAGE');
+      p.words.forEach((word,j) => {
+        const previous = p.words![j-1];
+        if (word.startMs < (previous?.endMs ?? p.startMs) || word.endMs <= word.startMs ||
+            word.endMs > p.endMs) fail(path+'words['+j+']');
+      });
+    }
     starts.set(p.id, p.startMs);
   });
   const reviewed = new Set(m.reviewedPhraseFallbacks);
@@ -51,12 +66,20 @@ export function validateTiming(
   const reveals = new Map<string, number>();
   const eventFrames = scene.animations.map((a, i) => {
     const path = 'animations[' + i + '].';
-    if (a.wordSpan && !reviewed.has(i)) fail(path + 'wordSpan', 'REVIEW_REQUIRED');
-    const anchor = starts.get(a.anchorPhraseId);
+    let anchor = starts.get(a.anchorPhraseId);
+    const phrase = m.phrases.find(p=>p.id===a.anchorPhraseId);
+    if (a.wordSpan && !reviewed.has(i)) {
+      const {start,end} = a.wordSpan;
+      if (!phrase?.words || start >= end || end > phrase.words.length)
+        fail(path+'wordSpan','REVIEW_REQUIRED');
+      else anchor = phrase.words[start]!.startMs;
+    }
     if (anchor === undefined) fail(path + 'anchorPhraseId', 'BROKEN_ANCHOR');
     const time = (anchor ?? 0) + (a.offsetMs ?? 0);
     const frame = roundFrame(time);
     if (time < 0 || time >= m.durationMs || frame >= m.frameCount) fail(path + 'offsetMs');
+    if (a.type === 'move_along_path' && phrase && frame >= phrase.endFrame)
+      fail(path+'offsetMs','EMPTY_MOTION');
     if (a.type === 'reveal') reveals.set(a.objectId, Math.min(frame, reveals.get(a.objectId) ?? Infinity));
     return frame;
   });

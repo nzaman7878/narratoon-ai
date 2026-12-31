@@ -5,7 +5,7 @@ import {executable} from './media-tools.js';
 
 export const bytesPerFrame = samplesPerFrame * 2;
 export const ff = (args: string[]) => execFileSync(executable('ffmpeg'), ['-v','error','-nostdin', ...args],
-  {windowsHide: true, stdio: ['ignore','pipe','pipe'], maxBuffer: 8_000_000});
+  {windowsHide: true, stdio: ['ignore','pipe','pipe'], maxBuffer: 90 * 48000 * 2 + 65536});
 
 export function decode(path: string, maxFrames: number) {
   const wave = ff(['-protocol_whitelist','file','-f','wav','-i',path,'-ac','1','-ar','48000','-c:a','pcm_s16le','-f','wav','pipe:1']);
