@@ -2,6 +2,8 @@
 
 [Implementation plan](../docs/IMPLEMENTATION-PLAN.md) · [Interaction requirements](../docs/UI-UX-SPECIFICATION.md) · [Compare palette suggestions](palettes.html)
 
+[Open the complete Stitch prompt](STITCH-PROMPT.md) for the screen inventory, sample copy, interaction paths and proposed Oxblood & Vellum direction.
+
 **Awaiting creator design and approval.** The creator chooses the visual direction in Stitch. No palette or screen has been selected. The color sheet is for comparison only. Exclude green from buttons, selection, focus, charts and status indicators in the app.
 
 ## How to hand off the design
