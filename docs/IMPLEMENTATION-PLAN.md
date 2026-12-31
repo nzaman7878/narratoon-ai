@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 1.1 accepted |
+| Current stage | Phase 1.2 implemented, untested |
 | Progress | 4 of 31 phases accepted (12.9%) |
 | Last completed | Phase 1.1 — versioned scene and phrase contracts |
-| Current task | Implement the four templates and local asset registry |
-| Next implementation | Phase 1.2 — templates and assets (authorized) |
-| Blockers | None for implementation. Testing and review temporarily paused by the creator. |
+| Current task | Creator handles manual testing and will report issues. Automated testing and reviews paused. |
+| Next implementation | Phase 1.3 - timing and caption wrapping (not started) |
+| Blockers | No known implementation blocker. Phase 1.2 remains unverified. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -60,7 +60,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 1.1 | Accepted | Implement the [scene contract](SCENE-SCHEMA.md) and migration fixture. T03 | Load the valid fixture and its broken variants. | Duplicate an ID and remove p2. Approval fails at the right fields before encoding. |
-| 1.2 | Planned | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
+| 1.2 | Implemented, untested | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
 | 1.3 | Planned | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
 | 1.4 | Planned | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
 | 1.5 | Planned | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 - Phase 1.2 delivery - Implemented, untested
+
+Branch `phase/1.2-templates` starts at `860a510`. Added the local illustration registry, four templates, phrase-driven motion, pinned router rendering and the offline Internet and plant gallery. The gallery includes an explicit labeled replacement option for missing artwork. See the [manual commands](../README.md#offline-motion-specimens).
+
+The creator paused testing and reviews. No build, T03/T05 runs, visual checks or review request for this delivery. Phase 1.2 stays outside the accepted count. Phase 1.3 has not started.
 
 ### 2026-12-31 · Phase 1.1 accepted
 

@@ -1,19 +1,14 @@
+import { templateRules } from './templates.js';
 import { readPlan, type Plan, type Scene, type Result, type FieldError } from './scene.js';
 
 export type Catalog = {
   templates: ReadonlyMap<Scene['template'], string>;
-  assets: ReadonlyMap<string, { version: string; slots: readonly string[]; sizes?: readonly string[] }>;
+  assets: ReadonlyMap<string, { version: string; slots: readonly string[]; type?: string; sizes?: readonly string[] }>;
   sources?: ReadonlySet<string>;
 };
 export type Approval = {
   plan: Plan;
   pins: { templates: Record<string, string>; assets: Record<string, string> };
-};
-const layouts = {
-  hook: ['hero', 'badge'],
-  labeled_diagram: ['center', 'top', 'left', 'right', 'bottom'],
-  process_flow: ['left', 'center', 'right', 'path'],
-  takeaway: ['hero', 'summary'],
 };
 const normalize = (s: string) => s.trim().replace(/\s+/gu, ' ');
 const supported = { english: ['latin'], hindi: ['devanagari'], hinglish: ['roman', 'mixed'] };
@@ -36,6 +31,7 @@ export function approve(input: unknown, catalog: Catalog): Result<Approval> {
     if (s.order !== i + 1) fail('order', 'INVALID_ORDER');
     if (s.language !== plan.language) fail('language', 'LANGUAGE_MISMATCH');
     if (s.captionScript !== plan.captionScript) fail('captionScript', 'LANGUAGE_MISMATCH');
+    const rule = templateRules[s.template];
     const version = catalog.templates.get(s.template);
     if (!version) fail('template', 'TEMPLATE_UNAVAILABLE');
     else templates.set(s.template, version);
@@ -81,11 +77,16 @@ export function approve(input: unknown, catalog: Catalog): Result<Approval> {
       const asset = catalog.assets.get(o.asset);
       if (!asset?.version) fail(path + 'asset', 'ASSET_UNAVAILABLE');
       else assets.set(o.asset, asset.version);
-      if (!layouts[s.template].includes(o.slot) || (asset && !asset.slots.includes(o.slot)))
+      if (!rule.slots.includes(o.slot) || (asset && !asset.slots.includes(o.slot)))
         fail(path + 'slot', 'INCOMPATIBLE_SLOT');
+      if (o.asset==='primitive.label' && !o.label.trim()) fail(path+'label','REQUIRED');
+      if (o.slot==='path' && !s.animations.some(a=>a.objectId===o.id &&
+        a.type===(asset?.type==='connector'?'connect':'move_along_path')))
+        fail(path+'slot','UNUSED_PATH');
       if (o.sizePreset && !asset?.sizes?.includes(o.sizePreset)) fail(path + 'sizePreset', 'UNKNOWN_SIZE');
     });
 
+    if(rule.required.some(slot=>!slots.has(slot))) fail('objects','MISSING_SLOT');
     s.animations.forEach((a, j) => {
       const path = 'animations[' + j + '].';
       const anchor = phrases.get(a.anchorPhraseId);
@@ -99,11 +100,8 @@ export function approve(input: unknown, catalog: Catalog): Result<Approval> {
       if (!objects.has(a.objectId)) fail(path + 'objectId');
       const motion = a.type === 'move_along_path';
       const edge = motion || a.type === 'connect';
-      if (
-        (motion && s.template !== 'process_flow') ||
-        (edge && s.template !== 'process_flow' && s.template !== 'labeled_diagram')
-      )
-        fail(path + 'type', 'INVALID_ANIMATION');
+      if (!rule.animations.includes(a.type)) fail(path+'type','INVALID_ANIMATION');
+      if(objects.get(a.objectId)==='path' && !edge) fail(path+'objectId','INCOMPATIBLE_SLOT');
       if (motion && objects.has(a.objectId) && objects.get(a.objectId) !== 'path')
         fail(path + 'objectId', 'INCOMPATIBLE_SLOT');
       for (const key of ['from', 'to'] as const) {
@@ -113,6 +111,7 @@ export function approve(input: unknown, catalog: Catalog): Result<Approval> {
         } else if (
           !endpoint ||
           !objects.has(endpoint) ||
+          objects.get(endpoint)==='path' ||
           (key === 'to' && endpoint === a.from) ||
           (motion && endpoint === a.objectId)
         )

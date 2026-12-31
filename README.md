@@ -78,3 +78,9 @@ An exit code of zero means the valid fixtures passed and all the broken variants
 ## Development
 
 See the [workspace boundaries](docs/ARCHITECTURE.md), [current status and review steps](docs/IMPLEMENTATION-PLAN.md) and [technical index](docs/README.md). The worker owns the diagnostic CLI. Other workspaces reserve module names until their implementation phases.
+
+## Offline motion specimens
+
+After installing dependencies, run `npm run specimens` from the repository root. Open the printed local `renders/specimens-.../index.html` file offline. Each Internet and plant example opens on its final frame. Select Play or drag the slider to see each reveal, connection and movement. The gallery uses synthetic phrase timing without audio. The adjacent `registry.json` records scene inputs, version pins and SHA-256 hashes of the rendered glyph markup.
+
+Run `npm run specimens -- --missing` to simulate missing sunlight artwork. This stops before export and proposes a shape labeled Sunlight. To accept that replacement for this example, run `npm run specimens -- --missing --accept-shape`. This creates a separate gallery. Keep generated files local.
