@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.1 delivered for creator review |
-| Progress | 0 of 31 phases accepted (0%) |
-| Last completed | Workspace setup and clean installation checks for 0.1 |
-| Current task | Review 0.1 using the [startup instructions](../README.md). Continue Stitch review in parallel. |
-| Next implementation | Phase 0.2 — render one manually timed scene after 0.1 acceptance and explicit authorization |
-| Blockers | None for 0.1 review. FFmpeg and ffprobe are needed for 0.2. D00.01 and D01 approval is due before 2.4. |
+| Current stage | Phase 0.1 accepted |
+| Progress | 1 of 31 phases accepted (3.2%) |
+| Last completed | Phase 0.1 — TypeScript workspace and startup checks |
+| Current task | Prepare the router fixture and local rendering tools |
+| Next implementation | Phase 0.2 — single manually timed scene (authorized) |
+| Blockers | FFmpeg and ffprobe required for 0.2. Stitch review continues separately. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -51,7 +51,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 0.1 | Awaiting review | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
+| 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
 | 0.2 | Planned | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
 | 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 0.1 accepted
+
+The creator accepted [a588bde](https://github.com/nzaman7878/narratoon-ai/commit/a588bde8f53db1a562aded56bb4362f2603b03b9) on [PR #1](https://github.com/nzaman7878/narratoon-ai/pull/1) and authorized Phase 0.2. No additional deferrals. Merge remains separate.
 
 ### 2026-12-31 · Phase 0.1 delivery · Awaiting creator review
 
