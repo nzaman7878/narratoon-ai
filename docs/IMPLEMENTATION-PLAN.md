@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Pre-implementation |
+| Current stage | Phase 0.1 delivered for creator review |
 | Progress | 0 of 31 phases accepted (0%) |
-| Last completed | Initial review of the Stitch design system and library (D00.01 and D01.01–D01.05) |
-| Current task | Resolve the [library review findings](#review-log) with the creator, then review D02.01 (Idea and notes) |
-| Next implementation | [Phase 0.1](#0--feasibility) — set up workspace modules, pin dependencies and add startup diagnostics |
-| Blockers | D02–D09 were absent from the reviewed canvas. The complete [design handoff](../design/README.md), creator approval and authorization to start 0.1 are pending |
+| Last completed | Workspace setup and clean installation checks for 0.1 |
+| Current task | Review 0.1 using the [startup instructions](../README.md). Continue Stitch review in parallel. |
+| Next implementation | Phase 0.2 — render one manually timed scene after 0.1 acceptance and explicit authorization |
+| Blockers | None for 0.1 review. FFmpeg and ffprobe are needed for 0.2. D00.01 and D01 approval is due before 2.4. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -22,8 +22,8 @@ The seven numbered headings match the PRD milestones. Each decimal ID is a separ
 ## Before implementation
 
 - Keep the [environment template](../.env.example) in Git and private local settings in ignored `.env`. Record required tools and versions as each becomes necessary. Never commit secrets, private recordings or generated masters.
-- Review the creator’s complete Stitch project via MCP or supplied dated exports. Cover D01–D09, responsive states, errors and recovery. The old demo is for navigation only. Exclude green from the new interface. Only the creator selects a palette.
-- Record the approved frames, design version and decisions in the handoff. Commit as `design: record approved Narratoon workspace and component states`. Wait for authorization before 0.1. Extension screens stay out of the MVP build.
+- Phases 0.1 through 2.3 can proceed without UI approval. Continue Stitch design in parallel. Before each UI phase, the creator must approve the shared D00.01 components and the relevant screens, responsive layouts, errors and recovery states. Review changes before implementing them. Only the creator selects the palette. Exclude green and use the old demo for navigation only.
+- Record approved versions, frame IDs and decisions in the [handoff](../design/README.md) before building each UI. Review D01 for 2.4, D02–D03 for 2.5, D04 for 2.6–2.7, D05 for 2.8, D06–D07 for 2.9 and D08 for 2.10. Later UI work requires the affected frames. Reserve D09 for the separately authorized extension.
 
 ## One phase at a time
 
@@ -51,7 +51,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 0.1 | Planned | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
+| 0.1 | Awaiting review | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
 | 0.2 | Planned | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
 | 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
@@ -153,6 +153,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 
 ## Review log
 
+### 2026-12-31 · Phase 0.1 delivery · Awaiting creator review
+
+- Branch `phase/0.1-workspace` from `a0b4517`. Commit subject `chore(workspace): establish local TypeScript tools and startup checks`. The creator authorized 0.1 and per-UI design approval. No application UI or Stitch changes.
+- Added seven npm workspace manifests, root npm and TypeScript configuration, lockfile, worker diagnostics and tests. Updated the README, technical index and this plan. Local privacy review covers tracked and staged content and outgoing history before publication.
+- Windows, Node.js 22.19.0, npm 11.6.0. From a clean staged copy without Gemini settings, `npm ci --offline --ignore-scripts --no-audit --no-fund` passed with a warm cache. `npm test` passed 4/4 including synthetic settings, missing tools, runtime and temporary storage cases. Removed the disposable copy.
+- `npm run check` passed in both workspaces. Node and temporary storage passed. Gemini stayed disabled. FFmpeg and ffprobe were unavailable for 0.2 and mongod for 2.1. No rendering, database or live provider checks ran.
+- Creator QA follows the [root setup instructions](../README.md). Expect four passing tests and workspace readiness with missing commands named. Hold for unexpected failures, sensitive output or enabled AI. Recommend acceptance after review. Phase 0.2 remains planned.
+
 ### 2026-12-31 · Initial Stitch review · Awaiting creator review
 
 Reviewed the live canvas after dashboard commit `d500178` on `docs/phase-review-plan`. This was a read-only sample of D00.01 and D01.01–D01.05. No stable export, palette or frame has been approved.
@@ -161,7 +169,7 @@ Reviewed the live canvas after dashboard commit `d500178` on `docs/phase-review-
 - Align the D00.01 delete example with D01.04-A so it distinguishes project files from downloaded copies. Correct the narration field error that asks for a topic or teaching notes. Resolve the 2 px focus ring in the component sheet against the 3 px design brief.
 - Before approval, verify Cancel receives initial focus, check narrow layouts at 320 px and 200% zoom, and test keyboard access, contrast and reduced motion. These checks remain open. No application tests ran.
 
-No implementation records yet. Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
+Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
 
 ```text
 Date / phase ID / delivery, fix, check or decision

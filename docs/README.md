@@ -2,7 +2,7 @@
 
 [Product requirements v3.2](Narratoon-AI-PRD.md) define the product scope. These nine documents propose how to implement it. They describe planned behavior and test criteria. The application and hardware benchmarks are still pending.
 
-**Start with the [phase review workflow](IMPLEMENTATION-PLAN.md) and [Stitch design handoff](../design/README.md).** The [earlier walkthrough](UI-PROTOTYPE.html) documents the sample flow only. Its styling is retired. The new design requires creator approval before Phase 0.
+**Start with the [phase review workflow](IMPLEMENTATION-PLAN.md) and [Stitch design handoff](../design/README.md).** The [earlier walkthrough](UI-PROTOTYPE.html) documents the sample flow only. Its styling is retired. Design review runs alongside non-UI phases. The creator approves the relevant Stitch frames before each UI phase, starting with the library in 2.4.
 
 | Document | Start here to answer |
 | --- | --- |
