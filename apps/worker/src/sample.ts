@@ -6,8 +6,8 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 import synth from 'espeak-ng';
 import { fps, frames, phrases } from '../../../packages/visuals/src/router.js';
 import { executable } from './media-tools.js';
-
-import {browserPath, bytesPerFrame, decode, ff} from './pcm.js';
+import { checkRouter, fixture } from './router-contract.js';
+import { browserPath, bytesPerFrame, decode, ff } from './pcm.js';
 
 async function narration(dir: string, recorded: boolean) {
   const track = Buffer.alloc(frames * bytesPerFrame);
@@ -35,6 +35,12 @@ async function narration(dir: string, recorded: boolean) {
 
 let stage = 'preflight';
 async function main() {
+  const checked=checkRouter(fixture('v1'));
+  if (!checked.ok) {
+    for (const {code,field} of checked.errors) console.error(code,field);
+    process.exitCode=1;
+    return;
+  }
   const browserExecutable = browserPath();
   mkdirSync('renders', {recursive:true});
   const dir = mkdtempSync(resolve('renders/router-'));

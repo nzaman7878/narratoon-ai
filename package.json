@@ -13,9 +13,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "npm run build && node dist/apps/worker/src/check.js",
-    "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js dist/apps/worker/src/router.test.js dist/apps/worker/src/trial.test.js",
+    "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js dist/apps/worker/src/router.test.js dist/apps/worker/src/trial.test.js dist/apps/worker/src/preflight.test.js dist/packages/contracts/src/contract.test.js",
     "sample": "npm run build && node dist/apps/worker/src/sample.js",
-    "benchmark": "npm run build && node dist/apps/worker/src/benchmark.js"
+    "benchmark": "npm run build && node dist/apps/worker/src/benchmark.js",
+    "check:scene": "npm run build && node dist/apps/worker/src/check-scene.js"
   },
   "devDependencies": {
     "@types/node": "22.18.6",

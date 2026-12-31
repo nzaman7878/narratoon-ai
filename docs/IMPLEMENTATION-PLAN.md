@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.3 accepted |
+| Current stage | Phase 1.1 awaiting creator review |
 | Progress | 3 of 31 phases accepted (9.7%) |
-| Last completed | Phase 0.3 — multilingual playback benchmark |
-| Current task | Prepare the versioned scene contract and migration fixture |
-| Next implementation | Phase 1.1 — scene contract (authorized) |
-| Blockers | None for 1.1. Phone playback and human narration remain unverified. |
+| Last completed | Scene approval, migration and router preflight checks |
+| Current task | Review Phase 1.1 with npm run check:scene and npm test |
+| Next implementation | Phase 1.2 — four templates and versioned registry after acceptance and authorization |
+| Blockers | None for 1.1 review. Prior phone and human narration checks remain unverified. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -59,7 +59,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 1.1 | Planned | Implement the [scene contract](SCENE-SCHEMA.md) and migration fixture. T03 | Load the valid fixture and its broken variants. | Duplicate an ID and remove p2. Approval fails at the right fields before encoding. |
+| 1.1 | Awaiting review | Implement the [scene contract](SCENE-SCHEMA.md) and migration fixture. T03 | Load the valid fixture and its broken variants. | Duplicate an ID and remove p2. Approval fails at the right fields before encoding. |
 | 1.2 | Planned | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
 | 1.3 | Planned | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
 | 1.4 | Planned | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 1.1 delivery · Awaiting creator review
+
+- Branch `phase/1.1-contracts` from `34c9433`. Commit subject `feat(schema): validate versioned scene and phrase references`. Updated the contracts workspace, npm scripts and lockfile, worker sample preflight, fixtures, tests, README, schema notes and this plan. No application UI changed.
+- [T03](TESTING-PLAN.md) passed in a disposable clean copy from the repository root. `npm ci --offline --ignore-scripts --no-audit --no-fund` used cached dependencies. `npm test` passed 23/23. `npm run check` passed with MongoDB still unavailable for 2.1. `npm run sample` produced 105 frames with AAC. No external model, credentials or real media needed.
+- `npm run check:scene` accepted the current router fixture and a migrated v0 copy. The six negative cases blocked duplicate object IDs, deletion of p2, a broken endpoint, an uninstalled template, an absent asset and raw markup. Integration checks launched the sample with duplicate and missing-reference fixtures and observed nonzero exits before any render directory was created.
+- The [v0 fixture](../packages/contracts/fixtures/router.v0.json) illustrates migration because there is no documented deployed predecessor. The timing fixture has a synthetic checksum. The test catalog covers only the router. Full templates and measured layout remain separate phases. Public review includes synthetic files and sanitized results only.
+- Creator QA follows the [root instructions](../README.md#phase-11-scene-approval). Expect the duplicate ID at object index 1 and broken anchors at animation indices 1 and 2 after deleting p2. Hold if a broken input passes, either anchor is missing or encoding starts for an invalid plan. Recommend acceptance after review. Phase 1.2 awaits authorization.
 
 ### 2026-12-31 · Phase 0.3 accepted
 

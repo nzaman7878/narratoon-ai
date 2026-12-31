@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "title": "A request in transit",
+  "audience": "General audience",
+  "objective": "Follow a packet",
+  "language": "hinglish",
+  "captionScript": "roman",
+  "scenes": [
+    {
+      "schemaVersion": 1,
+      "id": "scene_03",
+      "order": 1,
+      "purpose": "Show the router forwarding a request",
+      "template": "process_flow",
+      "language": "hinglish",
+      "captionScript": "roman",
+      "narration": {
+        "text": "Router aapki request server tak bhejta hai.",
+        "pronunciations": []
+      },
+      "estimatedDurationMs": 3500,
+      "phrases": [
+        {
+          "id": "p1",
+          "spokenText": "Router aapki request",
+          "displayText": "Router aapki request"
+        },
+        {
+          "id": "p2",
+          "spokenText": "server tak bhejta hai.",
+          "displayText": "server tak bhejta hai."
+        }
+      ],
+      "objects": [
+        {
+          "id": "r",
+          "asset": "network.router",
+          "slot": "left",
+          "label": "Router"
+        },
+        {
+          "id": "s",
+          "asset": "network.server",
+          "slot": "right",
+          "label": "Server"
+        },
+        {
+          "id": "p",
+          "asset": "network.packet",
+          "slot": "path",
+          "label": ""
+        }
+      ],
+      "animations": [
+        {
+          "type": "reveal",
+          "objectId": "r",
+          "anchorPhraseId": "p1"
+        },
+        {
+          "type": "reveal",
+          "objectId": "s",
+          "anchorPhraseId": "p2"
+        },
+        {
+          "type": "move_along_path",
+          "objectId": "p",
+          "from": "r",
+          "to": "s",
+          "anchorPhraseId": "p2"
+        }
+      ]
+    }
+  ]
+}

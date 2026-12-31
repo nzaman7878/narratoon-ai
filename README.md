@@ -1,6 +1,6 @@
 # Narratoon AI
 
-A local workspace for narrated educational videos. Phase 0.3 adds a multilingual playback benchmark. The application UI is planned.
+A local workspace for narrated educational videos. Phase 1.1 validates versioned scenes before the router prototype renders. The application UI is planned.
 
 ## Check a clean checkout
 
@@ -62,6 +62,18 @@ On a phone in portrait orientation, play the four language versions locally. Che
 For each full render, the matching local JSON records milliseconds to first frame, export and completed verification. Timing starts before audio preparation and excludes TypeScript compilation. Cold means the first run in a new process. Warm repeats the same work without clearing OS caches. Both rebuild the bundle. The offsets are detected start and end minus the manual positions in frames. Positive values are later. First-frame latency includes browser startup.
 
 Peak measurements sample the Node worker RSS, whole-system memory in use and growth of the render directory once per second when the event loop is free. Worker RSS excludes child processes. Disk growth includes the bundle, temporary browser data and output. Brief peaks may be missed. These are observations on one machine. Remove only the specific ignored run directory after review.
+
+## Phase 1.1 scene approval
+
+After the root install, run `npm run check:scene` from the repository root. No browser, recording or database is required for this check. It reads the [router fixtures](packages/contracts/fixtures), validates v1, migrates the synthetic v0 copy and checks the packet starts at frame 45. It then tests six invalid copies in memory. Expected output includes the following lines.
+
+```text
+Blocked duplicate DUPLICATE_ID scenes[0].objects[1].id
+Blocked remove-p2 BROKEN_ANCHOR scenes[0].animations[1].anchorPhraseId
+Blocked remove-p2 BROKEN_ANCHOR scenes[0].animations[2].anchorPhraseId
+```
+
+An exit code of zero means the valid fixtures passed and all the broken variants were rejected. Run `npm test` to also verify that the sample command exits before creating any render files for invalid plans. The [contract notes](docs/SCENE-SCHEMA.md) describe the approval and timing checks.
 
 ## Development
 

@@ -1,6 +1,14 @@
 # Narratoon AI · Scene and timeline contracts
 
-[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
+[Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · [Phase 1.1 implementation](../packages/contracts/src/index.ts)
+
+## Phase 1.1 boundaries
+
+- `readDraft` permits partial v1 edits, including empty text and incomplete references. `readPlan` reads a complete shape. Only `approve` checks references against a supplied installed catalog and returns a separate snapshot of the template and asset versions. These functions do no I/O. Errors contain a code and field path. Treat all content as plain text, never executable markup.
+- The [v0 example](../packages/contracts/fixtures/router.v0.json) is a synthetic compatibility fixture. It has a plan version, no scene versions and a phrase field named `caption`. The reader creates a new [v1 copy](../packages/contracts/fixtures/router.v1.json), adds scene versions and maps that field to `displayText`. It rejects unrecognized versions and conflicting fields. The original ID remains `scene_03` and the isolated example uses order 1.
+- `validateTiming` takes an approved scene and [separate phrase measurements](../packages/contracts/fixtures/router.timing.json). The fixture uses an all-zero placeholder checksum, not a claim of media integrity. The sample gate checks the manual cue sheet against the prototype before encoding. Measuring and hashing actual media are separate tasks. This fixture uses whole millisecond durations at 30 fps.
+- A word span uses zero-based, end-exclusive whitespace-delimited word indices in the original spoken phrase. The phrase-only manifest requires an explicit reviewed fallback for each such event, listed by animation index for that revision. Recheck after edits. Offsets apply before frame rounding. Same-frame reveals are visible to movement.
+- The installed test catalog contains only the existing router assets and process flow. The full registry and templates follow in 1.2. Measured text layout follows in 1.3. Sound cues and chart fields stay outside the MVP schema.
 
 ## Version 1
 
