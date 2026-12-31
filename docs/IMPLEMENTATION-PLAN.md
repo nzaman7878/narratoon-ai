@@ -9,10 +9,10 @@
 | Project | Narratoon AI |
 | Current stage | Pre-implementation |
 | Progress | 0 of 31 phases accepted (0%) |
-| Last completed | Technical design and implementation plan documented |
-| Current task | Review the complete [Stitch design handoff](../design/README.md) for D01–D09 with the creator |
+| Last completed | Initial review of the Stitch design system and library (D00.01 and D01.01–D01.05) |
+| Current task | Resolve the [library review findings](#review-log) with the creator, then review D02.01 (Idea and notes) |
 | Next implementation | [Phase 0.1](#0--feasibility) — set up workspace modules, pin dependencies and add startup diagnostics |
-| Blockers | Complete Stitch designs, creator approval and explicit authorization to start 0.1 are pending |
+| Blockers | D02–D09 were absent from the reviewed canvas. The complete [design handoff](../design/README.md), creator approval and authorization to start 0.1 are pending |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Initial Stitch review · Awaiting creator review
+
+Reviewed the live canvas after dashboard commit `d500178` on `docs/phase-review-plan`. This was a read-only sample of D00.01 and D01.01–D01.05. No stable export, palette or frame has been approved.
+
+- D01.05-Q keeps local creation and access to an earlier approved version visible offline. D01.04-A correctly says downloaded copies remain on disk.
+- Align the D00.01 delete example with D01.04-A so it distinguishes project files from downloaded copies. Correct the narration field error that asks for a topic or teaching notes. Resolve the 2 px focus ring in the component sheet against the 3 px design brief.
+- Before approval, verify Cancel receives initial focus, check narrow layouts at 320 px and 200% zoom, and test keyboard access, contrast and reduced motion. These checks remain open. No application tests ran.
 
 No implementation records yet. Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
 
