@@ -1,0 +1,36 @@
+{
+  "name": "narratoon-ai",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.6.0",
+  "engines": {
+    "node": "^22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "npm run build && node dist/apps/worker/src/check.js",
+    "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js dist/apps/worker/src/router.test.js dist/apps/worker/src/trial.test.js",
+    "sample": "npm run build && node dist/apps/worker/src/sample.js",
+    "benchmark": "npm run build && node dist/apps/worker/src/benchmark.js"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@fontsource/manrope": "5.2.8",
+    "@fontsource/noto-sans-devanagari": "5.2.8",
+    "@remotion/bundler": "4.0.553",
+    "@remotion/renderer": "4.0.553",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "espeak-ng": "1.0.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.553"
+  }
+}

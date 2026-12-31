@@ -2,19 +2,28 @@
 
 [Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · [Stitch handoff](../design/README.md) · [QA matrix](TESTING-PLAN.md)
 
-**Current checkpoint — awaiting the complete Stitch design and creator approval.** No implementation has started. No application setup or testing is needed for this planning change.
+## Project Status Dashboard
 
-| Current progress | Next action |
+| Field | Current status |
 | --- | --- |
-| 0 of 31 phases accepted | Review the design handoff, approve the complete design and explicitly start 0.1 |
+| Project | Narratoon AI |
+| Current stage | Phase 0.3 awaiting phone review |
+| Progress | 2 of 31 phases accepted (6.5%) |
+| Last completed | Eight-scene CPU exports and local cue checks |
+| Current task | Review the four playback files on a phone and report any timing or speech issues |
+| Next implementation | Phase 1.1 — scene contract after acceptance and authorization |
+| Blockers | Phone playback and creator judgment on speech and readability remain open. |
+| Last updated | 2026-12-31 |
+
+Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
 
 The seven numbered headings match the PRD milestones. Each decimal ID is a separate implementation, commit and review. **Stop after every ID.** Approval of one ID does not approve the remaining work in its milestone. Only the creator can accept a phase.
 
 ## Before implementation
 
 - Keep the [environment template](../.env.example) in Git and private local settings in ignored `.env`. Record required tools and versions as each becomes necessary. Never commit secrets, private recordings or generated masters.
-- Review the creator’s complete Stitch project via MCP or supplied dated exports. Cover D01–D09, responsive states, errors and recovery. The old demo is for navigation only. Exclude green from the new interface. Only the creator selects a palette.
-- Record the approved frames, design version and decisions in the handoff. Commit as `design: record approved Narratoon workspace and component states`. Wait for authorization before 0.1. Extension screens stay out of the MVP build.
+- Phases 0.1 through 2.3 can proceed without UI approval. Continue Stitch design in parallel. Before each UI phase, the creator must approve the shared D00.01 components and the relevant screens, responsive layouts, errors and recovery states. Review changes before implementing them. Only the creator selects the palette. Exclude green and use the old demo for navigation only.
+- Record approved versions, frame IDs and decisions in the [handoff](../design/README.md) before building each UI. Review D01 for 2.4, D02–D03 for 2.5, D04 for 2.6–2.7, D05 for 2.8, D06–D07 for 2.9 and D08 for 2.10. Later UI work requires the affected frames. Reserve D09 for the separately authorized extension.
 
 ## One phase at a time
 
@@ -22,7 +31,7 @@ The seven numbered headings match the PRD milestones. Each decimal ID is a separ
 
 1. **Start from the accepted base.** Confirm the requested ID, latest approved revision, scope, affected files and relevant tests. Preserve unrelated edits. Create the branch in the commit list below. Mark the row **In progress**. Do not implement neighboring rows.
 2. **Check the work.** Review the diff, run applicable automated tests and manually verify what is possible locally. Compare UI changes with approved Stitch frames at desktop and narrow widths. Add each extra check requested by the creator to the review log, run it and report the evidence. Identify exactly what requires the creator’s device, account or judgment.
-3. **Update this file and commit together.** Update the phase status, current checkpoint and progress. Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
+3. **Update this file and commit together.** Update the phase status and [Project Status Dashboard](#project-status-dashboard). Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
 4. **Publish a stable review revision.** Inspect staged files, commit and push the phase branch to GitHub. Open or update one review pull request for that ID where available. Share the exact commit link, base-to-head comparison, changed files and test report. If publishing fails, report the local SHA and blocker. Never claim a push or review happened without confirmation.
 5. **Pause for manual review.** The creator can inspect the committed files, run QA and review the design in parallel on the same SHA. State what works, what failed, what remains unverified and whether the revision is ready for acceptance. Give exact setup and test steps, including expected and incorrect outcomes. If no setup is needed, say so. Keep the revision stable while the creator reviews it.
 6. **Respond to findings.** Mark **Changes requested**, record each issue or additional check, reproduce it and compare actual with expected behavior. Add a regression test where practical. Fix on the same branch, rerun the affected checks, update this plan and push a separate commit such as `fix(render): preserve captions after scene reorder`. Share both the incremental diff and new review SHA. Return to step 5. Never amend away a reviewed commit.
@@ -42,9 +51,9 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 0.1 | Planned | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
-| 0.2 | Planned | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
-| 0.3 | Planned | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
+| 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
+| 0.2 | Accepted | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
+| 0.3 | Awaiting phone review | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
 ### 1 · Rendering engine
 
@@ -144,7 +153,59 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 
 ## Review log
 
-No implementation records yet. Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
+### 2026-12-31 · Phase 0.3 delivery · Awaiting phone review
+
+Branch `phase/0.3-playback` from `64a4911`. Commit subject `feat(prototype): export a multilingual phone playback benchmark`. Added the timed internet fixture, SVG composition, Devanagari font, local speech trial, benchmark CLI and tests. Shared WAV and browser setup with 0.2. Updated npm files, README, technical index and dashboard. No application screens changed.
+
+From the repository root, a clean cached `npm ci --offline --ignore-scripts --no-audit --no-fund`, `npm test` (10/10), `npm run check` and `npm run sample` passed. On Windows 11 x64, six CPU cores and about 15.3 GiB usable RAM, `npm run benchmark` used SwiftShader and software H.264. The first English run starts a fresh worker process with existing OS caches. Warm repeats the same work. An initial render stopped for an undetermined reason. A second failed media validation. Sampling now tolerates transient browser files. Explicit BT.709 fixed the full-range pixel format mismatch.
+
+| Trial | Export (s) | First frame (s) | Detection (ms) | Worker peak (MiB) | Run disk growth peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English cold | 164.7 | 23.4 | 10.3 | 1159 | 125 |
+| English warm | 163.3 | 21.8 | 11.9 | 851 | 104 |
+| Hindi | 169.0 | 24.9 | 9.8 | 957 | 110 |
+| Hinglish Roman | 165.5 | 23.6 | 9.1 | 799 | 110 |
+| Hinglish mixed | 157.4 | 13.2 | 8.9 | 753 | 104 |
+
+- Sampled worker RSS excludes browser and encoder children. Separate process-tree sampling observed up to 2.36 GiB summed working sets, which may count shared pages twice. See [measurement limits and playback steps](../README.md#phase-03-phone-playback-benchmark). Results describe one workstation. Raw counters, generated media and recordings stay local.
+- Five 64-second exports passed full decoding and stream checks at 1080 × 1920, 30 fps, H.264 and 48 kHz mono AAC. The two English files matched byte for byte. The two Hinglish versions had identical encoded speech and cue positions. Caption panel visibility matched every frame in each file.
+- Phrase starts were within one frame of the fixed synthetic schedule, below the proposed 200 ms threshold. The detector looks for energy within known slots. It cannot recognize words or validate free-form narration. Manual windows intentionally include silence. The largest end difference was 42 frames (1.4 seconds) on Hindi phrase 13. See the local offsets for individual end differences.
+- `npm run benchmark -- --preview --recorded --manual` passed with disposable 64-second WAVs in the clean copy. All three PCM tracks matched after import. Four half-size previews took 14.1–17.4 seconds each while another render ran. Missing WAV input failed as expected. Removed the disposable checkout.
+- **Hold acceptance for phone review.** Synthetic speech is robotic. Human speech and phone playback remain unverified. Play English, Hindi and both Hinglish scripts on a phone, checking Maya, the number two, DNS, IP, the final word, timing and glyphs. Report only version, timestamp and symptom. Do not publish private evidence. Phase 1.1 remains planned.
+
+### 2026-12-31 · Phase 0.2 accepted
+
+The creator accepted [c86a87b](https://github.com/nzaman7878/narratoon-ai/commit/c86a87b3d074635b426ffcf692df3bf0dbaed7cd) on [PR #3](https://github.com/nzaman7878/narratoon-ai/pull/3) and authorized Phase 0.3. The sample used synthetic narration. Phone review remains part of 0.3. No merge authorized.
+
+### 2026-12-31 · Phase 0.2 delivery · Awaiting creator review
+
+- Branch `phase/0.2-sample` from `daceca7`. Commit subject `feat(prototype): animate the router example from a timed fixture`. Updated the README, plan, npm dependencies, TypeScript config, worker media tools and tests, and the React/SVG fixture in `packages/visuals/src`. No application screens changed.
+- Windows x64, Chrome, Node 22.19.0, npm 11.6.0, Remotion 4.0.553 and its bundled FFmpeg tools. A clean staged copy passed `npm ci --offline --ignore-scripts --no-audit --no-fund` with cached packages, `npm test` (6/6) and `npm run check`. MongoDB remains optional until 2.1.
+- From the repository root, `npm run sample` produced a 3.5-second 1080 × 1920 H.264 clip at 30 fps with mono 48 kHz AAC. Inspected decoded frames 44, 45, 73, 101 and 102. The packet appears with the second caption on 45, reaches the server on 101 and clears with the caption on 102. The synthetic voice sounds robotic.
+- Tested the recorded input path using a disposable WAV made from the synthetic fixture. All 168,000 PCM samples matched before AAC encoding. Missing, malformed, silent, short and overlong inputs failed. Human narration and phone playback were not tested. No Gemini calls, recordings, generated video or private QA artifacts are included in the commit.
+- Creator QA follows the [sample instructions](../README.md). Check for early movement, a stale caption or a clipped last word. Report frame numbers only. Remove the relevant ignored render directory after review. Recommend acceptance for prototype timing if playback matches. Phase 0.3 needs a separate decision.
+
+### 2026-12-31 · Phase 0.1 accepted
+
+The creator accepted [a588bde](https://github.com/nzaman7878/narratoon-ai/commit/a588bde8f53db1a562aded56bb4362f2603b03b9) on [PR #1](https://github.com/nzaman7878/narratoon-ai/pull/1) and authorized Phase 0.2. No additional deferrals. Merge remains separate.
+
+### 2026-12-31 · Phase 0.1 delivery · Awaiting creator review
+
+- Branch `phase/0.1-workspace` from `a0b4517`. Commit subject `chore(workspace): establish local TypeScript tools and startup checks`. The creator authorized 0.1 and per-UI design approval. No application UI or Stitch changes.
+- Added seven npm workspace manifests, root npm and TypeScript configuration, lockfile, worker diagnostics and tests. Updated the README, technical index and this plan. Local privacy review covers tracked and staged content and outgoing history before publication.
+- Windows, Node.js 22.19.0, npm 11.6.0. From a clean staged copy without Gemini settings, `npm ci --offline --ignore-scripts --no-audit --no-fund` passed with a warm cache. `npm test` passed 4/4 including synthetic settings, missing tools, runtime and temporary storage cases. Removed the disposable copy.
+- `npm run check` passed in both workspaces. Node and temporary storage passed. Gemini stayed disabled. FFmpeg and ffprobe were unavailable for 0.2 and mongod for 2.1. No rendering, database or live provider checks ran.
+- Creator QA follows the [root setup instructions](../README.md). Expect four passing tests and workspace readiness with missing commands named. Hold for unexpected failures, sensitive output or enabled AI. Recommend acceptance after review. Phase 0.2 remains planned.
+
+### 2026-12-31 · Initial Stitch review · Awaiting creator review
+
+Reviewed the live canvas after dashboard commit `d500178` on `docs/phase-review-plan`. This was a read-only sample of D00.01 and D01.01–D01.05. No stable export, palette or frame has been approved.
+
+- D01.05-Q keeps local creation and access to an earlier approved version visible offline. D01.04-A correctly says downloaded copies remain on disk.
+- Align the D00.01 delete example with D01.04-A so it distinguishes project files from downloaded copies. Correct the narration field error that asks for a topic or teaching notes. Resolve the 2 px focus ring in the component sheet against the 3 px design brief.
+- Before approval, verify Cancel receives initial focus, check narrow layouts at 320 px and 200% zoom, and test keyboard access, contrast and reduced motion. These checks remain open. No application tests ran.
+
+Append a record for each delivery, fix, extra verification and decision. Preserve prior results. A commit cannot contain its own final hash. In the first entry identify the branch and commit subject, then send its SHA in the handoff and record that SHA in the next update. Link the exact accepted implementation or fix SHA when closing.
 
 ```text
 Date / phase ID / delivery, fix, check or decision

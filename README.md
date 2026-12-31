@@ -1,1 +1,68 @@
-# narratoon-ai
+# Narratoon AI
+
+A local workspace for narrated educational videos. Phase 0.3 adds a multilingual playback benchmark. The application UI is planned.
+
+## Check a clean checkout
+
+Use Node.js 22.19.0 and npm 11.6.0 (tested versions). Run from the repository root. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npm run check
+```
+
+The initial install needs registry access or a populated npm cache. Tests and diagnostics run locally with no configuration file, account or AI key. The check builds TypeScript, verifies the Node.js 22.x baseline (22.19 or newer), creates and removes a temporary directory, and probes local command versions. A build failure, unsupported runtime or unusable temporary directory blocks readiness. Gemini stays disabled regardless of local settings.
+
+Missing commands are advisory for the workspace check. Windows x64 uses the FFmpeg and ffprobe binaries included with Remotion. Other platforms require both commands on PATH for the sample. MongoDB Community Server is needed before persistence in 2.1. Make their executables available on PATH and rerun the check. A version probe does not establish codec support or database connectivity.
+
+## Phase 0.2 router sample
+
+Use the setup above and a local Chrome installation (tested on Windows x64 in the standard Program Files location). The sample also checks common Edge, Chromium and macOS Chrome paths. Run from the repository root.
+
+```sh
+npm run sample
+```
+
+This builds a synthetic Hinglish WAV fixture in two phrases with local eSpeak NG, uses bundled Manrope and React/SVG in Remotion, then adds 48 kHz mono AAC to H.264. It needs no Gemini key. The voice is a timing aid. Each run uses a fresh ignored `renders/router-*/` directory. Open the printed `router.mp4` path. Intermediate audio, video and browser bundles remain local. Delete that run directory when finished.
+
+For a private timed recording, put a WAV at `recordings/router.wav` and run `npm run sample -- --recorded`. Use a 3.4–3.5 second recording matching the cues below. Short tails are padded with silence. No stretching or automatic alignment occurs. Missing, silent or out-of-range recordings should fail without a synthetic fallback. Keep recordings and outputs out of Git.
+
+Check the 1080 × 1920, 30 fps clip in a frame-stepping player. Count from zero. The caption “Router aapki request” appears on frames 3–44. At 45 (1.5 s) the server and packet appear and the caption switches to “server tak bhejta hai.” The packet reaches the server on 101. At 102 (3.4 s) both packet and caption disappear. The devices remain until the 105-frame clip ends. Check that the final word is audible.
+
+## Phase 0.3 phone playback benchmark
+
+Use the same checkout, dependencies and browser as above. Run these commands separately from the repository root. On Windows use `npm.cmd` if necessary.
+
+```sh
+npm run benchmark -- --preview
+npm run benchmark
+```
+
+The preview command renders one 540 × 960 PNG per version at frame 405, including setup and audio preparation in the reported latency. The full command renders five 64-second MP4 files sequentially under one new ignored `renders/internet-*/` directory. Allow several minutes per file. Keep the computer awake. Rendering uses two browser workers, software graphics and software H.264 with BT.709 color. Each MP4 is checked with ffprobe and decoded through FFmpeg.
+
+| File | Purpose |
+| --- | --- |
+| `cold.mp4` | First English render of the process |
+| `en.mp4` | Repeat English render for warm timing |
+| `hi.mp4` | Hindi with Devanagari captions |
+| `roman.mp4` | Hinglish with Roman captions |
+| `mixed.mp4` | Same Hinglish recording with mixed-script captions |
+
+### Timing and recordings
+
+The [fixture](packages/visuals/src/internet.ts) has eight scenes of eight seconds each. Each scene has three 80-frame phrases. The manual caption window is frames 3 through 75 within each phrase, counting from zero. Local detection measures the first and last active 10 ms windows in each known slot. It needs clean speech with quiet gaps. It cannot identify words or correct a misplaced phrase. If detection fails, check the recording or use `npm run benchmark -- --manual` to bypass detection. This uses the fixed windows even if a speaker stops early.
+
+By default eSpeak NG creates synthetic test speech locally. Pronunciation overrides spell out DNS and IP, and Hinglish uses a separate phonetic script. To use your own timed WAV recordings, supply exactly 64 seconds each in `recordings/en.wav`, `recordings/hi.wav` and `recordings/roman.wav`. Run `npm run benchmark -- --recorded`. Combine with `--manual` or `--preview` as needed. A missing recording fails the trial. No provider account is needed. Never commit recordings, generated files or raw reports.
+
+### How to review
+
+On a phone in portrait orientation, play the four language versions locally. Check the name Maya and the number two at the start, DNS and IP at 8–16 seconds, the middle request and reply at 32–48 seconds and the final word before 64 seconds. Check for cropped text, broken characters, lag above 200 ms and missing audio. Compare the two Hinglish versions for unchanged speech. Report the version and time of any issue.
+
+For each full render, the matching local JSON records milliseconds to first frame, export and completed verification. Timing starts before audio preparation and excludes TypeScript compilation. Cold means the first run in a new process. Warm repeats the same work without clearing OS caches. Both rebuild the bundle. The offsets are detected start and end minus the manual positions in frames. Positive values are later. First-frame latency includes browser startup.
+
+Peak measurements sample the Node worker RSS, whole-system memory in use and growth of the render directory once per second when the event loop is free. Worker RSS excludes child processes. Disk growth includes the bundle, temporary browser data and output. Brief peaks may be missed. These are observations on one machine. Remove only the specific ignored run directory after review.
+
+## Development
+
+See the [workspace boundaries](docs/ARCHITECTURE.md), [current status and review steps](docs/IMPLEMENTATION-PLAN.md) and [technical index](docs/README.md). The worker owns the diagnostic CLI. Other workspaces reserve module names until their implementation phases.
