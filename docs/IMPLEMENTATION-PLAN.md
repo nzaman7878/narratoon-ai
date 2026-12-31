@@ -2,11 +2,20 @@
 
 [Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · [Stitch handoff](../design/README.md) · [QA matrix](TESTING-PLAN.md)
 
-**Current checkpoint — awaiting the complete Stitch design and creator approval.** No implementation has started. No application setup or testing is needed for this planning change.
+## Project Status Dashboard
 
-| Current progress | Next action |
+| Field | Current status |
 | --- | --- |
-| 0 of 31 phases accepted | Review the design handoff, approve the complete design and explicitly start 0.1 |
+| Project | Narratoon AI |
+| Current stage | Pre-implementation |
+| Progress | 0 of 31 phases accepted (0%) |
+| Last completed | Technical design and implementation plan documented |
+| Current task | Review the complete [Stitch design handoff](../design/README.md) for D01–D09 with the creator |
+| Next implementation | [Phase 0.1](#0--feasibility) — set up workspace modules, pin dependencies and add startup diagnostics |
+| Blockers | Complete Stitch designs, creator approval and explicit authorization to start 0.1 are pending |
+| Last updated | 2026-12-31 |
+
+Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
 
 The seven numbered headings match the PRD milestones. Each decimal ID is a separate implementation, commit and review. **Stop after every ID.** Approval of one ID does not approve the remaining work in its milestone. Only the creator can accept a phase.
 
@@ -22,7 +31,7 @@ The seven numbered headings match the PRD milestones. Each decimal ID is a separ
 
 1. **Start from the accepted base.** Confirm the requested ID, latest approved revision, scope, affected files and relevant tests. Preserve unrelated edits. Create the branch in the commit list below. Mark the row **In progress**. Do not implement neighboring rows.
 2. **Check the work.** Review the diff, run applicable automated tests and manually verify what is possible locally. Compare UI changes with approved Stitch frames at desktop and narrow widths. Add each extra check requested by the creator to the review log, run it and report the evidence. Identify exactly what requires the creator’s device, account or judgment.
-3. **Update this file and commit together.** Update the phase status, current checkpoint and progress. Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
+3. **Update this file and commit together.** Update the phase status and [Project Status Dashboard](#project-status-dashboard). Append a dated record using the template below. Include the code, tests and plan update in the same scoped commit. For every later fix, repeat this step. For a check-only request, commit the new evidence in this plan even if no code changed. Never mark a phase accepted on the creator’s behalf.
 4. **Publish a stable review revision.** Inspect staged files, commit and push the phase branch to GitHub. Open or update one review pull request for that ID where available. Share the exact commit link, base-to-head comparison, changed files and test report. If publishing fails, report the local SHA and blocker. Never claim a push or review happened without confirmation.
 5. **Pause for manual review.** The creator can inspect the committed files, run QA and review the design in parallel on the same SHA. State what works, what failed, what remains unverified and whether the revision is ready for acceptance. Give exact setup and test steps, including expected and incorrect outcomes. If no setup is needed, say so. Keep the revision stable while the creator reviews it.
 6. **Respond to findings.** Mark **Changes requested**, record each issue or additional check, reproduce it and compare actual with expected behavior. Add a regression test where practical. Fix on the same branch, rerun the affected checks, update this plan and push a separate commit such as `fix(render): preserve captions after scene reorder`. Share both the incremental diff and new review SHA. Return to step 5. Never amend away a reviewed commit.
