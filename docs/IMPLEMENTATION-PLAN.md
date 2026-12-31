@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 0.3 awaiting phone review |
-| Progress | 2 of 31 phases accepted (6.5%) |
-| Last completed | Eight-scene CPU exports and local cue checks |
-| Current task | Review the four playback files on a phone and report any timing or speech issues |
-| Next implementation | Phase 1.1 — scene contract after acceptance and authorization |
-| Blockers | Phone playback and creator judgment on speech and readability remain open. |
+| Current stage | Phase 0.3 accepted |
+| Progress | 3 of 31 phases accepted (9.7%) |
+| Last completed | Phase 0.3 — multilingual playback benchmark |
+| Current task | Prepare the versioned scene contract and migration fixture |
+| Next implementation | Phase 1.1 — scene contract (authorized) |
+| Blockers | None for 1.1. Phone playback and human narration remain unverified. |
 | Last updated | 2026-12-31 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -53,7 +53,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | --- | --- | --- | --- | --- |
 | 0.1 | Accepted | Set up [workspace modules](ARCHITECTURE.md), pinned dependencies and diagnostics. | Use a clean checkout with empty Gemini settings. | Run the documented startup check. Missing tools are named and optional AI stays disabled. |
 | 0.2 | Accepted | Render a single scene with recorded speech and manual timestamps. | Use the bundled router test fixture and local render tools. | Step through frames 45 and 102. The packet starts at 45 and the previous caption is absent at 102. |
-| 0.3 | Awaiting phone review | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
+| 0.3 | Accepted | Build the eight-scene internet example. Compare local alignment with manual timing. | Run CPU-only with recorded clips, bundled fonts and a phone for playback. | Watch English, Hindi and both Hinglish scripts. Check the last word, acronyms and cue drift. Record cold and warm time, RAM and disk use for a 60–90 s MP4. |
 
 ### 1 · Rendering engine
 
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2026-12-31 · Phase 0.3 accepted
+
+The creator accepted [195de01](https://github.com/nzaman7878/narratoon-ai/commit/195de012d64d53f9301520f25e9ce87e98047560) on [PR #4](https://github.com/nzaman7878/narratoon-ai/pull/4) and authorized Phase 1.1. No phone or human narration results were supplied. These checks remain unverified. Merge remains separate.
 
 ### 2026-12-31 · Phase 0.3 delivery · Awaiting phone review
 
