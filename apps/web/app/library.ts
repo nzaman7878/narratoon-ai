@@ -1,0 +1,79 @@
+export type Project={
+  id:string;title:string;language?:string;updatedAt:string;failed:boolean;
+  activeJob:{state:string;version?:number}|null;
+  lastRender:{id:string;seconds?:number;availability:string}|null;
+  approvedExport:{id:string;version?:number;renderId:string;availability:string}|null;
+};
+export type Pending={id:string;title:string;blocked:boolean};
+export type Status={pending:Pending[];freeBytes:number};
+export type Opened={project:Project;draft:{notes:string;plan:{objective?:string;scenes?:unknown[]}}};
+export const filters=['All','Drafts','Generating','Ready','Needs attention'] as const;
+export type Filter=typeof filters[number];
+export const version=(n?:number)=>n?' v'+String(n).padStart(2,'0'):'';
+export function stateOf(p:Project):Filter{
+  if(p.failed || (p.activeJob && ['NEEDS_REVIEW','WAITING_FOR_QUOTA','FAILED'].includes(p.activeJob.state))
+    || (p.approvedExport && p.approvedExport.availability!=='AVAILABLE')
+    || (p.lastRender && p.lastRender.availability!=='AVAILABLE')) return 'Needs attention';
+  if(p.activeJob) return 'Generating';
+  if(p.lastRender || p.approvedExport) return 'Ready';
+  return 'Drafts';
+}
+export function statusText(p:Project){
+  switch(stateOf(p)){
+    case 'Generating':return 'Generating'+version(p.activeJob?.version);
+    case 'Ready':return p.approvedExport?.renderId===p.lastRender?.id?'Approved · Download available':'Ready for review';
+    case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Needs attention · Quota':'Needs attention';
+    default:return 'Draft';
+  }
+}
+export function elapsed(value:string){
+  const mins=Math.floor((Date.now()-Date.parse(value))/60000);
+  if(mins<1) return 'Just now';
+  if(mins<60) return mins+' minute'+(mins===1?'':'s')+' ago';
+  if(mins<1440) return Math.floor(mins/60)+' hr ago';
+  return new Date(value).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'});
+}
+
+const endpoint='/api/v1';
+let session='';
+export async function request<T>(path:string,method='GET',body?:unknown,key?:string):Promise<T>{
+  const headers=new Headers();
+  if(method!=='GET'){
+    if(!session) await bootstrap();
+    headers.set('X-Session-Token',session);
+    headers.set('Content-Type','application/json');
+    if(method==='POST') headers.set('Idempotency-Key',key??crypto.randomUUID());
+  }
+  const response=await fetch(endpoint+path,{method,headers,cache:'no-store',
+    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+  if(response.status===403) session='';
+  if(!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+export async function bootstrap(){
+  const info=await request<{sessionToken:string}>('/bootstrap');
+  session=info.sessionToken;
+}
+export async function list(){
+  const all=new Map<string,Project>();
+  let cursor:string|null=null;
+  const seen=new Set<string>();
+  do{
+    const page:{items:Project[];nextCursor:string|null}=await request('/projects?limit=100'+(cursor?'&cursor='+cursor:''));
+    for(const item of page.items) all.set(item.id,item);
+    cursor=page.nextCursor;
+    if(cursor && seen.has(cursor)) throw new Error('CURSOR');
+    if(cursor) seen.add(cursor);
+  }while(cursor);
+  return [...all.values()];
+}
+export async function download(p:Project){
+  const response=await fetch(endpoint+'/projects/'+p.id+'/exports/'+p.approvedExport!.id+'/download');
+  if(!response.ok || !response.headers.get('Content-Type')?.startsWith('video/mp4')) throw new Error();
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=p.title.replace(/[^\p{L}\p{N}_ -]/gu,'_')+version(p.approvedExport?.version)+'.mp4';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}

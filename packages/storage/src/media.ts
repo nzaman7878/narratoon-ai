@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {closeSync,constants,fstatSync,fsyncSync,linkSync,lstatSync,mkdirSync,openSync,
-  readFileSync,realpathSync,statfsSync,unlinkSync,writeFileSync} from 'node:fs';
+  readFileSync,realpathSync,rmSync,statfsSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join,parse,relative,resolve,sep} from 'node:path';
 
 const reserved=/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;
@@ -108,5 +108,22 @@ export function privateMedia(root:string){
     directory(segments,true);
     return {dir,work,cache:segments};
   }
-  return {read,put,readiness,workspace};
+  function removeProject(id:string){
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
+      throw new Error('UNSAFE_PROJECT');
+    directory(base,false);
+    const parent=join(base,'projects');
+    const target=resolve(parent,id);
+    if(relative(parent,target)!==id) throw new Error('UNSAFE_PROJECT');
+    try{
+      directory(parent,false);
+      directory(target,false);
+    }catch(error){
+      if((error as NodeJS.ErrnoException).code==='ENOENT') return;
+      throw error;
+    }
+    // Only generated project folders. Never resolve an asset path supplied by the client.
+    rmSync(target,{recursive:true,maxRetries:2});
+  }
+  return {read,put,readiness,workspace,removeProject};
 }

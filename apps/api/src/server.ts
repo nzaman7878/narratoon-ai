@@ -8,7 +8,10 @@ async function start(){
     const server=application(storage).listen(port,address,()=>{
       console.log('Local API listening on http://'+address+':'+port+'/api/v1');
     });
-    const close=async()=>{await storage.close().catch(()=>{process.exitCode=1;});};
+    const sweep=()=>storage.deletions.resume().catch(()=>console.error('Project cleanup pending.'));
+    void sweep();
+    const cleanup=setInterval(sweep,4000);
+    const close=async()=>{clearInterval(cleanup);await storage.close().catch(()=>{process.exitCode=1;});};
     server.on('error',()=>{
       console.error('Cannot start the local API. Check whether the port is available.');
       process.exitCode=1;

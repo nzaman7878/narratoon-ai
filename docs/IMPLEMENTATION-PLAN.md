@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | D00.01 and D01 approved |
+| Current stage | Phase 2.4 implemented, untested |
 | Progress | 11 of 31 phases accepted (35.5%) |
 | Last completed | Phase 2.3 - durable jobs, worker leases and recovery |
-| Current task | Phase 2.4 authorized. Oxblood & Vellum selected. |
-| Next implementation | Phase 2.4 - library and project shell |
-| Blockers | Testing and reviews remain temporarily paused. |
+| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
+| Next implementation | Phase 2.5 - Idea, language and narrator controls after D02 and D03 approval |
+| Blockers | Phase 2.4 remains unverified. D02 and D03 are still pending creator approval. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -72,7 +72,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.1 | In progress | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
 | 2.2 | Accepted | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Accepted | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
-| 2.4 | Planned | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
+| 2.4 | Implemented, untested | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
 | 2.5 | Planned | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Planned | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.4 delivery - Implemented, untested
+
+Branch `phase/2.4-library` starts at [5ffaf86](https://github.com/nzaman7878/narratoon-ai/commit/5ffaf861d5443b6f208fbbf6bea23b2c5396e757). Implemented the approved D00.01 and D01 library in Oxblood & Vellum. Added a Next.js shell, first visit, project filters, rename, approved file download, confirmed deletion, pending cleanup and service recovery. [Local startup](../README.md#project-library) uses separate web and API processes.
+
+The project destination is a read-only shell. Covers are schematic. Full Idea editing, export approval and storage management stay in their respective phases. At 390 px the grid uses two columns per D01.02 mobile and below 380 px it switches to one per R2. This supersedes the earlier blanket single-column note for the library grid.
+
+The creator continues to handle manual testing. No build, browser preview, T01 run, database access, deletion or review was performed. D02 and D03 must be approved before Phase 2.5.
 
 ### 2027-01-01 - D00.01 and D01 approved
 

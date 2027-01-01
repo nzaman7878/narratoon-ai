@@ -6,9 +6,9 @@
 
 ## Layout and visual language
 
-Use the creator-approved [Stitch handoff](../design/README.md) for visual implementation. The earlier demo documents navigation only. Its colors are retired. Exclude green from the new interface, including success states. No replacement palette is approved yet. Pair every status with text and an icon. Proposed type defaults for review are locally bundled Latin and Devanagari fonts, 16 px body, 20 px section titles and 28–40 px screen titles. Allow at least 1.5 line height for mixed script.
+Use the creator-approved [Stitch handoff](../design/README.md) for visual implementation. The earlier demo documents navigation only. Its colors are retired. Exclude green from the new interface, including success states. The creator approved Oxblood & Vellum with D00.01 and D01 on 2027-01-01. Pair every status with text and an icon. Proposed type defaults for review are locally bundled Latin and Devanagari fonts, 16 px body, 20 px section titles and 28–40 px screen titles. Allow at least 1.5 line height for mixed script.
 
-On desktop center the working area at 1,100 px. Place the step indicator above the heading. Use a wide editing column and a narrow 9:16 preview with a 22 px gap. Keep the primary action aligned right and visible while reviewing long scenes. Below 760 px stack controls, preview and actions. Preserve all controls at 320 px, allow options to wrap, and avoid covering fields with the keyboard. Test the caption sample on the real rendered frame separately.
+For D01 use a 1200 px maximum width, four desktop columns, two tablet and 390 px columns, and one column below 380 px. For the later editor screens, on desktop center the working area at 1,100 px. Place the step indicator above the heading. Use a wide editing column and a narrow 9:16 preview with a 22 px gap. Keep the primary action aligned right and visible while reviewing long scenes. Below 760 px stack controls, preview and actions. Preserve all controls at 320 px, allow options to wrap, and avoid covering fields with the keyboard. Test the caption sample on the real rendered frame separately.
 
 ## Screen contracts
 

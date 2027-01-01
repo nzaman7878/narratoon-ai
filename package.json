@@ -15,6 +15,7 @@
     "check": "npm run build && node dist/apps/worker/src/check.js",
     "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js dist/apps/worker/src/router.test.js dist/apps/worker/src/trial.test.js dist/apps/worker/src/preflight.test.js dist/packages/contracts/src/contract.test.js",
     "worker": "npm run build && node dist/apps/worker/src/worker.js",
+    "web": "npm run dev --workspace @narratoon/web",
     "api": "npm run build && node dist/apps/api/src/server.js",
     "storage": "npm run build && node dist/apps/worker/src/storage.js",
     "assemble": "npm run build && node dist/apps/worker/src/assemble.js",
