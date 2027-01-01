@@ -14,8 +14,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | --- | --- | --- |
 | D00.01 | Shared components and correction sheet | Approved with R2 |
 | D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
-| D02 | Idea, notes, brainstorming, manual path, provider disclosure | Pending |
-| D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Pending |
+| D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
+| D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Pending |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Pending |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
@@ -38,6 +38,29 @@ On 2027-01-01 the following six draft frames were added to the existing Narratoo
 
 Use the original 1440 and 390 layouts as the main references. At 1024 px use two project columns with the same controls. Below 760 px use one column. At 320 px allow 16 px side padding, multiline titles and wrapped filters with 44 px targets. Preserve a clear keyboard focus path and suppress nonessential motion when requested. These are specifications. Frame dimensions, wrapping, zoom, contrast, keyboard behavior and motion have not been verified.
 
+## D02 and D03 Studio 01 drafts
+
+On 2027-01-01 Stitch created 22 frames in the private project. Find the ten names below with the suffixes “— Desktop” and “— Mobile”, plus “D02 — Variants” and “D03 — Variants”. The creator approved both groups in Oxblood & Vellum. Layouts and interactions remain unverified.
+
+| Frame | Interaction and return path |
+| --- | --- |
+| D02.01 — Idea | Create video opens a blank topic. The library example fills the same fields. Keep topic, audience and optional notes when switching modes. Explain missing requirements beside the disabled action. Preserve over-limit text and focus the first error from the summary. |
+| D02.02 — Brainstorm | Help me choose a topic opens a drawer. Focus the refinement field. Ask for detail on broad subjects and request sources for conflicting notes. Use this idea fills and focuses the topic, preserving notes and language. |
+| D02.03 — Disclosure | Before the first Gemini request, explain free-tier data use and identify only the content involved. A voice sample sends the sentence and voice. Continue resumes the original action once. Manual keeps the draft local. Cancel returns to the trigger. |
+| D02.04 — Planning | Lock repeat submission, announce the stage and allow cancellation. Success opens Storyboard. Keep the draft on failure. Offer retry for connection failures, later retry for quota, editing for refusals and manual entry for unreadable output. |
+| D02.05 — Manual | A title and explicit language open a blank storyboard with Add first scene. Keep optional notes and recording guidance. Hide remote actions and skip provider requests. |
+| D03.01 — Language | Start unselected on first use. Identify a remembered choice on later projects. Update the sample before narrator selection. Never infer the video language from notes, browser or voice. |
+| D03.02 — Hinglish | Start with Roman. Switching to Mixed changes captions only. Offer Review captions without changing existing audio or timing. |
+| D03.03 — Narrator | Compare compatible voices using the same sentence. Starting a sample stops the previous one. Distinguish loading and cached playback. Keep Use my recording available. |
+| D03.04 — Voice unavailable | Retain language and script. Offer recording per scene. Show Choose another voice only if a compatible alternative exists. |
+| D03.05 — Change narrator | From Preview, compare voices and focus Cancel. Cancel restores the original. Change voice preserves words, regenerates audio and retimes captions and animation in a new revision. Keep approved v02 available through final review. |
+
+At 1440 × 1000 use a centered 1200 px grid with a 7-column form, 5-column portrait sample and 24 px gap. At 1024 px keep both columns with 24 px margins, wrapping rows before reducing target sizes. Below 760 px stack the form and sample. At 390 × 844 use bottom sheets. At 320 px stack choices and actions with 16 px margins and vertical scrolling above the keyboard. Keep the sample upright and preserve mixed-script line height.
+
+Use arrow keys within radio groups. Trap focus inside overlays, close on Escape and restore the trigger on dismissal. Keep the R2 focus ring, 44 px targets and text status when motion is reduced. See the [individual briefs](stitch-prompts/README.md) for sample copy and secondary states.
+
+Phase 2.5 covers manual input, limits, language samples and recording choice. Remote actions, voice generation and revision handling remain in later phases.
+
 ## Approval checklist
 
 - [ ] Link each screen to a reviewed desktop and narrow layout. Include intermediate sizing rules and a 320 px check.
@@ -49,3 +72,4 @@ Use the original 1440 and 390 layouts as the main references. At 1024 px use two
 | Version or export | Stitch references | Selected colors | Creator decision and date | Affected phases |
 | --- | --- | --- | --- | --- |
 | 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |
+| 2027-01-01 Studio 01 | D02.01–05 and D03.01–05, both sizes and variants | Oxblood & Vellum | Creator approved 2027-01-01 | 2.5 and later related controls |

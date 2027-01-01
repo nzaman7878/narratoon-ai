@@ -14,6 +14,7 @@ const mode=z.enum(['manual','assisted']);
 const pair={language:language.optional(),captionScript:script.optional()};
 const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).max(2000).optional()});
 const edit=z.strictObject({
+  idea:z.strictObject({previousTitle:title,start:z.boolean()}).optional(),
   plan:z.unknown(),...pair,notes:z.string().max(20000),
   voice:z.record(id,z.union([z.string().max(256),z.boolean(),z.number()])),
   recordingRefs:z.array(id).optional(),manualTiming:z.record(id,z.json()).optional(),
@@ -161,11 +162,11 @@ export function application(storage:Store){
   });
 
   type Input=Parameters<typeof projects.save>[2];
-  async function save(project:string,base:Pointer,input:Input,status:number){
+  async function save(project:string,base:Pointer,input:Input,status:number,rename?:{from:string;to:string}){
     for(const asset of input.recordingRefs??[]){
       if((await library.assets.get(project,asset))?.type!=='recording') return missing();
     }
-    const result=await projects.save(project,base,input);
+    const result=await projects.save(project,base,input,undefined,rename);
     if(!result.saved){
       const latest=await current(project);
       throw new Problem(412,'STALE_DRAFT',{current:pointer(latest.project),candidate:result.candidate});
@@ -186,10 +187,29 @@ export function application(storage:Store){
     plan.language=body.language??plan.language;
     plan.captionScript=body.captionScript??plan.captionScript;
     checkPair(plan.language,plan.captionScript);
+    if((plan.objective?.length??0)>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
     const {draft}=await current(key);
-    send(res,await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
+    const idea=body.idea;
+    if(idea){
+      const existing=readDraft(draft.plan);
+      if(draft.mode!=='manual' || !existing.ok || existing.value.scenes?.length || plan.scenes?.length ||
+        (plan.title?.length??0)>200 || body.voice.source!=='recording')
+        throw new Problem(422,'INVALID_DRAFT');
+      if(idea.start && !plan.title) throw new Problem(422,'INVALID_DRAFT',{field:'title'});
+      if(idea.start && !plan.language) throw new Problem(422,'LANGUAGE_REQUIRED');
+      if(idea.start) plan.scenes=[];
+    }
+    const reply=await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
       parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:body.recordingRefs??draft.recordingRefs,
-      manualTiming:body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200));
+      manualTiming:body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
+      idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:undefined);
+    if(idea?.start){
+      // A preference write must never turn an accepted draft into a failed save.
+      try{
+        await library.preferences.update({lastLanguage:plan.language,lastCaptionScript:plan.captionScript});
+      }catch{return send(res,{...reply,body:{...reply.body,preferenceSaved:false}});}
+    }
+    send(res,reply);
   });
 
   api.get('/projects/:project/revisions',async(req,res)=>{
