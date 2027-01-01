@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.5 implemented, API startup verified, editor testing pending |
-| Progress | 12 of 31 phases accepted (38.7%) |
-| Last completed | Phase 2.4 - library and project navigation |
-| Current task | Creator reviews the startup fix and handles manual editor testing. Further assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.6 after Phase 2.5 and D04 approval |
-| Blockers | Phase 2.5 editor checks remain open. D04 awaits design and approval. |
+| Current stage | Phase 2.5 accepted |
+| Progress | 13 of 31 phases accepted (41.9%) |
+| Last completed | Phase 2.5 - manual Idea editor, language and recording choice |
+| Current task | [D04 Storyboard drafts](../design/README.md#d04-storyboard-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 2.6 - scene editing, asset selection and draft history after D04 approval |
+| Blockers | Phase 2.6 awaits creator approval of D04. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -73,7 +73,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.2 | Accepted | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Accepted | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Accepted | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
-| 2.5 | API startup verified, editor testing pending | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
+| 2.5 | Accepted | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Planned | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Planned | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - D04 Storyboard drafts
+
+Stitch reported 18 new frames on the existing private canvas. The [design handoff](../design/README.md#d04-storyboard-drafts) records D04.01 through D04.08 in desktop and mobile layouts, plus the editing and audio/approval variants boards. The creator has not yet approved D04. No application changes, tests or design reviews were performed. Phase 2.6 remains planned.
+
+### 2027-01-01 - Phase 2.5 accepted
+
+The creator accepted Phase 2.5 and authorized D04 design work on top of [b4f2039](https://github.com/nzaman7878/narratoon-ai/commit/b4f2039). The earlier API startup result remains recorded below. No new editor test results were reported.
 
 ### 2027-01-01 - API startup fix awaiting creator review
 

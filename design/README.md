@@ -16,7 +16,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
-| D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Pending |
+| D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Drafts created, awaiting approval |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Pending |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
 | D07 | Export, previous approved download, missing or damaged master | Pending |
@@ -60,6 +60,32 @@ At 1440 × 1000 use a centered 1200 px grid with a 7-column form, 5-column portr
 Use arrow keys within radio groups. Trap focus inside overlays, close on Escape and restore the trigger on dismissal. Keep the R2 focus ring, 44 px targets and text status when motion is reduced. See the [individual briefs](stitch-prompts/README.md) for sample copy and secondary states.
 
 Phase 2.5 covers manual input, limits, language samples and recording choice. Remote actions, voice generation and revision handling remain in later phases.
+
+## D04 Storyboard drafts
+
+On 2027-01-01 Stitch reported 18 new frames in the private project. Each name below has a Desktop and Mobile version. Two companion boards describe alternate states. All 18 frames await creator approval and remain untested and unreviewed.
+
+- **D04 — Editing variants** covers one-second autosave, offline work, failed saves, recovery of both conflicting drafts, restoration as a new draft, undo, broken visual links, asset substitution and changed caption meaning.
+- **D04 — Audio and approval variants** covers upload and reimport, invalid clips, alignment failure, timing and line-count errors, and links from blocked approval to the controls that need attention.
+
+Studio 01 uses the approved Oxblood & Vellum palette. Start with D04.01 for a new manual project or D04.02 for a populated example. The remaining views follow scene 03 of “How does the internet work?” through visual editing, narration, timing and approval. These are design intentions. The [screen briefs](stitch-prompts/README.md) contain the detailed requirements.
+
+| Frame | Action and result |
+| --- | --- |
+| D04.01 — First scene | Start manually opens a Hindi storyboard with no scenes. Add first scene offers Hook, Labeled diagram, Process flow and Takeaway. Choosing a template creates scene 01 and focuses its narration. |
+| D04.02 — Overview | Select a numbered thumbnail to expand the scene and update the portrait. Keep title, audience, objective and full narration accessible. Duplicate or move the scene using buttons or drag. Offer Undo after removal. |
+| D04.03 — Visual editor | Select the router to edit its label, size, position, connector and phrase link within this scene. The packet travels from router to server. Replace asset opens the picker for the selected slot. |
+| D04.04 — Asset picker | Search the compatible local assets. If none match, inspect a labeled shape before applying it. Cancel returns focus to Replace asset without changing the object. |
+| D04.05 — Narration | Keep speech, pronunciation hints and caption text separate. Focus a phrase to highlight its linked object. If a caption changes the meaning, offer Update narration or Revert for that phrase alone. |
+| D04.06 — Recording | Browse or drop a WAV or MP3. After validation, show the measured duration, playback controls, Replace, Remove and Adjust timing. Keep the written script when a clip needs replacement. |
+| D04.07 — Timing | Align “Router aapki request” at 100–1500 ms and “server tak bhejta hai.” at 1500–3400 ms in the 3.5 s clip. Start packet motion at the second phrase. A start at 1450 ms overlaps by 50 ms. Jump to the boundary and correct it before saving. |
+| D04.08 — Approval | Keep the summary inside Storyboard. Approve & generate video freezes v03 with 8 scenes, Hinglish in Roman script and an estimated 01:12 duration. Preserve approved v02. Later edits create a separate draft. |
+
+At 1440 × 1000 use a 200 px rail, flexible scene editor, 320 px sticky portrait and 24 px gaps within 1360 px. At 1024 px collapse the rail into a scene selector first. Below 760 px stack the editor and preview and move drawers into bottom sheets. At 390 × 844 and down to 320 px, wrap actions and timing fields, keep 16 px margins and leave the focused field above the keyboard.
+
+Keep 44 px targets and the R2 focus ring. Escape closes a sheet and returns focus to the trigger. Support keyboard movement and numeric timing alongside drag and tap. Keep text status and the selected phrase visible with reduced motion.
+
+Phase 2.6 covers scene authoring, local asset selection, draft saves, conflicts and restoration. Recording and timing controls follow in Phase 2.7. The approval design describes the later transition into generation.
 
 ## Approval checklist
 
