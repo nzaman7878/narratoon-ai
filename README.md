@@ -99,7 +99,7 @@ Keep the clip, marks, generated HTML (which embeds audio) and timeline private. 
 
 ## Local video assembly
 
-Use a v1 `recordings/plan.json` and one numbered folder per scene in plan order, starting at `recordings/1/`. Keep all recordings, generated marks, timelines and runs private. The timing command uses the numbered folder when present and otherwise uses the original single-clip layout.
+Use a v1 `recordings/plan.json` and one numbered folder per scene in plan order, starting at `recordings/1/`. Keep all recordings, generated marks, timelines and runs private. After initial setup the timeline scene ID identifies the folder. New scenes default to their order number or the original single-clip layout if no numbered folder exists.
 
 1. Put exactly one `speech.wav` or `speech.mp3` in each numbered folder. For scene 1 run `npm run timing -- --scene=1 --mark`, save confirmed marks as `recordings/1/marks.json`, then run `npm run timing -- --scene=1 --manual`. Alternatively use local alignment with `npm run timing -- --scene=1`.
 2. Copy the resulting `timeline.json` from the printed run folder to `recordings/1/timeline.json`. Repeat for each scene using its order number. Regenerate timings after changing speech, animation anchors or registry pins.
@@ -108,3 +108,14 @@ Use a v1 `recordings/plan.json` and one numbered folder per scene in plan order,
 5. Open the printed `renders/assembly-.../` folder. The schedule records global starts and adjustments in frames. Only `master.mp4` is the validated local output. An interrupted or rejected candidate is ineligible. Run `npm run assemble -- --verify assembly-XXXXXX` with the actual folder name to compare file length and SHA-256 with `master.json`.
 
 The worker can adjust existing pauses and the final hold by up to seven frames each and 60 frames total. It never trims narration. If the result cannot fit 1,800 through 2,700 frames inclusive, revise the pauses or narration. Listen through joins and the last word. Audio energy checks cannot establish intelligibility or transcript accuracy.
+
+## Local render cache
+
+`npm run assemble` automatically uses `renders/segment-cache-v1/`. Keep this folder and all assembly reports private. Each run still measures captions, assembles audio and validates a new master.
+
+**Upgrading from Phase 1.4** requires fresh template pins. Version 1.2 removes the position number from video headings so moving a scene can reuse the same frames. For each older timeline, rerun the timing command for that scene and replace its `timeline.json` in the original folder. Existing confirmed marks can be reused when the speech, clip and animation revision match. Keep a local backup of old timelines if needed.
+
+- Open `cache-report.json` in the printed assembly folder. Each entry records its position, type, frame count, input key, output checksum and status. A hit reused verified bytes, a miss rendered new footage and a rebuilt entry replaced an unusable copy.
+- A label edit changes that scene and its dependent holds or transitions. An unchanged scene keeps its local key even when its global start moves. The audio section records source clip hashes separately.
+- To reorder existing scenes, move the scene entries and update their one-based `order` values in `recordings/plan.json`. Keep each scene ID and numbered recording folder intact. Adjust the position-based `pacing.json` if a pause should move with a scene. Keep just one active timeline per scene ID.
+- Cuts remain the default. Positive `transitionMs` values that round to at least one frame add a silent crossfade. A pause or final hold freezes the outgoing visual without captions. Changing their lengths leaves speech footage reusable.

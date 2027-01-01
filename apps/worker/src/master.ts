@@ -59,3 +59,12 @@ export function validateMaster(file:string,frames:number,intervals:Speech[]){
   return {...fingerprint(file),frames,seconds,width:v.width,height:v.height,fps:30,
     video:v.codec_name,audio:a.codec_name,sampleRate:48000};
 }
+
+export function validateSegment(file:string,frames:number){
+  const {streams}=probe(file,['-show_streams','-count_packets']);
+  const [v]=streams;
+  if(streams.length!==1 || v.codec_type!=='video' || v.codec_name!=='h264' ||
+    v.width!==1080 || v.height!==1920 || v.pix_fmt!=='yuv420p' ||
+    v.avg_frame_rate!=='30/1' || Number(v.nb_read_packets)!==frames ||
+    !(Math.abs(Number(v.duration)-frames/30)<=0.00001)) throw new Error('INVALID_SEGMENT');
+}

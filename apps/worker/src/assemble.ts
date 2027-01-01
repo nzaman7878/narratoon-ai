@@ -1,4 +1,7 @@
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,statfsSync,statSync,writeFileSync} from 'node:fs';
+import {recordings} from './recordings.js';
+import {digest,encoding,rendererKey,visualKey} from './visual-key.js';
+import {materialize,type CacheEntry,type Piece} from './segment-cache.js';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,statfsSync,writeFileSync} from 'node:fs';
 import {basename,join,resolve} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {bundle} from '@remotion/bundler';
@@ -16,7 +19,7 @@ import {fingerprint,requireSpeech,validateMaster} from './master.js';
 const read=(path:string):unknown=>JSON.parse(readFileSync(path,'utf8'));
 const ms=z.int().nonnegative().max(90000).default(0);
 const pacing=z.array(z.strictObject({afterMs:ms,transitionMs:ms}));
-const timeline=z.object({revision:z.string(),manifest:z.unknown(),pins:z.unknown()});
+const timeline=z.object({revision:z.string(),manifest:z.unknown(),pins:z.object({templates:z.record(z.string(),z.string()),assets:z.record(z.string(),z.string())})});
 let stage='Read recordings/plan.json and optional pacing.json.';
 
 function inputs(){
@@ -28,12 +31,16 @@ function inputs(){
   const {plan,pins}=result.value;
   const pauses=pacing.length(plan.scenes.length).parse(existsSync('recordings/pacing.json')
     ?read('recordings/pacing.json'):plan.scenes.map(()=>({})));
+  stage='Check for missing or duplicate scene timelines in numbered recording folders.';
+  const {folders}=recordings();
   let speech=0;
   return plan.scenes.map((scene,i)=>{
     stage='Check speech, timeline, version pins and phrase coverage for scene '+scene.order+'.';
-    const folder=join('recordings',String(scene.order));
+    const folder=folders.get(scene.id);
+    if(!folder) throw new Error();
     const saved=timeline.parse(read(join(folder,'timeline.json')));
-    if(saved.revision!==spokenRevision(scene) || !isDeepStrictEqual(saved.pins,pins)) throw new Error();
+    if(saved.revision!==spokenRevision(scene) || saved.pins.templates[scene.template]!==pins.templates[scene.template] ||
+      scene.objects.some(o=>saved.pins.assets[o.asset]!==pins.assets[o.asset])) throw new Error();
     const timing=validateTiming(scene,saved.manifest);
     if(!timing.ok) throw new Error();
     const {manifest,eventFrames}=timing.value;
@@ -85,33 +92,69 @@ async function assemble(){
   mkdirSync('renders',{recursive:true});
   const dir=mkdtempSync(resolve('renders/assembly-'));
   const margin=256*1024*1024;
-  space(dir,margin+plan.total*512*1024+track.length);
+  space(dir,margin+plan.total*1024*1024+track.length);
   writeFileSync(join(dir,'schedule.json'),JSON.stringify(plan,null,2));
   const speech=join(dir,'speech.pcm');
   writeFileSync(speech,track);
   const browserExecutable=browserPath();
   const serveUrl=await bundle({entryPoint:resolve('dist/packages/visuals/src/scene.js'),
     outDir:join(dir,'bundle'),publicDir:null});
-  const list:string[]=[];
-  let videoBytes=0;
+  const renderer=rendererKey();
+  const prepared=[];
   for(const [i,clip] of clips.entries()){
-    stage='Check scene '+(i+1)+' caption layout, local fonts and silent render.';
-    const segment=plan.segments[i]!;
+    stage='Check caption layout and fonts for scene '+(i+1)+'.';
     const {scene,pins,eventFrames,manifest}=clip;
-    const data:VisualScene={scene,pins,eventFrames,phrases:manifest.phrases,
-      frames:segment.frames,speechFrames:segment.speechFrames};
+    const data:VisualScene={scene,pins,eventFrames,phrases:manifest.phrases,frames:manifest.frameCount};
     const options={serveUrl,browserExecutable,inputProps:{data},logLevel:'error' as const};
     const composition=await selectComposition({...options,id:'Router'});
-    const captions=(composition.props.data as VisualScene).captions;
-    if(composition.durationInFrames!==segment.frames || captions?.length!==scene.phrases.length ||
+    const measured=composition.props.data as VisualScene;
+    const {captions}=measured;
+    if(composition.durationInFrames!==data.frames || captions?.length!==scene.phrases.length ||
       captions.some(c=>c.lines.length<1 || c.lines.length>2)) throw new Error();
-    const name='scene-'+i+'.mp4';
-    const outputLocation=join(dir,name);
-    await renderMedia({...options,composition,outputLocation,codec:'h264',colorSpace:'bt709',
-      pixelFormat:'yuv420p',crf:17,concurrency:2,muted:true,hardwareAcceleration:'disable'});
-    videoBytes+=statSync(outputLocation).size;
-    list.push('file '+name,'duration '+(segment.frames/30).toFixed(6));
+    prepared.push({data:measured,key:visualKey(renderer,measured),options,composition});
   }
+
+  const list:string[]=[];
+  const entries:CacheEntry[]=[];
+  let videoBytes=0;
+  async function append(piece:Piece,position:number,render:(output:string)=>Promise<void>){
+    stage='Check cached or newly rendered '+piece.kind+' at scene '+position+'.';
+    const name='part-'+entries.length+'.mp4';
+    const output=join(dir,name);
+    const entry=await materialize(piece,position,output,()=>render(output));
+    entries.push(entry);
+    videoBytes+=entry.bytes;
+    list.push('file '+name,'duration '+(piece.frames/30).toFixed(6));
+  }
+
+  for(const [i,current] of prepared.entries()){
+    const {key,data,options,composition}=current;
+    const segment=plan.segments[i]!;
+    await append({kind:'scene',frames:data.frames,key},i+1,async outputLocation=>{
+      await renderMedia({...options,composition,outputLocation,...encoding,concurrency:2});
+    });
+    const hold=segment.silenceFrames+segment.changeFrames;
+    for(const kind of ['hold','transition'] as const){
+      const frames=kind==='hold'?hold:segment.transitionFrames;
+      if(!frames) continue;
+      const next=kind==='transition'?prepared[i+1]:undefined;
+      if(kind==='transition' && !next) throw new Error('MISSING_NEIGHBOR');
+      const boundaryKey=digest({kind,frames,left:key,right:next?.key??null});
+      await append({kind,frames,key:boundaryKey},i+1,async outputLocation=>{
+        const inputProps={data,boundary:{frames,next:next?.data??null}};
+        const settings={...options,inputProps};
+        const boundary=await selectComposition({...settings,id:'Router'});
+        await renderMedia({...settings,composition:boundary,outputLocation,...encoding,concurrency:2});
+      });
+    }
+  }
+  if(entries.reduce((sum,e)=>sum+e.frames,0)!==plan.total) throw new Error('FRAME_TOTAL');
+  const hits=entries.filter(e=>e.status==='hit').length;
+  const audio=clips.map(({manifest},i)=>({
+    position:i+1,clipChecksum:manifest.clipChecksum,globalStartFrame:plan.segments[i]!.globalStartFrame,
+  }));
+  writeFileSync(join(dir,'cache-report.json'),JSON.stringify({renderer,hits,entries,audio},null,2));
+  console.log('Silent segments reused',hits,'of',entries.length);
   stage='Check free space and FFmpeg concat, MP4 and AAC support.';
   space(dir,margin+videoBytes+track.length);
   const index=join(dir,'segments.ffconcat');

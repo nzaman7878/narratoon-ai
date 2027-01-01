@@ -45,10 +45,18 @@ Publish only through a valid [worker claim](DATABASE-SCHEMA.md). Save file lengt
 
 ## Phase 1.4 local worker
 
-[Assembly](../apps/worker/src/assemble.ts) checks each timeline against the plan, clip bytes, decoded sample count, spoken revision and current pins. It recomputes events and measures captions during scene selection. A zero-filled mono track receives each clip at its global start. Speech padding, planned gaps, transition time and the final hold remain silent. During these added frames the previous scene freezes without captions. Separate animated transition segments follow in Phase 1.5.
+[Assembly](../apps/worker/src/assemble.ts) checks each timeline against the plan, clip bytes, decoded sample count, spoken revision and current pins. It recomputes events and measures captions during scene selection. A zero-filled mono track receives each clip at its global start. Speech padding, planned gaps, transition time and the final hold remain silent. Phase 1.5 separates these intervals from speech footage as described below.
 
 [Scheduling](../apps/worker/src/pacing.ts) rounds requested intervals once. It distributes only the necessary correction across eligible intervals, one frame per pass. Seven frames fit within 250 ms. Eight exceed it. The final hold may grow from zero. Added transition time stays fixed. Disabling adjustments still enforces the duration limits.
 
-The initial free-space estimate uses a provisional 512 KiB per frame plus PCM and a 256 MiB reserve. Before muxing the worker uses actual segment sizes. [Master validation](../apps/worker/src/master.ts) requires a complete decode, frame timestamps at 30 fps, matching stream and container durations and non-silent marked phrases. The provisional minimum RMS is 32 in signed 16-bit PCM units. Hardware results, quiet speech and encoder padding remain untested.
+The initial free-space estimate uses a provisional 1 MiB per frame including cache copies plus PCM and a 256 MiB reserve. Before muxing the worker uses actual segment sizes. [Master validation](../apps/worker/src/master.ts) requires a complete decode, frame timestamps at 30 fps, matching stream and container durations and non-silent marked phrases. The provisional minimum RMS is 32 in signed 16-bit PCM units. Hardware results, quiet speech and encoder padding remain untested.
 
 The worker keeps candidates local and records byte length and SHA-256. An integrity comparison assumes the original local record is trusted. Approval, worker claims and download controls belong to later phases.
+
+## Phase 1.5 segment reuse
+
+The [visual key](../apps/worker/src/visual-key.ts) uses SHA-256 over sorted object keys and ordered arrays. It includes the renderer implementation and versions, font packages, encoding profile, local timing, captions and measured layout, resolved animation frames, template pin and artwork actually used. The key excludes the project title, position, global offset, unrelated catalog entries and audio bytes. Speech is checked independently against the timeline. Version 1.2 removes the order number previously drawn into scene footage.
+
+A hold depends on the outgoing key and frame count. A crossfade depends on both neighboring keys in playback order and its own duration. The boundary draws caption-free endpoint visuals in its own silent interval. The assembler concatenates speech footage, any hold and any transition in that order. No extra frames are added for cuts.
+
+The [cache](../apps/worker/src/segment-cache.ts) copies a candidate into the current run and compares metadata, byte length and SHA-256, then probes the silent video profile, packet count and duration. New entries use temporary files before replacement. Missing or inconsistent pairs trigger fresh rendering. The cache assumes trusted local storage. Final master validation runs independently on every assembly.

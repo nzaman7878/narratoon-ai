@@ -1,3 +1,4 @@
+import {timingFolder} from './recordings.js';
 import {openSpeech,spokenRevision} from './speech.js';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -26,7 +27,8 @@ async function main(){
   const order=Number(argv.find(a=>a.startsWith('--scene='))?.slice(8)??1);
   const scene=plan.scenes[order-1];
   if(!scene) throw new Error();
-  const folder=existsSync(join('recordings',String(order))) ? join('recordings',String(order)) : 'recordings';
+  stage='Check numbered recording folders for duplicate scene IDs or an occupied slot.';
+  const folder=timingFolder(scene.id,order);
   stage='Decode one clean speech.wav or speech.mp3 in the scene folder.';
   const {clipChecksum,pcm,decode,unchanged}=openSpeech(folder);
   const revision=spokenRevision(scene);
