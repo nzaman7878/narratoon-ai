@@ -75,7 +75,7 @@ function Link({data,index,frame,boxes}:Props & {index:number;boxes:Map<string,Po
   </g>;
 }
 
-export function TemplateFrame({data,frame}:Props) {
+export function TemplateFrame({data,frame,hideCaption}:Props & {hideCaption?:boolean}) {
   const {scene,pins,eventFrames,phrases}=data;
   const name=scene.template;
   if(templateRules[name].version!==pins.templates[name])throw new Error('PINNED_TEMPLATE_UNAVAILABLE');
@@ -99,7 +99,7 @@ export function TemplateFrame({data,frame}:Props) {
     <path d="M920 0H1080V1920H920Z" fill="#f5eddf"/>
     <circle cx="1064" cy="69" r="195" fill={hook?coral:violet} opacity=".32"/>
     <rect x="90" y="166" width="810" height="73" rx="37" fill={ink}/>
-    <text x="495" y="214" fontSize="31" letterSpacing="4" fill={paper}>{headings[name]} · 0{scene.order}</text>
+    <text x="495" y="214" fontSize="31" letterSpacing="4" fill={paper}>{headings[name]}</text>
     {title.map((line,i)=><text key={i} x="495" y={345+85*i} fontSize={Math.min(86,1280/Math.max(1,line.length))}>{line}</text>)}
     {hook && <circle cx="490" cy="805" r="284" fill="#f9e4cd"/>}
     {name==='takeaway' && <rect x="104" y="438" width="782" height="828" rx="65" fill="#efe7f9"/>}
@@ -123,7 +123,7 @@ export function TemplateFrame({data,frame}:Props) {
           fontSize={Math.min(43,limit*1.5/Math.max(1,o.label.length))}>{o.label}</text>
       </g>;
     })}
-    {caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>
+    {!hideCaption && caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>
       {caption.map((line,i)=><text key={i} x="495" y={caption.length===1?1480:1430+i*103}
         fontSize={measured?.size ?? Math.min(59,1260/Math.max(1,line.length))} fill={paper}>{line}</text>)}</g>}
   </svg>;

@@ -7,13 +7,13 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 1.3 implemented, untested |
-| Progress | 5 of 31 phases accepted (16.1%) |
-| Last completed | Phase 1.2 - versioned assets and four MVP templates |
-| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
-| Next implementation | Phase 1.4 - assembly and validation (not started) |
-| Blockers | Phase 1.3 remains unverified. Automatic timing needs a compatible local model. Manual timing is available separately. |
-| Last updated | 2026-12-31 |
+| Current stage | Phase 2.1 accepted |
+| Progress | 9 of 31 phases accepted (29.0%) |
+| Last completed | Phase 2.1 - local storage and startup checks |
+| Current task | Phase 2.2 authorized. Creator handles manual testing. |
+| Next implementation | Phase 2.2 - local HTTP contracts |
+| Blockers | Testing and reviews remain temporarily paused. |
+| Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
 
@@ -61,15 +61,15 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | --- | --- | --- | --- | --- |
 | 1.1 | Accepted | Implement the [scene contract](SCENE-SCHEMA.md) and migration fixture. T03 | Load the valid fixture and its broken variants. | Duplicate an ID and remove p2. Approval fails at the right fields before encoding. |
 | 1.2 | Accepted | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
-| 1.3 | Implemented, untested | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
-| 1.4 | Planned | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
-| 1.5 | Planned | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
+| 1.3 | Accepted | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
+| 1.4 | Accepted | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
+| 1.5 | Accepted | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
 
 ### 2 · Local foundation
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 2.1 | Planned | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
+| 2.1 | In progress | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
 | 2.2 | Planned | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Planned | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Planned | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
@@ -152,6 +152,40 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.1 accepted
+
+The creator accepted [7cfac18](https://github.com/nzaman7878/narratoon-ai/commit/7cfac18f1be06c5f56205225aca3b8e0bcc035cb) and authorized Phase 2.2. Testing and reviews remain paused. No verification result is implied by acceptance.
+
+### 2027-01-01 - Phase 2.1 delivery - Implemented, untested
+
+Branch `phase/2.1-storage` starts at [d20ae11](https://github.com/nzaman7878/narratoon-ai/commit/d20ae11abc4364116ab42771c738cae492c3c669). Added Mongoose 9.14.2 models and indexes for eight collections, project-scoped repositories, immutable draft candidates, private media access and a [local startup command](../README.md#local-storage). This phase covers the storage part of T16. HTTP access controls and job recovery remain in Phases 2.2 and 2.3.
+
+The creator continues to handle manual testing. No build, database connection, startup probe, T16 run or review request was made. No user database or media was initialized during delivery.
+
+### 2027-01-01 - Phase 1.5 accepted
+
+The creator accepted [7f9bc6d](https://github.com/nzaman7878/narratoon-ai/commit/7f9bc6d0c8947f1cbf5ec860e915cf307ab23aa4) and authorized Phase 2.1. Testing and reviews remain paused. No verification result is implied by acceptance.
+
+### 2027-01-01 - Phase 1.5 delivery - Implemented, untested
+
+Branch `phase/1.5-cache` starts at [29abd83](https://github.com/nzaman7878/narratoon-ai/commit/29abd83e194ea05fab823ad2fbed9d062c55f1c7). Added canonical visual keys, verified silent segment reuse, separate holds and crossfades, recording lookup by scene ID and a private cache report. Template version 1.2 removes the position number from scene headings. [Refresh old timelines and use the cache](../README.md#local-render-cache).
+
+The creator continues to handle manual testing. No build, render, T05 run or review request was made. Cache hit rates, playback and actual render savings remain unknown. Phase 2.1 is pending.
+
+### 2027-01-01 - Phase 1.4 accepted
+
+The creator accepted [a3c9482](https://github.com/nzaman7878/narratoon-ai/commit/a3c9482a4242d0d3ec3506308cd7e420892bb893) and authorized Phase 1.5. Testing and reviews remain paused. No verification result is implied by acceptance.
+
+### 2027-01-01 - Phase 1.4 delivery - Implemented, untested
+
+Branch `phase/1.4-encode` starts at [debddd8](https://github.com/nzaman7878/narratoon-ai/commit/debddd8568ddf9a4895eb4139435b425ffc4d764). Added scene assembly, bounded whole-frame pause and hold changes, FFmpeg muxing, full decode checks and a local master integrity record. See [local assembly](../README.md#local-video-assembly). Phase 1.5 retains separate transition rendering and cache work.
+
+The creator continues to handle manual testing. No builds, T04 or T12 runs, render checks or review requests were performed. Runtime media validation is part of the implementation. No playback or device result is claimed.
+
+### 2027-01-01 - Phase 1.3 accepted
+
+The creator accepted [f1d4235](https://github.com/nzaman7878/narratoon-ai/commit/f1d4235c928f1d468109db3841cc9ba0d26c83d9) and authorized Phase 1.4. Testing and reviews remain paused. Acceptance records the creator's decision without implying any verification outcome.
 
 ### 2026-12-31 - Phase 1.3 delivery - Implemented, untested
 

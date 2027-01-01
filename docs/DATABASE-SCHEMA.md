@@ -2,6 +2,14 @@
 
 [Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
 
+## Phase 2.1 implementation
+
+[Storage startup](../packages/storage/src/index.ts) opens a direct loopback connection with buffering disabled. It pings the server, creates missing collections and indexes without dropping existing indexes, then reads or initializes the singleton media root. Server-side callers close the returned connection when finished. Keep database records, driver errors and preference paths out of browser responses and logs.
+
+[Repositories](../packages/storage/src/repositories.ts) create a draft before publishing the project pointer. Saves preserve each candidate under a new ID and update the pointer only when both the expected ID and version match a live project. A conflict leaves the candidate accessible by project and candidate ID. Reopening follows the committed pointer. Job admission, leasing, retries and cleanup remain future work.
+
+[Media storage](../packages/storage/src/media.ts) accepts project-local paths in the layout below. A cache entry includes a filename under the hash directory. Writes use exclusive temporary files and publish via a same-volume hard link to prevent overwrites. Reads reject unsafe components, links, unexpected file identities and checksum mismatches. Use a private, trusted local directory with owner-only access. The project repository binds asset reads to the requested project and asset ID.
+
 ## Records
 
 Use Mongoose with explicit schema versions. IDs are opaque strings, dates UTC, durations integer milliseconds, checksums SHA-256 of stored bytes. Scope every lookup by project. Store binaries on disk. A question mark marks optional fields.

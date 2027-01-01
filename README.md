@@ -14,7 +14,7 @@ npm run check
 
 The initial install needs registry access or a populated npm cache. Tests and diagnostics run locally with no configuration file, account or AI key. The check builds TypeScript, verifies the Node.js 22.x baseline (22.19 or newer), creates and removes a temporary directory, and probes local command versions. A build failure, unsupported runtime or unusable temporary directory blocks readiness. Gemini stays disabled regardless of local settings.
 
-Missing commands are advisory for the workspace check. Windows x64 uses the FFmpeg and ffprobe binaries included with Remotion. Other platforms require both commands on PATH for the sample. MongoDB Community Server is needed before persistence in 2.1. Make their executables available on PATH and rerun the check. A version probe does not establish codec support or database connectivity.
+Missing commands are advisory for the workspace check. Windows x64 uses the FFmpeg and ffprobe binaries included with Remotion. Other platforms require both commands on PATH for the sample. MongoDB Community Server is needed for the local storage command. Make their executables available on PATH and rerun the check. A version probe does not establish codec support or database connectivity.
 
 ## Phase 0.2 router sample
 
@@ -91,8 +91,44 @@ Use the existing workspace prerequisites, including FFmpeg and a local Chrome or
 
 1. Run `npm run timing -- --mark` and open the printed local `mark.html` file. Play the clip and tap Start and End for each phrase, or type milliseconds. You can also fill in the adjacent `marks.json` template and set `confirmed` to true after listening. For word anchors, confirm each phrase fallback explicitly.
 2. Save the confirmed file as `recordings/marks.json`. Run `npm run timing -- --manual`. Correct any reported field errors and rerun. Keep phrase intervals in order, inside the clip and at least one rounded frame long.
-3. A successful run writes a private `renders/timing-.../timeline.json` with phrase and event frames, version pins, padding and caption lines. This is a single-scene timeline. Video assembly follows in Phase 1.4.
+3. A successful run writes a private `renders/timing-.../timeline.json` with phrase and event frames, version pins, padding and caption lines. This is a single-scene timeline. See local video assembly below for multi-scene output.
 
 For optional automatic timing, use a local Python 3 environment with NumPy and faster-whisper 1.x importable by `python -I`. Put a complete compatible multilingual CTranslate2 model including its tokenizer in `private/model/`. Run `npm run timing`. The adapter uses CPU int8 and offline mode. Missing or uncertain alignment stops timeline generation and offers manual marking. No language model is bundled or validated in this phase.
 
 Keep the clip, marks, generated HTML (which embeds audio) and timeline private. Use the ignored local folders above.
+
+## Local video assembly
+
+Use a v1 `recordings/plan.json` and one numbered folder per scene in plan order, starting at `recordings/1/`. Keep all recordings, generated marks, timelines and runs private. After initial setup the timeline scene ID identifies the folder. New scenes default to their order number or the original single-clip layout if no numbered folder exists.
+
+1. Put exactly one `speech.wav` or `speech.mp3` in each numbered folder. For scene 1 run `npm run timing -- --scene=1 --mark`, save confirmed marks as `recordings/1/marks.json`, then run `npm run timing -- --scene=1 --manual`. Alternatively use local alignment with `npm run timing -- --scene=1`.
+2. Copy the resulting `timeline.json` from the printed run folder to `recordings/1/timeline.json`. Repeat for each scene using its order number. Regenerate timings after changing speech, animation anchors or registry pins.
+3. Optionally add `recordings/pacing.json` with one entry per scene. For a two-scene example, `[{"afterMs":300,"transitionMs":100},{"afterMs":500}]` adds a pause and a fixed silent boundary after the first scene, then a final hold. Omitted fields default to zero. Omit the file for cuts without planned gaps. No transition follows the final scene.
+4. Run `npm run assemble`. To disable automatic adjustments use `npm run assemble -- --no-adjust`. If bundled media tools lack concat or codec support, install full FFmpeg and ffprobe on PATH and append `--system-media` after the npm separator to both timing and assembly commands.
+5. Open the printed `renders/assembly-.../` folder. The schedule records global starts and adjustments in frames. Only `master.mp4` is the validated local output. An interrupted or rejected candidate is ineligible. Run `npm run assemble -- --verify assembly-XXXXXX` with the actual folder name to compare file length and SHA-256 with `master.json`.
+
+The worker can adjust existing pauses and the final hold by up to seven frames each and 60 frames total. It never trims narration. If the result cannot fit 1,800 through 2,700 frames inclusive, revise the pauses or narration. Listen through joins and the last word. Audio energy checks cannot establish intelligibility or transcript accuracy.
+
+## Local render cache
+
+`npm run assemble` automatically uses `renders/segment-cache-v1/`. Keep this folder and all assembly reports private. Each run still measures captions, assembles audio and validates a new master.
+
+**Upgrading from Phase 1.4** requires fresh template pins. Version 1.2 removes the position number from video headings so moving a scene can reuse the same frames. For each older timeline, rerun the timing command for that scene and replace its `timeline.json` in the original folder. Existing confirmed marks can be reused when the speech, clip and animation revision match. Keep a local backup of old timelines if needed.
+
+- Open `cache-report.json` in the printed assembly folder. Each entry records its position, type, frame count, input key, output checksum and status. A hit reused verified bytes, a miss rendered new footage and a rebuilt entry replaced an unusable copy.
+- A label edit changes that scene and its dependent holds or transitions. An unchanged scene keeps its local key even when its global start moves. The audio section records source clip hashes separately.
+- To reorder existing scenes, move the scene entries and update their one-based `order` values in `recordings/plan.json`. Keep each scene ID and numbered recording folder intact. Adjust the position-based `pacing.json` if a pause should move with a scene. Keep just one active timeline per scene ID.
+- Cuts remain the default. Positive `transitionMs` values that round to at least one frame add a silent crossfade. A pause or final hold freezes the outgoing visual without captions. Changing their lengths leaves speech footage reusable.
+
+## Local storage
+
+Install the updated workspace dependencies with `npm ci`. Start a local standalone MongoDB Community Server. For a disposable library, copy the root `.env.example` to an ignored `.env` only if you do not already have one. Choose a fresh local database and an empty private directory. The storage command reads process settings first, then local settings and finally the root template.
+
+- `MONGODB_URI` selects one loopback MongoDB server and a database name. Optional authentication supports an authSource query parameter. The local account needs collection and index creation privileges.
+- `MEDIA_ROOT` selects a directory on a local filesystem with hard links. Use a private directory outside the checkout or an ignored media, data or private directory at its root. Restrict access to your OS account. Do not use a public folder, symlink or junction.
+
+Run `npm run storage` from the repository root. On first use it creates missing collections, indexes, a singleton preference record and the media directory. It checks saved draft references, free space, browser availability, font files, bundled artwork and a synthetic H.264/AAC encode and decode. The codec probe uses temporary files. A rendering prerequisite can fail while the library remains accessible.
+
+For a manual restart check, `npm run storage -- create` saves one blank project each time it runs. Run `npm run storage` again to reopen committed drafts and report the count. Use a disposable database for this. The command does not print project text, file paths or credentials.
+
+An existing library stays bound to its original media root. Restore that folder if it goes missing. Changing the setting alone does not migrate files. The earlier rendering commands still use their local prototype folders. HTTP access and job integration follow in later phases.
