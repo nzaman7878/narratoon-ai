@@ -70,6 +70,12 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
 
+## Phase 2.8 progress and recovery
+
+Project summaries include latestJobId and latestMatchesDraft for reopening jobs. Prefer activeJob.id while work is in progress. Generation admission requires resolved story issues, one ordered recording per scene and confirmed timing. Incomplete submissions return 422. A retry of an accepted operation with its original key returns the saved response.
+
+Job status adds the frozen title, version, language, script, sceneIds, recordings count, verified checkpoint count and optional retryInMs. A restart rechecks saved checkpoints in order. An optional recovery object carries a code, affected sceneId or measured frames and up to three longest scene IDs with frame counts at 30 fps. Raw provider responses, file paths and recordings stay out of recovery messages. A paused job must be cancelled to release its slot before submitting a corrected draft.
+
 ## Phase 2.3 generation jobs
 
 The generation, job status, cancel and retry routes below are implemented for local recordings. Use the header rules above. Store a fresh operation key per POST action. Keys for generation commands are scoped by project. A duplicate generation returns the original accepted job and revision IDs before checking whether the draft pointer has moved. A changed payload, target or action for the same key returns 409. The body draft pointer must match the quoted If-Match header.

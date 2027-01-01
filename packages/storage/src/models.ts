@@ -34,7 +34,7 @@ export function models(db:Connection){
   const jobs=new Schema({...scoped,operationKey:text,requestHash:checksum,kind:text,revisionId:String,
     draftRef:Schema.Types.Mixed,serial:integer,receipts:[Schema.Types.Mixed],retries:integer,retryAfterMs:integer,
     inputHash:String,state:text,stage:text,attempt:count,workerId:String,token:{type:String},
-    leaseUntil:Date,heartbeatAt:Date,checkpoints:[Schema.Types.Mixed],error:Schema.Types.Mixed,
+    leaseUntil:Date,heartbeatAt:Date,checkpoints:[Schema.Types.Mixed],verified:integer,recovery:Schema.Types.Mixed,error:Schema.Types.Mixed,
     cancelledAt:Date,resultRef:Schema.Types.Mixed},options);
   jobs.index({projectId:1,operationKey:1},{unique:true});
   jobs.index({projectId:1,'receipts.key':1},{unique:true,partialFilterExpression:{'receipts.key':{$exists:true}}});

@@ -23,9 +23,13 @@ export function jobRoutes(api:Router,store:Store){
     if(!tag) throw new Problem(428,'PRECONDITION_REQUIRED');
     if(tag!=='"'+body.draftId+':'+body.draftVersion+'"') throw new Problem(400,'INVALID_ETAG');
     try{
-      const reply=await jobs.admit({...request,...body},plan=>{
+      const reply=await jobs.admit({...request,...body},(plan,draft)=>{
         const result=approve(plan,catalog);
         if(!result.ok) throw new Problem(422,result.errors[0]!.code,{field:result.errors[0]!.field});
+        const scenes=result.value.plan.scenes;
+        if(draft.unresolved?.length || draft.recordingRefs?.length!==scenes.length ||
+          scenes.some(scene=>draft.manualTiming?.[scene.id]?.confirmed!==true))
+          throw new Problem(422,'INCOMPLETE_STORY');
         return result.value;
       });
       res.status(202).json(reply);

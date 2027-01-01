@@ -12,10 +12,10 @@ import {initial,createScene,cloneScene,layout,duration,sequence,keepCopy,names,t
   type Scene,type Template,type Art,type Plan} from './story';
 import './board.css';
 
-type Props={item:Opened;home:()=>void;unsaved:RefObject<boolean>;editIdea:(item:Opened)=>void;
+type Props={showJob:(id:string)=>void;focusScene?:string;item:Opened;home:()=>void;unsaved:RefObject<boolean>;editIdea:(item:Opened)=>void;
   flushBoard:RefObject<null|((destination:string)=>void)>};
 type Issues=NonNullable<Opened['draft']['issues']>;
-type Intent='save'|'library'|'history'|'idea';
+type Intent='generate'|'progress'|'save'|'library'|'history'|'idea';
 const messages:Record<string,string>={
   REQUIRED:'Enter the missing text',DUPLICATE_ID:'Duplicate identifier',BROKEN_ANCHOR:'Choose a valid phrase or endpoint',
   CAPTION_LIMIT:'Use up to two lines and 240 characters',LABEL_LIMIT:'Shorten this label to 48 characters',
@@ -26,7 +26,7 @@ function issueText(issue:Issues[number]){
   return issue.field.replace(/^scenes\[([0-9]+)\]\./,(_,i)=>'Scene '+(Number(i)+1)+' · ')+
     ' — '+(messages[issue.code]??issue.code.toLowerCase().replaceAll('_',' '));
 }
-export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
+export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}:Props){
   const {draft,project}=item;
   const path='/projects/'+encodeURIComponent(project.id);
   const [plan,setPlan]=useState(()=>initial(item));
@@ -35,7 +35,10 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
   const [timingIssues,setTimingIssues]=useState<TimingIssue[]>([]);
   const audio=useRef(new Map((draft.clips??[]).map(c=>[c.sceneId,c])));
   const [pending,setPending]=useState('');
-  const [active,setActive]=useState(plan.scenes[0]?.id??'');
+  const [active,setActive]=useState(plan.scenes.find(row=>row.id===focusScene)?.id??plan.scenes[0]?.id??'');
+  useEffect(()=>{
+    if(focusScene)document.getElementById('scene-audio')?.focus();
+  },[focusScene]);
   const [visual,setVisual]=useState('');
   const [phrase,setPhrase]=useState('');
   const [clock]=useState(()=>new EventTarget());
@@ -63,12 +66,39 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
   const audioIssues=scenes.filter(row=>!audio.current.get(row.id)?.confirmed);
   const linkedClips=scenes.flatMap(row=>audio.current.get(row.id)??[]);
   const invalid=!plan.title.trim()||plan.title.trim().length>200||plan.objective.length>2000;
-  const status=working?'Saving…':failure?'Save failed':dirty?'Unsaved changes':'Saved';
+  const [submission,setSubmission]=useState('');
+  const operation=useRef({draft:'',key:''});
+  const [importing,setImporting]=useState(false);
+  const blocked=importing||invalid||!!failure||dirty||!!working||!scenes.length||!!issues.length||
+    !!draft.unresolved?.length||!!pending||!!audioIssues.length;
+  async function generate(){
+    if(blocked||inFlight.current||current.current!==saved||project.activeJob)return;
+    const {draftId,draftVersion}=base.current;
+    const stamp=draftId+':'+draftVersion;
+    if(operation.current.draft!==stamp)operation.current={draft:stamp,key:crypto.randomUUID()};
+    inFlight.current=true;setWorking('generate');setSubmission('');
+    try{
+      const reply=await request<{jobId:string}>(path+'/generations','POST',
+        {draftId,draftVersion,approval:'story'},operation.current.key,base.current);
+      if(current.current===saved)showJob(reply.jobId);
+      else setSubmission('Generation started. Save your later edits before returning to the library.');
+    }catch(error){
+      const code=error instanceof Error?error.message:'';
+      if(code==='409'){
+        const latest=await request<Opened>(path).catch(()=>null);
+        if(latest?.project.activeJob && current.current===saved){showJob(latest.project.activeJob.id);return;}
+      }
+      setSubmission(code==='412'?'Another tab saved a newer draft. Reopen the project before approving.':
+        code==='422'?'Check the story and confirm recording timing in every scene.':
+        'Could not confirm generation. Retry this approval or reopen the project to reconnect.');
+    }finally{inFlight.current=false;setWorking(undefined);}
+  }
+  const status=working==='generate'?'Submitting…':working?'Saving…':failure?'Save failed':dirty?'Unsaved changes':'Saved';
   function select(id:string){
     setActive(id);setVisual('');setPhrase('');
   }
   function change(patch:Partial<Plan>){
-    destination.current='';
+    destination.current='';setSubmission('');
     const next={...current.current,...patch};
     current.current=next;setPlan(next);unsaved.current=true;
     if(!conflict)setFailure('');
@@ -141,6 +171,7 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
         const next=destination.current;destination.current='';
         location.replace(next);return;
       }
+      if(intent==='progress'&&project.latestJobId)showJob(project.latestJobId);
       if(intent==='library')home();
       if(intent==='history')setModal('history');
       if(intent==='idea')editIdea({project:{...project,title:snapshot.title.trim()},
@@ -216,7 +247,7 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
           else document.getElementById('story-objective')?.focus();
         }}>Idea</button>
         <button aria-current="step" onClick={()=>document.getElementById('purpose')?.focus()}>Storyboard</button>
-        <button disabled>Preview</button><button disabled>Export</button>
+        <button disabled={!project.latestJobId||!!working||invalid||conflict} onClick={()=>persist('progress')}>Preview</button><button disabled>Export</button>
       </nav>
       {notice&&<p role="status" className="banner">{notice}</p>}
       {assetError&&<div className="banner" role="alert">Local artwork unavailable.<button className="link" onClick={()=>setAttempt(attempt+1)}>Retry assets</button></div>}
@@ -298,7 +329,7 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
                   onBlur={e=>{e.currentTarget.value=String(s.estimatedDurationMs/1000);}}/></label>}
               </div>
               <Speech s={s} update={update} focus={setPhrase}/>
-              <AudioEditor scene={s} clip={clip} path={path} busy={locked||conflict} clock={clock}
+              <AudioEditor importing={setImporting} scene={s} clip={clip} path={path} busy={locked||conflict} clock={clock}
                 showMotion={i=>{
                   setVisual(s.animations[i]?.objectId??'');
                   requestAnimationFrame(()=>{
@@ -319,8 +350,14 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
       </div>
       <div className="approval">
         {project.approvedExport?.availability==='AVAILABLE'&&<button className="link" onClick={()=>download(project).catch(()=>setNotice('Download unavailable.'))}>Download approved{version(project.approvedExport.version)}</button>}
-        <small>Generation will be available in Phase 2.8.</small>
-        <button className="primary" disabled>Approve &amp; generate video</button>
+        {submission&&<span role="alert">{submission}</span>}
+        {project.activeJob?<><small>Changes stay in a separate draft. The approved story is frozen.</small>
+          <button className="primary" disabled={!!working||invalid||conflict} onClick={()=>persist('progress')}>View generation</button></>:<>
+          <small>{importing||dirty||pending?'Wait for changes to save.':blocked?'Resolve story issues and confirm timing for every scene.':
+            'Approve saved draft '+base.current.draftVersion+' · '+scenes.length+' scenes · '+
+            duration(linkedClips.reduce((sum,c)=>sum+c.durationMs,0))+' recorded · Later edits stay separate.'}</small>
+          <button className="primary" disabled={blocked} onClick={generate}>Approve &amp; generate video</button>
+        </>}
       </div>
     </main>
     {modal==='templates'&&<Modal title="Choose a template" close={()=>setModal('')}>

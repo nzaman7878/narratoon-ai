@@ -6,15 +6,16 @@ import {isDeepStrictEqual} from 'node:util';
 import {approve,validateTiming} from '../../../packages/contracts/src/index.js';
 import {roundFrame} from '../../../packages/contracts/src/timing.js';
 import type {openStorage} from '../../../packages/storage/src/index.js';
-import type {Artifact,Claim} from '../../../packages/storage/src/queue.js';
+import type {Artifact,Claim,Recovery} from '../../../packages/storage/src/queue.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
+import {schedule} from './pacing.js';
 import {manualInput} from './marks.js';
 import {openSpeech,spokenRevision} from './speech.js';
 
 type Store=Awaited<ReturnType<typeof openStorage>>;
 const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 export class PipelineError extends Error{
-  constructor(public reason:'TRANSIENT'|'DAILY_QUOTA'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',public delay=0){
+  constructor(public reason:'TRANSIENT'|'DAILY_QUOTA'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',public delay=0,public recovery?:Recovery){
     super(reason);
   }
 }
@@ -26,13 +27,15 @@ function render(root:string,cache:string,signal:AbortSignal){
         TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME},
     });
     let run='';
-    child.on('message',(msg:{run?:string})=>{
+    let recovery:Recovery|undefined;
+    child.on('message',(msg:{run?:string;recovery?:Recovery})=>{
+      if(msg.recovery)recovery=msg.recovery;
       if(msg.run && /^assembly-[a-zA-Z0-9_-]+$/.test(msg.run)) run=msg.run;
     });
     child.once('error',()=>reject(new PipelineError('FAILED')));
     child.once('exit',code=>{
       if(code===0 && run) resolve(join(root,'renders',run));
-      else reject(new PipelineError('NEEDS_REVIEW'));
+      else reject(new PipelineError(recovery?.code==='DURATION'?'INVALID_INPUT':'FAILED',0,recovery));
     });
     child.send({root,cache});
   });
@@ -48,7 +51,7 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
   const revision=await library.revisions.get(projectId,revisionId);
   if(!revision || revision.inputHash!==inputHash) throw new PipelineError('INVALID_INPUT');
   const result=approve(revision.plan,catalog);
-  if(!result.ok || !isDeepStrictEqual(result.value.pins,revision.pins)) throw new PipelineError('NEEDS_REVIEW');
+  if(!result.ok || !isDeepStrictEqual(result.value.pins,revision.pins)) throw new PipelineError('INVALID_INPUT',0,{code:'ARTWORK'});
   const {plan,pins}=result.value;
   const refs=revision.voice.recordingRefs as string[];
   if(!Array.isArray(refs) || refs.length!==plan.scenes.length) throw new PipelineError('INVALID_INPUT');
@@ -82,6 +85,7 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
       try{
         for(const a of previous.artifacts) await load(a);
         index++;
+        await jobs.verified(c,stage,index);
         return previous.artifacts;
       }catch{ /* Regenerate this stage and its dependents. */ }
     }
@@ -95,9 +99,10 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
   for(const [i,id] of refs.entries()){
     await active();
     const asset=await library.assets.get(projectId,id);
-    if(!asset || asset.type!=='recording') throw new PipelineError('INVALID_INPUT');
+    const invalid=new PipelineError('INVALID_INPUT',0,{code:'RECORDING',sceneId:plan.scenes[i]!.id});
+    if(!asset || asset.type!=='recording') throw invalid;
     const ref={id,checksum:asset.checksum};
-    const clip=await load(ref);
+    const clip=await load(ref).catch(()=>{throw invalid;});
     const folder=join(source,String(i+1));
     mkdirSync(folder);
     writeFileSync(join(folder,clip.toString('ascii',0,4)==='RIFF'?'speech.wav':'speech.mp3'),clip);
@@ -106,18 +111,24 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
   if(!await resume('CREATING_NARRATION')) await checkpoint('CREATING_NARRATION',recordings);
   const aligned=await resume('ALIGNING');
   const timings:Artifact[]=[];
+  const lengths:{id:string;frames:number}[]=[];
   for(const [i,scene] of plan.scenes.entries()){
     await active();
     const folder=join(source,String(i+1));
     const file=join(folder,'timeline.json');
     if(aligned){
-      writeFileSync(file,await load(aligned[i]!));
+      const saved=await load(aligned[i]!);
+      lengths.push({id:scene.id,frames:JSON.parse(saved.toString('utf8')).manifest.frameCount});
+      writeFileSync(file,saved);
       continue;
     }
     const marks=manualInput.safeParse(revision.mix.manualTiming?.[scene.id]);
-    const {pcm,clipChecksum}=openSpeech(folder);
+    const {pcm,clipChecksum}=(()=>{
+      try{return openSpeech(folder);}
+      catch{throw new PipelineError('INVALID_INPUT',0,{code:'RECORDING',sceneId:scene.id});}
+    })();
     if(!marks.success || marks.data.clipChecksum!==clipChecksum || marks.data.revision!==spokenRevision(scene))
-      throw new PipelineError('INVALID_INPUT');
+      throw new PipelineError('INVALID_INPUT',0,{code:'TIMING',sceneId:scene.id});
     const sampleCount=pcm.length/2;
     const timing=validateTiming(scene,{
       sceneId:scene.id,sampleCount,clipChecksum,durationMs:Math.ceil(sampleCount/48),
@@ -125,13 +136,18 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
       dependencyVersions:{timeline:'1.0'},reviewedPhraseFallbacks:marks.data.reviewedPhraseFallbacks,
       phrases:marks.data.phrases.map(p=>({...p,startFrame:roundFrame(p.startMs),endFrame:roundFrame(p.endMs)})),
     });
-    if(!timing.ok) throw new PipelineError('INVALID_INPUT');
+    if(!timing.ok) throw new PipelineError('INVALID_INPUT',0,{code:'TIMING',sceneId:scene.id});
+    lengths.push({id:scene.id,frames:timing.value.manifest.frameCount});
     const timeline=Buffer.from(JSON.stringify({pins,revision:marks.data.revision,manifest:timing.value.manifest}));
     writeFileSync(file,timeline);
     timings.push(await save('checkpoint',timeline));
   }
   if(!aligned) await checkpoint('ALIGNING',timings);
 
+  // Local generation uses cuts, with only the final hold available for adjustment.
+  const pacing=schedule(lengths.map(row=>({speechFrames:row.frames,silenceFrames:0,transitionFrames:0})),true);
+  if(!pacing.ok)throw new PipelineError('INVALID_INPUT',0,{code:'DURATION',frames:pacing.original,
+    longest:lengths.sort((a,b)=>b.frames-a.frames).slice(0,3)});
   if(!await resume('RENDERING')) await checkpoint('RENDERING',aligned??timings);
   let artifacts=await resume('VALIDATING');
   if(!artifacts){
@@ -140,7 +156,7 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
     await active();
     const master=readFileSync(join(run,'master.mp4'));
     const report=JSON.parse(readFileSync(join(run,'master.json'),'utf8'));
-    if(report.sha256!==sha(master) || report.bytes!==master.length) throw new PipelineError('FAILED');
+    if(report.sha256!==sha(master) || report.bytes!==master.length) throw new PipelineError('FAILED',0,{code:'INTEGRITY'});
     const manifest=Buffer.from(JSON.stringify({report,
       schedule:JSON.parse(readFileSync(join(run,'schedule.json'),'utf8')),
       cache:JSON.parse(readFileSync(join(run,'cache-report.json'),'utf8')),timelines:aligned??timings}));
@@ -148,9 +164,9 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
     await checkpoint('VALIDATING',artifacts);
   }
   const [master,manifest]=artifacts;
-  if(!master || !manifest) throw new PipelineError('FAILED');
+  if(!master || !manifest) throw new PipelineError('FAILED',0,{code:'INTEGRITY'});
   const {report}=JSON.parse((await load(manifest)).toString('utf8'));
-  if(report.sha256!==master.checksum || (await load(master)).length!==report.bytes) throw new PipelineError('FAILED');
+  if(report.sha256!==master.checksum || (await load(master)).length!==report.bytes) throw new PipelineError('FAILED',0,{code:'INTEGRITY'});
   await active();
   await jobs.publish(c,master,manifest.id,report);
 }

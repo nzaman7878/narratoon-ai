@@ -34,7 +34,8 @@ async function processClaim(store:Store,claim:Claim,stopAfter?:string){
     if(controller.signal.aborted || error instanceof QueueError) return;
     const transient=['ECONNRESET','ETIMEDOUT','EAI_AGAIN'].includes((error as NodeJS.ErrnoException)?.code??'');
     const failure=error instanceof PipelineError?error:new PipelineError(transient?'TRANSIENT':'FAILED');
-    await store.jobs.pause(claim,failure.reason,failure.delay);
+    const recovery=(error as NodeJS.ErrnoException)?.code==='ENOSPC'?{code:'STORAGE' as const}:failure.recovery;
+    await store.jobs.pause(claim,failure.reason,failure.delay,recovery);
     console.log('Job stopped',failure.reason);
   }finally{
     clearInterval(beat);

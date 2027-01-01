@@ -1,6 +1,7 @@
 export type Project={
   id:string;title:string;language?:string;updatedAt:string;failed:boolean;
-  activeJob:{state:string;version?:number}|null;
+  latestJobId?:string;latestMatchesDraft?:boolean;
+  activeJob:{id:string;state:string;version?:number}|null;
   lastRender:{id:string;seconds?:number;availability:string}|null;
   approvedExport:{id:string;version?:number;renderId:string;availability:string}|null;
 };

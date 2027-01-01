@@ -18,6 +18,10 @@ export type Claim={projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
 type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
+export type Recovery={
+  code:'DURATION'|'STORAGE'|'RECORDING'|'TIMING'|'ARTWORK'|'VALIDATION'|'INTEGRITY'|'REJECTED'|'VOICE';
+  sceneId?:string;frames?:number;longest?:{id:string;frames:number}[];
+};
 export class QueueError extends Error {}
 function reject(code:string):never{throw new QueueError(code);}
 const live={deletingAt:{$exists:false}};
@@ -98,7 +102,7 @@ export function queue(db:mongo.Db){
     return reply;
   }
 
-  async function admit(action:Generation,freeze:(plan:unknown)=>Approval){
+  async function admit(action:Generation,freeze:(plan:unknown,draft:Row)=>Approval){
     const {projectId,draftId,draftVersion,approval}=action;
     for(;;){
       const p=await current(projectId);
@@ -108,7 +112,7 @@ export function queue(db:mongo.Db){
       if(p.activeJobId) reject('PROJECT_BUSY');
       const draft=await db.collection<Row>('drafts').findOne({_id:draftId,projectId,version:draftVersion});
       if(!draft) return reject('UNKNOWN_RESOURCE');
-      const {plan,pins}=freeze(draft.plan);
+      const {plan,pins}=freeze(draft.plan,draft);
       const id=randomUUID(),revisionId=randomUUID(),now=new Date();
       const storyApprovalId=approval==='story'?revisionId:action.storyApprovalId;
       if(approval==='variant'){
@@ -160,7 +164,7 @@ export function queue(db:mongo.Db){
       }else{
         job.state='QUEUED';
         job.retries=0;
-        delete job.error;
+        delete job.error;delete job.recovery;
         delete job.retryAfterMs;
       }
       const reply=remember(job,action);
@@ -175,8 +179,8 @@ export function queue(db:mongo.Db){
     if(!p) return null;
     const job=await lookup(p._id,p.activeJobId);
     const owner=randomUUID();
-    Object.assign(job,{workerId,token:owner,state:'PREPARING',stage:'PREPARING',attempt:job.attempt+1});
-    delete job.error;
+    Object.assign(job,{workerId,token:owner,state:'PREPARING',stage:'PREPARING',verified:0,attempt:job.attempt+1});
+    delete job.error;delete job.recovery;
     delete job.retryAfterMs;
     if(!await commit(p,job,{...eligible,activeJobId:job._id},{claim:true})) return null;
     return {owner,jobId:job._id,projectId:p._id,revisionId:job.revisionId,
@@ -208,13 +212,15 @@ export function queue(db:mongo.Db){
       const index=job.checkpoints.findIndex(x=>x.stage===stage);
       if(index>=0) job.checkpoints.splice(index);
       job.checkpoints.push({stage,artifacts,inputHash:c.inputHash});
+      job.verified=job.checkpoints.length;
       return {};
     });
   }
 
-  function pause(c:Claim,reason:'DAILY_QUOTA'|'TRANSIENT'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',retryAfterMs=0){
+  function pause(c:Claim,reason:'DAILY_QUOTA'|'TRANSIENT'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',retryAfterMs=0,recovery?:Recovery){
     return change(c,job=>{
       job.error=reason;
+      job.recovery=recovery;
       if(reason==='TRANSIENT' && job.retries<2){
         const delay=Math.max(Math.ceil(retryAfterMs),1000*2**job.retries);
         job.retries++;
@@ -244,10 +250,25 @@ export function queue(db:mongo.Db){
     });
   }
   return {recover,admit,control,claim,heartbeat,checkpoint,pause,publish,
+    verified(c:Claim,stage:string,count:number){
+      return change(c,job=>{
+        job.stage=job.state=stage;
+        job.verified=count;
+        return {};
+      });
+    },
     async status(projectId:string,jobId:string){
-      await current(projectId);
+      const project=await current(projectId);
       const job=await lookup(projectId,jobId);
-      return {jobId,revisionId:job.revisionId,state:job.state,stage:job.stage,attempt:job.attempt,
+      const revision=await revisions.findOne({_id:job.revisionId,projectId},{projection:{
+        number:1,'plan.title':1,'plan.language':1,'plan.captionScript':1,'plan.scenes.id':1}});
+      const scenes=revision?.plan?.scenes??[];
+      return {verified:job.verified??job.checkpoints.length,
+        retryInMs:job.state==='QUEUED'&&job.retryAfterMs?Math.max(0,Number(project.readyAt)-Date.now()):undefined,
+        version:revision?.number,title:revision?.plan?.title,language:revision?.plan?.language,
+        script:revision?.plan?.captionScript,sceneIds:scenes.map((s:{id:string})=>s.id),
+        recordings:job.checkpoints.find(c=>c.stage==='CREATING_NARRATION')?.artifacts.length??0,
+        recovery:job.recovery,jobId,revisionId:job.revisionId,state:job.state,stage:job.stage,attempt:job.attempt,
         retries:job.retries,checkpointCount:job.checkpoints.length,error:job.error,
         retryAfterMs:job.retryAfterMs,renderId:job.resultRef?.renderId};
     }};
