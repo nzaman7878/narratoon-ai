@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import type {Model} from 'mongoose';
+import type {Document,Model} from 'mongoose';
 import {readDraft,readPlan} from '../../contracts/src/index.js';
 import {opaque,type privateMedia} from './media.js';
 import type {models} from './models.js';
@@ -24,7 +24,9 @@ function validated(input:DraftInput){
 }
 
 // Expose inserts and scoped reads only. Pointer changes belong to explicit commands.
-function scoped<T extends {projectId:string}>(model:Model<T>){
+function scoped<T extends {projectId:string},Hydrated extends Document<string>,Schema,Lean>(
+  model:Model<T,{},{},{},Hydrated,Schema,Lean>,
+){
   return {
     get(projectId:string,id:string){
       return model.findOne().where('projectId').equals(opaque(projectId))

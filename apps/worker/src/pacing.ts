@@ -25,7 +25,7 @@ export function schedule(input:Segment[],adjust:boolean) {
       for(const [i,s] of input.entries()){
         if(!remaining) break;
         if(s.silenceFrames===0 && i!==input.length-1) continue;
-        if(direction<0 && s.silenceFrames+changes[i]!===0) continue;
+        if(direction<0 && s.silenceFrames+changes[i]! === 0) continue;
         changes[i]=changes[i]!+direction;
         remaining--;
       }
