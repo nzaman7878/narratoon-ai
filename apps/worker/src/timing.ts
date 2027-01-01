@@ -44,7 +44,7 @@ async function main(){
   };
   if(argv.includes('--mark')) return mark();
   stage='Check the scene marks.json and confirm it belongs to this narration and recording.';
-  function measurements(){
+  const measurements=()=>{
     if(manual){
       const input=manualInput.parse(read(join(folder,'marks.json')));
       if(input.clipChecksum!==clipChecksum || input.revision!==revision) throw new Error();
@@ -55,7 +55,7 @@ async function main(){
     if(!local) return;
     return {phrases:local.phrases,alignment:{method:'local',confidence:local.confidence},
       dependencyVersions:{timeline:'1.0',fasterWhisper:local.version}};
-  }
+  };
   const measured=measurements();
   if(!unchanged()) throw new Error();
   if(!measured){

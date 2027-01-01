@@ -21,7 +21,7 @@ export class StartupError extends Error {
 
 function settings(){
   const example=parseEnv(readFileSync('.env.example','utf8'));
-  const local:Record<string,string>=existsSync('.env')?parseEnv(readFileSync('.env','utf8')):{};
+  const local:ReturnType<typeof parseEnv>=existsSync('.env')?parseEnv(readFileSync('.env','utf8')):{};
   const setting=(name:string)=>process.env[name]??local[name]??example[name]??'';
   const uri=setting('MONGODB_URI');
   const root=setting('MEDIA_ROOT');
