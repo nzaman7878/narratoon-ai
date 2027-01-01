@@ -1,0 +1,38 @@
+.board .audioPanel,.board .audition{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.board .audioPanel{min-width:0;scroll-margin-block:72px}
+.board .dropAudio{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px;border-radius:12px;border:1px dashed var(--edge);background:var(--vellum)}
+.dropAudio span{flex:1 1 180px;font-weight:600;overflow-wrap:anywhere}
+.dropAudio small{display:block}
+.dropAudio>svg{color:var(--wine)}
+.board .audioPanel input[hidden]{display:none}
+.board .audioPanel input[type=range]{accent-color:var(--wine);cursor:pointer;width:92px;min-height:44px;padding:0;border:none;background:transparent}
+.board .audition{position:sticky;top:0;z-index:1;background:var(--paper);padding-block:8px;gap:6px;border-bottom:1px solid var(--rule)}
+.audition output,.ruler,.markRow input{font-variant-numeric:tabular-nums}
+.board .audition .tools{gap:4px}
+.board .audition .link{font-size:14px;padding:0 6px}
+.wave{position:relative;overflow:hidden;background:var(--vellum);height:100px;border:1px solid var(--edge);border-radius:8px}
+.wave svg{position:absolute;inset:8px 0;width:100%;height:78px}
+.wave i{position:absolute;bottom:0;border-inline:1px solid var(--paper);height:9px;background:var(--wine)}
+.wave b{position:absolute;top:0;width:10px;height:10px;background:var(--copper);border:1px solid var(--ink);transform:translateX(-50%)}
+.wave span{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);margin-left:-1px}
+.board .wave input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.board .wave:focus-within,.board .audioPanel:focus-visible,.board .motion:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+.liveCaption{background:var(--ink);color:var(--paper);text-align:center;white-space:pre-line;min-height:44px;padding:10px;border-radius:8px}
+.board .markRow{padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--vellum)}
+.board .markRow.sounding{border-color:var(--wine);box-shadow:inset 4px 0 var(--wine)}
+.board .markRow .phraseSelect{width:100%;justify-content:start;text-align:left;overflow-wrap:anywhere;margin-bottom:10px}
+.board .markRow .outline{width:100%;margin-top:6px}
+.board .markRow input{scroll-margin-top:340px}
+.board .fallback{display:flex;gap:12px;align-items:center}
+.board .fallback input{width:20px;height:20px;accent-color:var(--wine)}
+.board .timingErrors{background:#fceae6;border-radius:8px;padding:6px 12px}
+.board .timingErrors button{color:var(--error);display:block}
+@media(max-width:759px),(max-height:720px){
+ .board .audition{position:static}
+ .board .markRow .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .board .markRow .outline{padding-inline:6px}
+ .board .markRow input{scroll-margin-top:80px}
+ .board .audition output{font-size:14px}
+ .board .wave{height:84px}
+ .wave svg{height:62px}
+}

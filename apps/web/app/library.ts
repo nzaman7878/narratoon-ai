@@ -9,7 +9,12 @@ export type Status={pending:Pending[];freeBytes:number};
 export type Language='english'|'hindi'|'hinglish';
 export type CaptionScript='latin'|'devanagari'|'roman'|'mixed';
 export type Pointer={draftId:string;draftVersion:number};
+export type Mark={id:string;startMs:number|null;endMs:number|null};
+export type Clip={sceneId:string;assetId:string;durationMs:number;format:'wav'|'mp3';
+  confirmed:boolean;phrases:Mark[];reviewedPhraseFallbacks:number[]};
+export type TimingIssue={sceneId:string;field:string;code:string};
 export type Opened={project:Project;draft:Pointer & {
+  clips?:Clip[];
   mode:'manual'|'assisted';notes:string;voice:Record<string,unknown>;
   issues?:{field:string;code:string}[];unresolved?:string[];
   plan:{title?:string;objective?:string;audience?:string;language?:Language;captionScript?:CaptionScript;scenes?:unknown[]}
@@ -49,12 +54,17 @@ export async function request<T>(path:string,method='GET',body?:unknown,key?:str
   if(method!=='GET'){
     if(!session) await bootstrap();
     headers.set('X-Session-Token',session);
-    headers.set('Content-Type','application/json');
+    if(!(body instanceof FormData))headers.set('Content-Type','application/json');
     if(method==='POST') headers.set('Idempotency-Key',key??crypto.randomUUID());
   }
   const response=await fetch(endpoint+path,{method,headers,cache:'no-store',
-    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+    body:body instanceof FormData?body:body?JSON.stringify(body):undefined,
+    signal:AbortSignal.timeout(body instanceof FormData?60000:15000)});
   if(response.status===403) session='';
+  if(!response.ok&&body instanceof FormData){
+    const problem=await response.json().catch(()=>null);
+    throw new Error(problem?.error?.code??String(response.status));
+  }
   if(!response.ok) throw new Error(String(response.status));
   return response.json();
 }

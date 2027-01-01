@@ -1,7 +1,7 @@
 import type {Plan,Scene} from '../../../packages/contracts/src/scene';
 import type {Asset} from '../../../packages/visuals/src/registry';
 import {templateRules} from '../../../packages/contracts/src/templates';
-import type {Opened} from './library';
+import type {Clip,Opened} from './library';
 
 export type {Plan,Scene};
 export type Visual=Scene['objects'][number];
@@ -56,9 +56,9 @@ export function cloneScene(s:Scene):Scene{
     animations:s.animations.map(a=>({...a,objectId:key(a.objectId),anchorPhraseId:key(a.anchorPhraseId),
       from:a.from&&key(a.from),to:a.to&&key(a.to)}))};
 }
-export function keepCopy(plan:Plan,notes:string){
+export function keepCopy(plan:Plan,notes:string,clips:Clip[]){
   const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([JSON.stringify({plan,notes},null,2)],{type:'application/json'}));
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({plan,notes,clips},null,2)],{type:'application/json'}));
   link.download='storyboard-local-copy.json';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);

@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import type {Clip} from './library';
 import {GlyphArt} from '../../../packages/visuals/src/art';
 import {Modal} from './card';
 import {rules,uid,type Scene,type Visual,type Art,type Motion} from './story';
@@ -13,7 +14,19 @@ export function IconArt({asset}:{asset?:Art}){
   return <svg viewBox="0 0 200 200" className="glyph" aria-hidden="true"><GlyphArt name={asset?.glyph??'shape'}/></svg>;
 }
 type Props={s:Scene;assets:Art[];selected:string;select:(id:string)=>void};
-export function Diagram({s,assets,selected,select,phrase}:{phrase:string}&Props){
+export function Diagram({s,assets,selected,select,phrase,clock,clip}:{phrase:string;clock:EventTarget;clip?:Clip}&Props){
+  const [time,setTime]=useState<number|null>(null);
+  useEffect(()=>{
+    const tick=(event:Event)=>setTime((event as CustomEvent<number|null>).detail);
+    clock.addEventListener('playhead',tick);
+    return ()=>clock.removeEventListener('playhead',tick);
+  },[clock]);
+  function cue(a:Motion){
+    const mark=clip?.phrases.find(m=>m.id===a.anchorPhraseId);
+    if(time===null||mark?.startMs==null||mark.endMs==null)return null;
+    const start=mark.startMs+(a.offsetMs??0);
+    return {active:time>=start&&time<mark.endMs,progress:(time-start)/Math.max(1,mark.endMs-start)};
+  }
   const edges=s.animations.filter(a=>a.type==='connect'||a.type==='move_along_path');
   return <aside className="schematic">
     <div className="row"><strong>Schematic</strong><small>9:16</small></div>
@@ -23,19 +36,27 @@ export function Diagram({s,assets,selected,select,phrase}:{phrase:string}&Props)
           const from=s.objects.find(o=>o.id===a.from),to=s.objects.find(o=>o.id===a.to);
           if(!from||!to)return null;
           return <line key={i} x1={point(from)[0]} y1={point(from)[1]} x2={point(to)[0]} y2={point(to)[1]}
-            stroke={a.anchorPhraseId===phrase?'var(--wine)':'var(--ink)'} strokeWidth=".7"/>;
+            stroke={(cue(a)?.active??(a.anchorPhraseId===phrase))?'var(--wine)':'var(--ink)'} strokeWidth=".7"/>;
         })}
       </svg>
       {s.objects.map(o=>{
         const asset=assets.find(a=>a.key===o.asset);
-        const linked=s.animations.some(a=>a.objectId===o.id&&a.anchorPhraseId===phrase);
-        return <button key={o.id} style={{left:point(o)[0]+'%',top:point(o)[1]+'%'}}
+        const linked=s.animations.some(a=>a.objectId===o.id&&(cue(a)?.active??(a.anchorPhraseId===phrase)));
+        const move=s.animations.find(a=>a.objectId===o.id&&a.type==='move_along_path');
+        const timing=move&&cue(move);
+        const from=s.objects.find(row=>row.id===move?.from),to=s.objects.find(row=>row.id===move?.to);
+        let [x,y]=point(o);
+        if(timing?.active&&from&&to&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          const [x1,y1]=point(from),[x2,y2]=point(to);
+          x=x1+(x2-x1)*timing.progress;y=y1+(y2-y1)*timing.progress;
+        }
+        return <button key={o.id} style={{left:x+'%',top:y+'%'}}
           className={(linked?'linked ':'')+(o.sizePreset??'regular')} aria-pressed={selected===o.id}
           onClick={()=>select(o.id)} aria-label={'Edit '+o.slot+' '+o.label}>
           <IconArt asset={asset}/><span>{asset?o.label||pretty(o.asset):'Missing asset'}</span>
         </button>;
       })}
-      <p>{s.phrases.find(p=>p.id===phrase)?.displayText||s.phrases[0]?.displayText||'Caption preview'}</p>
+      {phrase!=='gap'&&<p>{s.phrases.find(p=>p.id===phrase)?.displayText||s.phrases[0]?.displayText||'Caption preview'}</p>}
     </div>
   </aside>;
 }
@@ -103,7 +124,7 @@ export function VisualEditor({s,assets,selected,select,update}:Props&{update:(pa
         </select></label>
       </div>
       <h3>Motion</h3>
-      {s.animations.map((a,i)=>a.objectId===obj.id&&<div className="motion" key={i}>
+      {s.animations.map((a,i)=>a.objectId===obj.id&&<div className="motion" key={i} id={'motion-'+i} tabIndex={-1}>
         <div className="pair">
           <label>Action<select value={a.type} onChange={e=>motion(i,{type:e.target.value as Motion['type'],from:undefined,to:undefined})}>
             {rule.animations.filter(k=>obj.slot==='path'?k===a.type:k!=='move_along_path').map(k=>

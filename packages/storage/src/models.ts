@@ -24,7 +24,7 @@ export function models(db:Connection){
   projects.index({runnable:1,readyAt:1,leaseUntil:1});
   projects.index({updatedAt:-1,_id:-1});
   const drafts=new Schema({...scoped,version:count,notes:String,parentRevisionId:String,mode:{...text,enum:['manual','assisted']},
-    plan:data,voice:object,recordingRefs:[String],manualTiming:object,unresolved:[String]},options);
+    plan:data,voice:object,recordingRefs:[String],manualTiming:object,clips:{type:Schema.Types.Mixed},unresolved:[String]},options);
   drafts.index({projectId:1,_id:1,version:1},{unique:true});
   const revisions=new Schema({...scoped,number:count,parentRevisionId:String,plan:data,
     language:{...language,required:true},captionScript:{...captionScript,required:true},
@@ -40,7 +40,7 @@ export function models(db:Connection){
   jobs.index({projectId:1,'receipts.key':1},{unique:true,partialFilterExpression:{'receipts.key':{$exists:true}}});
   jobs.index({state:1,leaseUntil:1,createdAt:1});
   const assets=new Schema({...scoped,revisionId:String,sceneId:String,type:text,relativePath:text,
-    source:text,rights:text,version:text,inputHash:checksum,checksum,bytes:count,durationMs:integer,retention:text},options);
+    source:text,rights:text,version:text,inputHash:checksum,checksum,bytes:count,durationMs:integer,sampleCount:integer,format:String,retention:text},options);
   assets.index({projectId:1,type:1,inputHash:1});
   const renders=new Schema({...scoped,revisionId:text,jobId:text,manifestId:text,assetId:text,
     checksum,profile:data,validation:data,availability:text},options);

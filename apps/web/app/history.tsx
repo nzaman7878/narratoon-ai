@@ -1,11 +1,11 @@
 import {useEffect,useState} from 'react';
-import {request,type Opened,type Pointer} from './library';
+import {request,type Clip,type Opened,type Pointer} from './library';
 import {Modal} from './card';
 import {keepCopy,type Plan} from './story';
 
 type Entry={id:string;number:number;title?:string;count?:number;createdAt:string;current?:boolean};
-type Snapshot={plan:Plan;notes:string};
-type Props={path:string;plan:Plan;notes:string;pointer:Pointer;conflict:boolean;close:()=>void;reload:()=>void};
+type Snapshot={plan:Plan;notes:string;clips?:Clip[]};
+type Props={path:string;plan:Plan;notes:string;clips:Clip[];pointer:Pointer;conflict:boolean;close:()=>void;reload:()=>void};
 
 function Summary({data,label}:{data:Snapshot;label:string}){
   const {plan}=data;
@@ -16,11 +16,13 @@ function Summary({data,label}:{data:Snapshot;label:string}){
       <strong>{i+1}. {s.purpose}</strong> · {s.template}
       <p>{s.narration?.text}</p>
       <small>{s.objects?.map(o=>o.label||o.asset).join(' · ')}</small>
+      {data.clips?.filter(c=>c.sceneId===s.id).map(c=><p key={c.assetId}>Recorded · {c.durationMs} ms · {c.confirmed?'Confirmed':'Review timing'}
+        {c.phrases.map((mark,j)=><small key={mark.id}> · Phrase {j+1} ({mark.startMs??'—'}–{mark.endMs??'—'} ms)</small>)}</p>)}
     </div>)}
     <details><summary>All fields</summary><pre>{JSON.stringify(data,null,2)}</pre></details>
   </details>;
 }
-export function HistoryPanel({path,plan,notes,pointer,conflict,close,reload}:Props){
+export function HistoryPanel({path,plan,notes,clips,pointer,conflict,close,reload}:Props){
   const [revisions,setRevisions]=useState(false);
   const [rows,setRows]=useState<Entry[]>([]);
   const [cursor,setCursor]=useState<string|null>(null);
@@ -37,7 +39,7 @@ export function HistoryPanel({path,plan,notes,pointer,conflict,close,reload}:Pro
     async function load(){
       if(conflict){
         const {draft}=await request<Opened>(path);
-        if(current)setPreview({plan:draft.plan as Plan,notes:draft.notes});
+        if(current)setPreview({plan:draft.plan as Plan,notes:draft.notes,clips:draft.clips});
       }else{
         const result=await request<{items:Entry[];nextCursor:string|null}>(endpoint+'?limit=20');
         if(current){setRows(result.items);setCursor(result.nextCursor);}
@@ -60,9 +62,9 @@ export function HistoryPanel({path,plan,notes,pointer,conflict,close,reload}:Pro
     {!conflict&&<div className="tools">{['Storyboards','Approved stories'].map((label,i)=>
       <button key={label} className="outline" disabled={busy} aria-pressed={revisions===!!i}
         onClick={()=>{setRevisions(!!i);setChosen(undefined);setPreview(undefined);}}>{label}</button>)}</div>}
-    {loading?<p role="status">Loading…</p>:conflict?<><Summary label="Your edits" data={{plan,notes}}/>
+    {loading?<p role="status">Loading…</p>:conflict?<><Summary label="Your edits" data={{plan,notes,clips}}/>
       {preview&&<Summary label="Saved version" data={preview}/>}
-      <button className="link" onClick={()=>keepCopy(plan,notes)}>Keep local copy</button>
+      <button className="link" onClick={()=>keepCopy(plan,notes,clips)}>Keep local copy</button>
       <button className="outline" onClick={()=>{if(confirm('Replace the open editor with the latest saved version?'))reload();}}>Reload saved version</button>
     </>:chosen?<><h3>{revisions?'Approved story':'Draft'} {chosen.number}</h3>
       {preview&&<Summary label="Selected" data={preview}/>}
