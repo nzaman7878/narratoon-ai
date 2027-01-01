@@ -132,3 +132,14 @@ Run `npm run storage` from the repository root. On first use it creates missing 
 For a manual restart check, `npm run storage -- create` saves one blank project each time it runs. Run `npm run storage` again to reopen committed drafts and report the count. Use a disposable database for this. The command does not print project text, file paths or credentials.
 
 An existing library stays bound to its original media root. Restore that folder if it goes missing. Changing the setting alone does not migrate files. The earlier rendering commands still use their local prototype folders. HTTP access and job integration follow in later phases.
+
+## Local HTTP API
+
+With the updated dependencies installed and [local storage](#local-storage) configured, run `npm run api` from the repository root. This builds the workspace and starts Express on `http://127.0.0.1:4317/api/v1`. Use a disposable local library for manual checks. Stop the server with Ctrl+C.
+
+1. Use a local HTTP client to GET `/bootstrap` under that base address. Keep the returned session token in memory. Exclude request history, tokens, recordings and response bodies from logs or shared evidence.
+2. For writes, send the matching Origin and the bootstrap token in `X-Session-Token`. For each POST action supply a new `Idempotency-Key`. Reuse it only to retry the same request. Use JSON except for audio uploads.
+3. POST `/projects` with `{"title":"Local example","mode":"manual"}`. GET `/projects/{id}` to retrieve its draft and quoted ETag.
+4. PUT `/projects/{id}/draft` with that ETag in `If-Match` and a body such as `{"plan":{"schemaVersion":1},"notes":"First edit","voice":{}}`. Keep the new ETag after a successful save. A stale save should return 412 with the current pointer and a preserved candidate. Keep unsaved text until the conflict is resolved.
+
+See [API scope and limits](docs/API-SPECIFICATION.md#phase-22-scope) for recording uploads, pagination, revisions and retry behavior. The API does not start a web interface or a generation worker.

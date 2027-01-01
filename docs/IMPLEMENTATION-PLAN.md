@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.1 accepted |
+| Current stage | Phase 2.2 implemented, untested |
 | Progress | 9 of 31 phases accepted (29.0%) |
 | Last completed | Phase 2.1 - local storage and startup checks |
-| Current task | Phase 2.2 authorized. Creator handles manual testing. |
-| Next implementation | Phase 2.2 - local HTTP contracts |
-| Blockers | Testing and reviews remain temporarily paused. |
+| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
+| Next implementation | Phase 2.3 - job admission, idempotency, cancellation, leases and restart recovery (not started) |
+| Blockers | Phase 2.2 remains unverified. Local MongoDB and private storage are required to start the API. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -70,7 +70,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 2.1 | In progress | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
-| 2.2 | Planned | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
+| 2.2 | Implemented, untested | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Planned | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Planned | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
 | 2.5 | Planned | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.2 delivery - Implemented, untested
+
+Branch `phase/2.2-api` starts at [1a37109](https://github.com/nzaman7878/narratoon-ai/commit/1a371095c1991b3891c4014c35796aeba0758aca). Added the loopback Express API, bootstrap, catalog, disclosure, library commands, conditional draft saves, revision history and restore, and project-scoped recording imports and range reads. [Local setup](../README.md#local-http-api) and [contract details](API-SPECIFICATION.md#phase-22-scope) include the process-local replay limit. Durable job commands follow in 2.3.
+
+The creator continues to handle manual testing. No builds, API startup, database access, T13 or T16 checks, or review requests were performed. No outcome is claimed for concurrent saves or media playback.
 
 ### 2027-01-01 - Phase 2.1 accepted
 

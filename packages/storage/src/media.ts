@@ -82,7 +82,10 @@ export function privateMedia(root:string){
       const checksum=createHash('sha256').update(bytes).digest('hex');
       read(projectId,path,checksum);
       return {relativePath:path,checksum,bytes:bytes.length};
-    } catch {throw new Error('MEDIA_WRITE_FAILED');}
+    } catch(error) {
+      if((error as NodeJS.ErrnoException).code==='ENOSPC') throw new Error('DISK_FULL');
+      throw new Error('MEDIA_WRITE_FAILED');
+    }
   }
 
   function readiness(){
