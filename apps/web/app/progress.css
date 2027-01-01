@@ -1,0 +1,23 @@
+.generation .workWidth{max-width:1200px}
+.generation header strong{flex:1;overflow-wrap:anywhere;min-width:140px}
+.generationGrid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.65fr);gap:24px;margin:32px auto 56px;max-width:1040px;align-items:start}
+.generationGrid figure{width:min(100%,310px);margin:0 auto;text-align:center}
+.generationGrid .cover{border-radius:16px;border:1px solid var(--rule);overflow:hidden}
+.generationGrid figcaption,.stageSummary{color:var(--muted);font-size:14px;margin-top:10px}
+.generationGrid section{padding:clamp(18px,3vw,36px);background:var(--paper);border:1px solid var(--rule);border-radius:16px;overflow-wrap:anywhere}
+.generationGrid h1{font:600 clamp(30px,3vw,42px)/1.12 var(--serif);margin:0}
+.generationGrid p{margin:10px 0}
+.generationGrid ol{list-style:none;margin:20px 0;padding:0}
+.generationGrid li{display:flex;align-items:center;gap:12px;color:var(--muted);padding:12px;border-bottom:1px solid var(--rule)}
+.generationGrid li svg{color:var(--ink);flex:none}
+.generationGrid li[aria-current]{color:var(--wine);background:var(--rose);font-weight:600;border-radius:8px}
+.generationGrid li[aria-current] svg{color:inherit}
+.generationGrid .repair{padding:16px;border-inline-start:3px solid var(--copper);background:var(--vellum);margin-bottom:18px}
+.generationGrid .repair small,.generationGrid .repair button{display:block}
+@media(max-width:720px){
+ .generationGrid{grid-template-columns:minmax(0,1fr);margin:16px auto 28px;gap:16px}
+ .generationGrid figure{display:flex;align-items:center;gap:14px;margin:0}
+ .generationGrid .cover{width:54px;border-radius:6px}
+ .generationGrid .tools button{width:100%}
+ .generationGrid li{padding:10px 4px;gap:8px}
+}

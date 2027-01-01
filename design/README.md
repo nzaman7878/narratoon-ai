@@ -17,7 +17,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Approved |
-| D05 | Progress, cancel, quota, retry, unavailable media and recovery | Drafts created, awaiting approval |
+| D05 | Progress, cancel, quota, retry, unavailable media and recovery | Approved |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
 | D07 | Export, previous approved download, missing or damaged master | Pending |
 | D08 | Storage, backup, restore, offline and low disk space | Pending |
@@ -89,7 +89,7 @@ Phase 2.6 covers scene authoring, local asset selection, draft saves, conflicts 
 
 ## D05 generation and recovery drafts
 
-On 2027-01-01 Stitch reported 16 new frames on the private canvas. Each of the seven frame names below has a Desktop and Mobile version. Two additional boards cover alternate states. These are design intentions, awaiting creator approval. Testing and reviews remain paused.
+On 2027-01-01 Stitch reported 16 new frames on the private canvas. Each of the seven frame names below has a Desktop and Mobile version. Two additional boards cover alternate states. The creator approved these designs on 2027-01-02. Testing and reviews remain paused.
 
 - **D05 — Recovery variants** covers cancellation, browser reconnection, worker restart, temporary rate limits, unavailable voices and a video four seconds below the minimum.
 - **D05 — Media variants** covers low storage, missing artwork, unreadable recordings, invalid timing and interrupted saves. Each state identifies the failed step, preserved work and a recovery action.
@@ -123,3 +123,4 @@ Phase 2.8 covers local generation and recovery. Provider quota and rejection des
 | 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |
 | 2027-01-01 Studio 01 | D02.01–05 and D03.01–05, both sizes and variants | Oxblood & Vellum | Creator approved 2027-01-01 | 2.5 and later related controls |
 | 2027-01-01 Studio 01 | D04.01–08, desktop and mobile, both variants boards | Oxblood & Vellum | Creator approved 2027-01-01 | 2.6–2.8 |
+| 2027-01-01 Studio 01 | D05.01–07, desktop and mobile, Recovery and Media variants | Oxblood & Vellum | Creator approved 2027-01-02 | 2.8 |

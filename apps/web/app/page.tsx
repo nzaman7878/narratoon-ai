@@ -6,6 +6,7 @@ import {bootstrap,filters,list,request,stateOf,statusText,type Filter,type Opene
 import {Card,Modal} from './card';
 import {Storyboard} from './storyboard';
 import {Idea} from './idea';
+import {Progress} from './progress';
 import {Board} from './board';
 
 const topic='How does the internet work?';
@@ -24,7 +25,8 @@ export default function Library(){
   const [problem,setProblem]=useState('');
   const [selected,setSelected]=useState<Opened|null>(null);
   const [editingIdea,setEditingIdea]=useState(false);
-  const [route,setRoute]=useState('');
+  const [address,setAddress]=useState('');
+  const [route,view,target]=address.split('/');
   const [openFailed,setOpenFailed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
   const sequence=useRef(0);
@@ -63,7 +65,7 @@ export default function Library(){
       unsaved.current=false;
       eventUrl.current=location.href;
       setSelected(null);setEditingIdea(false);setOpenFailed(false);setProblem('');
-      setRoute(/^#project\/([\w-]+)$/.exec(location.hash)?.[1]??'');
+      setAddress(/^#project\/([\w-]+(?:\/(?:job|draft)(?:\/[\w.-]+)?)?)$/.exec(location.hash)?.[1]??'');
       heading.current?.focus();
     };
     const focus=()=>{if(!document.hidden)void refresh();};
@@ -85,7 +87,7 @@ export default function Library(){
     request<Opened>(projectPath(route)).then(item=>{if(current)setSelected(item);})
       .catch(()=>{if(current)setOpenFailed(true);});
     return ()=>{current=false;};
-  },[route]);
+  },[address,route]);
   useEffect(()=>{
     if(loading)return;
     const frequent=status.pending.some(d=>!d.blocked)||projects?.some(p=>p.activeJob);
@@ -127,9 +129,14 @@ export default function Library(){
   const visible=projects?.filter(p=>filter==='All'||stateOf(p)===filter)??[];
   const home=()=>{location.hash='library';void refresh();};
   if(route && selected){
-    const {draft}=selected;
+    const {draft,project}=selected;
+    const showJob=(id:string)=>{location.hash='project/'+route+'/job/'+id;void refresh();};
+    const job=view==='job'?target:view==='draft'?undefined:
+      project.activeJob?.id??(project.latestMatchesDraft?project.latestJobId:undefined);
+    if(job)return <Progress key={job} project={project} id={job} home={home}
+      edit={scene=>{location.hash='project/'+route+'/draft'+(scene?'/'+scene:'');void refresh();}}/>;
     if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
-      return <Board key={route} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
+      return <Board key={address} showJob={showJob} focusScene={target} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
         editIdea={item=>{setSelected(item);setEditingIdea(true);}}/>;
     if(draft.mode==='manual' && !selected.project.activeJob && !draft.plan.scenes?.length)
       return <Idea key={route} item={selected} home={home} unsaved={unsaved}

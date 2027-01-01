@@ -65,6 +65,7 @@ function space(dir:string,required:number){
   const disk=statfsSync(dir);
   const available=disk.bavail*disk.bsize;
   if(available<required){
+    process.send?.({recovery:{code:'STORAGE'}});
     console.error('Required bytes',required,'available bytes',available);
     throw new Error();
   }
@@ -165,7 +166,10 @@ async function assemble(root='.',cache?:string){
     '-f','s16le','-ar','48000','-ac','1','-i',speech,'-map','0:v:0','-map','1:a:0',
     '-c:v','copy','-c:a','aac','-b:a','128k','-movflags','+faststart',candidate]);
   stage='Check full decode, frame cadence, MP4 duration and speech coverage.';
-  const report=validateMaster(candidate,plan.total,intervals);
+  const report=(()=>{
+    try{return validateMaster(candidate,plan.total,intervals);}
+    catch(error){process.send?.({recovery:{code:'VALIDATION'}});throw error;}
+  })();
   writeFileSync(join(dir,'master.json'),JSON.stringify(report,null,2));
   renameSync(candidate,join(dir,'master.mp4'));
   if(process.send) process.send({run:basename(dir)});
@@ -191,7 +195,10 @@ async function main(){
 }
 if(process.send){
   process.once('message',({root,cache}:{root:string;cache:string})=>{
-    assemble(root,cache).catch(()=>{process.exitCode=1;}).finally(()=>process.disconnect());
+    assemble(root,cache).catch(error=>{
+      if(error?.code==='ENOSPC')process.send?.({recovery:{code:'STORAGE'}});
+      process.exitCode=1;
+    }).finally(()=>process.disconnect());
   });
 }else main().catch(()=>{
   console.error('NEEDS_REVIEW. '+stage);

@@ -5,7 +5,7 @@ import {sequence,type Scene} from './story';
 import './audio-editor.css';
 
 type Props={
-  scene:Scene;clip?:Clip;path:string;busy:boolean;pending:boolean;clock:EventTarget;
+  importing:(value:boolean)=>void;scene:Scene;clip?:Clip;path:string;busy:boolean;pending:boolean;clock:EventTarget;
   showMotion:(index:number)=>void;
   assign:(clip?:Clip)=>void;focus:(id:string)=>void;issues:TimingIssue[];
 };
@@ -60,7 +60,7 @@ export function intervals(scene:Scene,clip:Clip){
   });
   return messages;
 }
-export function AudioEditor({scene,clip,path,assign,focus,issues,busy,pending,showMotion,clock}:Props){
+export function AudioEditor({importing,scene,clip,path,assign,focus,issues,busy,pending,showMotion,clock}:Props){
   const picker=useRef<HTMLInputElement>(null);
   const [uploading,setUploading]=useState(false);
   const [error,setError]=useState('');
@@ -77,7 +77,7 @@ export function AudioEditor({scene,clip,path,assign,focus,issues,busy,pending,sh
   const player=useRef<HTMLAudioElement>(null);
   const live=useRef(true);
   const song=clip?.assetId;
-  useEffect(()=>{live.current=true;return ()=>{live.current=false;};},[]);
+  useEffect(()=>{live.current=true;return ()=>{live.current=false;importing(false);};},[importing]);
   useEffect(()=>{
     const el=player.current;
     setSource('');setWave([]);setMissing('');setPlaying(false);setPosition(0);setChosen(0);
@@ -128,7 +128,7 @@ export function AudioEditor({scene,clip,path,assign,focus,issues,busy,pending,sh
     if(!file.size){setError(errors.EMPTY_CLIP);return;}
     if(file.size>=32*1024*1024){setError(errors.INPUT_TOO_LARGE);return;}
     if(!/\.(wav|mp3)$/i.test(file.name)){setError('Select a WAV or MP3 file.');return;}
-    setUploading(true);
+    setUploading(true);importing(true);
     const form=new FormData();
     form.set('role','recording');form.set('file',file,'speech');
     try{
@@ -138,7 +138,7 @@ export function AudioEditor({scene,clip,path,assign,focus,issues,busy,pending,sh
         confirmed:false,reviewedPhraseFallbacks:[],phrases:[]});
     }catch(e){
       if(live.current)setError((e instanceof Error&&errors[e.message])||'Import failed. Check your local service and try again.');
-    }finally{if(live.current)setUploading(false);}
+    }finally{if(live.current){setUploading(false);importing(false);}}
   }
   function seek(value:number){
     if(!player.current||!clip||!source)return;

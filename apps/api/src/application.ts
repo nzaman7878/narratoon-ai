@@ -99,6 +99,7 @@ export function application(storage:Store){
     const latest=job?null:(await library.jobs.list(key)).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
     const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
     return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
+      latestJobId:job?._id??latest?._id,latestMatchesDraft:latest?.draftRef?.draftId===p.draftId,
       draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage,version:await revision(job.revisionId)}:null,
       lastRender:render?{id:render._id,availability:render.availability,seconds:render.validation?.seconds}:null,
       approvedExport:approved?{id:approved._id,availability:approved.availability,renderId:approved.renderId,version:await revision(exported?.revisionId)}:null};

@@ -7,13 +7,13 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.7 accepted |
+| Current stage | Phase 2.8 implemented, untested |
 | Progress | 15 of 31 phases accepted (48.4%) |
 | Last completed | Phase 2.7 - scene recordings and manual timing |
-| Current task | [D05 generation and recovery drafts](../design/README.md#d05-generation-and-recovery-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.8 - approval, generation progress and recovery after D05 approval |
-| Blockers | Phase 2.8 awaits creator approval of D05. |
-| Last updated | 2027-01-01 |
+| Current task | D05 approved. Phase 2.8 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 2.9 after Phase 2.8 acceptance and D06 and D07 approval |
+| Blockers | Phase 2.9 awaits Phase 2.8 acceptance and approved D06 and D07 designs. |
+| Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
 
@@ -76,7 +76,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.5 | Accepted | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Accepted | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Accepted | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
-| 2.8 | Planned | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
+| 2.8 | Implemented, untested | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
 | 2.9 | Planned | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
 | 2.10 | Planned | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
 
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 2.8 delivery - Implemented, untested
+
+The creator approved [D05 Generation and Recovery](https://github.com/nzaman7878/narratoon-ai/commit/f2771dc0320f50a47eab0fb0355928f9859b7519). Branch `phase/2.8-progress` connects [approval and generation](../README.md#approval-and-generation) to the local queue. It adds saved story submission, job reconnection, checkpoint progress, cancellation, retry, separate draft editing and recovery for duration, recording, timing, storage and output issues.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, app startup, T09, T10 or visual review was performed. The worker uses local recordings. Quota and provider messaging depend on corresponding job states and future provider integration. Playback and export approval remain pending Phase 2.8 acceptance and D06 and D07 approval.
 
 ### 2027-01-01 - D05 Stitch drafts
 

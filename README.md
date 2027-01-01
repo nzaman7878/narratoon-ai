@@ -1,13 +1,15 @@
 # Narratoon AI
 
-A local workspace for narrated educational videos. Phase 1.1 validates versioned scenes before the router prototype renders. The application UI is planned.
+A local workspace for narrated educational videos. Build a storyboard, time local recordings and generate a video on your computer.
 
 ## Project library
 
-Install dependencies with `npm ci` at the root after updating to Phase 2.4. Follow [local storage setup](#local-storage) and start MongoDB. Use two terminals at the repository root.
+Install dependencies with `npm ci` at the root after updating to Phase 2.4. Follow [local storage setup](#local-storage) and start MongoDB. Use separate terminals at the repository root.
 
 1. Run `npm run api` and wait for the local listening message.
 2. Run `npm run web` and open [Your videos](http://127.0.0.1:4318). Use this exact address so the same-origin checks match.
+
+3. For generation, run `npm run worker` after the API build finishes.
 
 The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Approval of new exports and detailed storage management come later.
 
@@ -23,7 +25,7 @@ Edits save after a second of inactivity. Keep the page open until it says Saved.
 
 Choose **Add first scene** and select Hook, Labeled diagram, Process flow or Takeaway. Enter the purpose and estimated duration. Write speech in phrases. The caption follows speech until you edit its display text separately. Pronunciation hints apply to spoken words. Open Full narration to read the whole script.
 
-Select a visual in the schematic or Visual plan. Use Replace asset to search compatible local artwork, then set labels, size, position and motion. A process flow can connect two revealed objects or move a packet between them. The portrait is a schematic. Generation stays disabled until Phase 2.8.
+Select a visual in the schematic or Visual plan. Use Replace asset to search compatible local artwork, then set labels, size, position and motion. A process flow can connect two revealed objects or move a packet between them. The portrait is a schematic.
 
 Move scenes with the arrows or drag the desktop thumbnails. Undo removal recovers the last removed scene in this session. After a save, open Review issues to find incomplete fields or broken links. Version history lists storyboard drafts and approved stories. Restoring writes a new draft and preserves the source.
 
@@ -36,6 +38,12 @@ In a scene, use **Browse files** or drop one WAV or MP3 into Scene recording. Ke
 Play the complete clip, seek on the waveform or use its arrow keys. Select a phrase and tap start and end during playback. With a button focused in the recording panel, **S** marks the start and **E** marks the end and selects the next phrase. You can also enter milliseconds directly. Select a motion cue to seek to its anchor. The schematic follows the playhead. The rendered preview comes later.
 
 Autosave keeps unfinished marks. Correct linked errors and use **Confirm timing** after listening. Wait for both Timing confirmed and Saved. Replacing audio or changing speech, phrase structure, pronunciation or motion requires a fresh confirmation. Display-only caption edits preserve the times. Marking is manual. No remote speech or alignment provider is contacted.
+
+### Approval and generation
+
+Wait for Saved, resolve story issues and confirm every recording. Choose **Approve & generate video** to freeze the saved story. The Preview step shows local worker progress. Keep the computer awake. Close the tab or return to the library and open the project to reconnect. After a worker restart the previous lease may take up to 60 seconds to expire.
+
+**Edit a new draft** keeps the approved input unchanged. From the storyboard, Preview returns to the saved job. Cancelling keeps the storyboard and any earlier approved export. For a paused job, continuing manually cancels that job so a corrected draft can be approved. Retry reuses the approved revision. A duration warning links to the longest recordings. Aim for 60–90 seconds. Playback and new export approvals come in Phase 2.9.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 

@@ -2,7 +2,7 @@ import {useRef,useState,useEffect,type RefObject,type ReactNode} from 'react';
 import {ArrowUpRight,Check,CircleAlert,Download,Ellipsis,FilePenLine,LoaderCircle,Pencil,Trash2,X,CirclePlay} from 'lucide-react';
 import {elapsed,version,stateOf,statusText,download,type Project} from './library';
 
-function Cover({p}:{p:Project}){
+export function Cover({p}:{p:Project}){
   const internet=/internet|router|network/i.test(p.title);
   const seconds=Math.round(p.lastRender?.seconds??0);
   return <div className={'cover tone'+(p.id.charCodeAt(0)%3)} aria-hidden="true">
