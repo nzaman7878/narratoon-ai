@@ -12,7 +12,7 @@ const script=z.enum(['latin','devanagari','roman','mixed']);
 const title=z.string().trim().min(1).max(200);
 const mode=z.enum(['manual','assisted']);
 const pair={language:language.optional(),captionScript:script.optional()};
-const create=z.strictObject({title,mode,...pair});
+const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).max(2000).optional()});
 const edit=z.strictObject({
   plan:z.unknown(),...pair,notes:z.string().max(20000),
   voice:z.record(id,z.union([z.string().max(256),z.boolean(),z.number()])),
@@ -64,10 +64,14 @@ export function application(storage:Store){
     const job=p.activeJobId?await library.jobs.get(key,p.activeJobId):null;
     const render=p.lastGoodRenderId?await library.renders.get(key,p.lastGoodRenderId):null;
     const approved=p.latestApprovedExportId?await library.exports.get(key,p.latestApprovedExportId):null;
-    return {id:key,title:p.title,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
-      draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage}:null,
-      lastRender:render?{id:render._id,availability:render.availability}:null,
-      approvedExport:approved?{id:approved._id,availability:approved.availability}:null};
+    const exported=approved?await library.renders.get(key,approved.renderId):null;
+    const revision=async(ref?:string|null)=>ref?(await library.revisions.get(key,ref))?.number:undefined;
+    const latest=job?null:(await library.jobs.list(key)).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
+    const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
+    return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
+      draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage,version:await revision(job.revisionId)}:null,
+      lastRender:render?{id:render._id,availability:render.availability,seconds:render.validation?.seconds}:null,
+      approvedExport:approved?{id:approved._id,availability:approved.availability,renderId:approved.renderId,version:await revision(exported?.revisionId)}:null};
   }
 
   api.get('/bootstrap',async(_req,res)=>{
@@ -96,6 +100,35 @@ export function application(storage:Store){
     });
   });
 
+  api.get('/library/status',async(_req,res)=>{
+    res.json({freeBytes:storage.freeBytes(),pending:await storage.deletions.pending()});
+  });
+  api.delete('/projects/:project',async(req,res)=>{
+    const project=id.parse(req.params.project);
+    const body=z.strictObject({confirmProjectId:id}).parse(req.body);
+    if(body.confirmProjectId!==project) throw new Problem(422,'CONFIRMATION_REQUIRED');
+    await storage.jobs.recover();
+    const jobId=await storage.deletions.request(project);
+    if(jobId===null) throw new Problem(409,'PROJECT_BUSY');
+    if(!jobId) return missing();
+    res.status(202).json({jobId,state:'DELETING'});
+    void storage.deletions.resume().catch(()=>{});
+  });
+  api.get('/projects/:project/exports/:export/download',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    const {project}=await current(key);
+    const exportId=id.parse(req.params.export);
+    if(project.latestApprovedExportId!==exportId) return missing();
+    const entry=await library.exports.get(key,exportId);
+    if(!entry) return missing();
+    const render=await library.renders.get(key,entry.renderId);
+    if(!render || entry.availability!=='AVAILABLE' || render.availability!=='AVAILABLE' ||
+      render.profile!=='master' || render.checksum!==entry.checksum) throw new Problem(410,'MEDIA_UNAVAILABLE');
+    const asset=await library.assets.get(key,render.assetId);
+    if(asset?.type!=='master' || asset.checksum!==entry.checksum) throw new Problem(410,'MEDIA_UNAVAILABLE');
+    const bytes=await library.assets.read(key,render.assetId);
+    res.attachment('Narratoon-'+exportId+'.mp4').send(bytes);
+  });
   api.get('/projects',async(req,res)=>{
     const q=page.extend({filter:z.string().trim().max(200).default('')}).parse(req.query);
     const records=(await projects.list()).filter(p=>p.title.toLowerCase().includes(q.filter.toLowerCase()));
@@ -107,7 +140,7 @@ export function application(storage:Store){
     await post(req,res,body,async()=>{
       const {title,mode,language,captionScript}=body;
       checkPair(language,captionScript);
-      const plan={schemaVersion:1,language,captionScript};
+      const plan={schemaVersion:1,language,captionScript,objective:body.topic};
       const created=await projects.create(title,{mode,plan});
       return {status:201,etag:tag(created),body:{project:{...created,title,language,captionScript},
         draft:{...pointer(created),mode,plan,notes:'',voice:{},recordingRefs:[],manualTiming:{},unresolved:[]}}};

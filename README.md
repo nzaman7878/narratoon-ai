@@ -2,6 +2,17 @@
 
 A local workspace for narrated educational videos. Phase 1.1 validates versioned scenes before the router prototype renders. The application UI is planned.
 
+## Project library
+
+Install dependencies with `npm ci` at the root after updating to Phase 2.4. Follow [local storage setup](#local-storage) and start MongoDB. Use two terminals at the repository root.
+
+1. Run `npm run api` and wait for the local listening message.
+2. Run `npm run web` and open [Your videos](http://127.0.0.1:4318). Use this exact address so the same-origin checks match.
+
+The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. Open shows the saved project shell. The full Idea editor follows in Phase 2.5. The library uses schematic portrait covers. Storage shows available space. Approval of new exports and detailed storage management come later.
+
+Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
+
 ## Check a clean checkout
 
 Use Node.js 22.19.0 and npm 11.6.0 (tested versions). Run from the repository root. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
@@ -142,7 +153,7 @@ With the updated dependencies installed and [local storage](#local-storage) conf
 3. POST `/projects` with `{"title":"Local example","mode":"manual"}`. GET `/projects/{id}` to retrieve its draft and quoted ETag.
 4. PUT `/projects/{id}/draft` with that ETag in `If-Match` and a body such as `{"plan":{"schemaVersion":1},"notes":"First edit","voice":{}}`. Keep the new ETag after a successful save. A stale save should return 412 with the current pointer and a preserved candidate. Keep unsaved text until the conflict is resolved.
 
-See [API scope and limits](docs/API-SPECIFICATION.md#phase-22-scope) for recording uploads, pagination, revisions and retry behavior. The API does not start a web interface or a generation worker.
+See [API scope and limits](docs/API-SPECIFICATION.md#phase-22-scope) for recording uploads, pagination, revisions and retry behavior. Start the web interface and generation worker separately when needed.
 
 ## Local generation worker
 

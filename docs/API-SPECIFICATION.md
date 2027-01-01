@@ -14,6 +14,14 @@ This phase covers library and editor routes below except deletion jobs. Generati
 - POST assets as multipart fields `file` and `role` with role `recording`. The request limit is 32 MiB including multipart overhead. Audio must decode locally as non-silent WAV or MP3 up to 90 seconds. Original filenames are discarded. GET supports a single byte range. Extension effects remain deferred.
 - Successful POST responses and in-flight requests share a bounded, process-local replay map for up to 1,024 keys. A different path, payload or draft precondition with the same key returns 409. After a restart or eviction, reconcile the library before retrying. The generation commands below use database-backed receipts independently of this map.
 
+## Phase 2.4 library integration
+
+The Next.js web origin is `http://127.0.0.1:4318`. Its same-origin route accepts the local web host, checks write origins and forwards only the required headers to the fixed loopback API. Keep the bootstrap session value in memory. GET `/library/status` returns available bytes and pending deletion summaries without filesystem paths.
+
+Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Download requires the current approved export, an available master and matching checksums. Creating new export approvals remains deferred.
+
+DELETE a project with a matching `confirmProjectId` in its JSON body. A 202 response contains a cleanup ID. Follow pending cleanup via library status. The project is hidden immediately, ownership is revoked and cleanup waits for any previous lease. The API retries interrupted cleanup on startup. A blocked cleanup requires a repeated confirmed request. Only the matching private project directory and scoped database records are removed.
+
 ## Transport
 
 Base path `/api/v1` on the UI origin. JSON in UTF-8 unless specified. Use opaque IDs, UTC ISO timestamps and integer milliseconds. Obtain a session token from bootstrap and send X-Session-Token on writes. Reject unknown origins and invalid tokens with 403. Never return local paths, credentials or raw provider responses.

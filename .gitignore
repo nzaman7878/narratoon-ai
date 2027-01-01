@@ -21,6 +21,7 @@ private/
 # Dependencies, builds and local runs
 node_modules/
 .next/
+apps/web/next-env.d.ts
 dist/
 coverage/
 *.log

@@ -4,7 +4,7 @@
 
 [Open the screen-by-screen prompts](stitch-prompts/README.md) or [use the offline copy tool](stitch-prompts/picker.html). Start with D00.01, then design one screen at a time. The [complete Stitch prompt](STITCH-PROMPT.md) remains the reference for the full workflow.
 
-**Awaiting creator design and approval.** The creator chooses the visual direction in Stitch. No palette or screen has been selected. The color sheet is for comparison only. Exclude green from buttons, selection, focus, charts and status indicators in the app.
+**D00.01, D01 and Oxblood & Vellum approved on 2027-01-01.** Later screens still need creator approval. Exclude green from buttons, selection, focus, charts and status indicators in the app.
 
 ## How to hand off the design
 
@@ -12,7 +12,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 
 | ID | Screens and states to review together | Status |
 | --- | --- | --- |
-| D01 | Library, empty state, filters, project menu and deletion confirmation | Pending |
+| D00.01 | Shared components and correction sheet | Approved with R2 |
+| D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Pending |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Pending |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Pending |
@@ -21,6 +22,21 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D07 | Export, previous approved download, missing or damaged master | Pending |
 | D08 | Storage, backup, restore, offline and low disk space | Pending |
 | D09 | Extension templates and SFX mixer, reserved for Phase 6 | Pending |
+
+## R2 design drafts
+
+On 2027-01-01 the following six draft frames were added to the existing Narratoon Studio 01 canvas. Find them by the exact names below. Keep the project link and unapproved exports private. Use the original desktop, tablet and mobile frames alongside these additions. The table records design intent. Testing and reviews are paused.
+
+| Stitch frame | Intended behavior |
+| --- | --- |
+| D00.01-R2 — Component corrections — Desktop | Use a 3 px wine focus ring with a 2 px paper gap and an inverse on dark surfaces. Pair the narration field with “Enter narration for this scene.” Include mixed-script input, distinct save and version states, and the safe delete default. |
+| D01.01-R2 — Empty — 320 | Create video opens a blank idea. The internet example opens the same form prefilled. Show this state only when the local library loads successfully and has no projects. |
+| D01.02-R2 — Library — 320 | Wrap the five filters. Keep Generating v03 and Download approved v02 available together. Clearing an empty filter restores All. Open resumes the last saved step. |
+| D01.03-R2 — Actions — 320 | The project menu opens a bottom sheet. Rename focuses the title. Enter saves a nonblank name and Escape restores it. Explain a disabled download when there is no approved version. Return focus to the menu trigger. |
+| D01.04-R2 — Delete — 320 | Focus Cancel first. Separate Delete project. Explain that active work stops and local project files and versions are removed. Downloaded copies stay on disk. On failure keep the project and provide a retry. |
+| D01.05-R2 — Recovery — 320 | Show Retry and Check local setup for an unavailable service. Restore the prior filter after recovery. Keep the distinct offline state from D01.05-Q for an available local library without internet access. |
+
+Use the original 1440 and 390 layouts as the main references. At 1024 px use two project columns with the same controls. Below 760 px use one column. At 320 px allow 16 px side padding, multiline titles and wrapped filters with 44 px targets. Preserve a clear keyboard focus path and suppress nonessential motion when requested. These are specifications. Frame dimensions, wrapping, zoom, contrast, keyboard behavior and motion have not been verified.
 
 ## Approval checklist
 
@@ -32,4 +48,4 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 
 | Version or export | Stitch references | Selected colors | Creator decision and date | Affected phases |
 | --- | --- | --- | --- | --- |
-| Pending | Pending | Unselected | Awaiting review | 0–6 |
+| 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |
