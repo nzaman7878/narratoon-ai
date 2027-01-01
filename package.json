@@ -14,6 +14,7 @@
     "build": "tsc -p tsconfig.json",
     "check": "npm run build && node dist/apps/worker/src/check.js",
     "test": "npm run build && node --test dist/apps/worker/src/diagnostics.test.js dist/apps/worker/src/router.test.js dist/apps/worker/src/trial.test.js dist/apps/worker/src/preflight.test.js dist/packages/contracts/src/contract.test.js",
+    "storage": "npm run build && node dist/apps/worker/src/storage.js",
     "assemble": "npm run build && node dist/apps/worker/src/assemble.js",
     "timing": "npm run build && node dist/apps/worker/src/timing.js",
     "specimens": "npm run build && node dist/apps/worker/src/specimens.js",

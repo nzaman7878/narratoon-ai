@@ -14,7 +14,7 @@ npm run check
 
 The initial install needs registry access or a populated npm cache. Tests and diagnostics run locally with no configuration file, account or AI key. The check builds TypeScript, verifies the Node.js 22.x baseline (22.19 or newer), creates and removes a temporary directory, and probes local command versions. A build failure, unsupported runtime or unusable temporary directory blocks readiness. Gemini stays disabled regardless of local settings.
 
-Missing commands are advisory for the workspace check. Windows x64 uses the FFmpeg and ffprobe binaries included with Remotion. Other platforms require both commands on PATH for the sample. MongoDB Community Server is needed before persistence in 2.1. Make their executables available on PATH and rerun the check. A version probe does not establish codec support or database connectivity.
+Missing commands are advisory for the workspace check. Windows x64 uses the FFmpeg and ffprobe binaries included with Remotion. Other platforms require both commands on PATH for the sample. MongoDB Community Server is needed for the local storage command. Make their executables available on PATH and rerun the check. A version probe does not establish codec support or database connectivity.
 
 ## Phase 0.2 router sample
 
@@ -119,3 +119,16 @@ The worker can adjust existing pauses and the final hold by up to seven frames e
 - A label edit changes that scene and its dependent holds or transitions. An unchanged scene keeps its local key even when its global start moves. The audio section records source clip hashes separately.
 - To reorder existing scenes, move the scene entries and update their one-based `order` values in `recordings/plan.json`. Keep each scene ID and numbered recording folder intact. Adjust the position-based `pacing.json` if a pause should move with a scene. Keep just one active timeline per scene ID.
 - Cuts remain the default. Positive `transitionMs` values that round to at least one frame add a silent crossfade. A pause or final hold freezes the outgoing visual without captions. Changing their lengths leaves speech footage reusable.
+
+## Local storage
+
+Install the updated workspace dependencies with `npm ci`. Start a local standalone MongoDB Community Server. For a disposable library, copy the root `.env.example` to an ignored `.env` only if you do not already have one. Choose a fresh local database and an empty private directory. The storage command reads process settings first, then local settings and finally the root template.
+
+- `MONGODB_URI` selects one loopback MongoDB server and a database name. Optional authentication supports an authSource query parameter. The local account needs collection and index creation privileges.
+- `MEDIA_ROOT` selects a directory on a local filesystem with hard links. Use a private directory outside the checkout or an ignored media, data or private directory at its root. Restrict access to your OS account. Do not use a public folder, symlink or junction.
+
+Run `npm run storage` from the repository root. On first use it creates missing collections, indexes, a singleton preference record and the media directory. It checks saved draft references, free space, browser availability, font files, bundled artwork and a synthetic H.264/AAC encode and decode. The codec probe uses temporary files. A rendering prerequisite can fail while the library remains accessible.
+
+For a manual restart check, `npm run storage -- create` saves one blank project each time it runs. Run `npm run storage` again to reopen committed drafts and report the count. Use a disposable database for this. The command does not print project text, file paths or credentials.
+
+An existing library stays bound to its original media root. Restore that folder if it goes missing. Changing the setting alone does not migrate files. The earlier rendering commands still use their local prototype folders. HTTP access and job integration follow in later phases.
