@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.1 implemented, untested |
-| Progress | 8 of 31 phases accepted (25.8%) |
-| Last completed | Phase 1.5 - segment caching and boundary transitions |
-| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
-| Next implementation | Phase 2.2 - local HTTP contracts (not started) |
-| Blockers | Phase 2.1 remains unverified. Local MongoDB and a writable private media folder are needed at runtime. |
+| Current stage | Phase 2.1 accepted |
+| Progress | 9 of 31 phases accepted (29.0%) |
+| Last completed | Phase 2.1 - local storage and startup checks |
+| Current task | Phase 2.2 authorized. Creator handles manual testing. |
+| Next implementation | Phase 2.2 - local HTTP contracts |
+| Blockers | Testing and reviews remain temporarily paused. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.1 accepted
+
+The creator accepted [7cfac18](https://github.com/nzaman7878/narratoon-ai/commit/7cfac18f1be06c5f56205225aca3b8e0bcc035cb) and authorized Phase 2.2. Testing and reviews remain paused. No verification result is implied by acceptance.
 
 ### 2027-01-01 - Phase 2.1 delivery - Implemented, untested
 
