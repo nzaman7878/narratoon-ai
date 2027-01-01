@@ -6,6 +6,7 @@ import {bootstrap,filters,list,request,stateOf,statusText,type Filter,type Opene
 import {Card,Modal} from './card';
 import {Storyboard} from './storyboard';
 import {Idea} from './idea';
+import {Board} from './board';
 
 const topic='How does the internet work?';
 const projectPath=(id:string)=>'/projects/'+encodeURIComponent(id);
@@ -22,6 +23,7 @@ export default function Library(){
   const [notice,setNotice]=useState('');
   const [problem,setProblem]=useState('');
   const [selected,setSelected]=useState<Opened|null>(null);
+  const [editingIdea,setEditingIdea]=useState(false);
   const [route,setRoute]=useState('');
   const [openFailed,setOpenFailed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
@@ -30,6 +32,7 @@ export default function Library(){
   const eventUrl=useRef('');
   const previous=useRef<string[]>([]);
   const unsaved=useRef(false);
+  const flushBoard=useRef<null|((destination:string)=>void)>(null);
   const refresh=useCallback(async(initial=false)=>{
     const n=++sequence.current;
     if(initial)setLoading(true);
@@ -47,13 +50,19 @@ export default function Library(){
   useEffect(()=>{
     const network=()=>setOffline(!navigator.onLine);
     const routeChanged=()=>{
+      if(unsaved.current && flushBoard.current){
+        const destination=location.href;
+        history.replaceState(null,'',eventUrl.current);
+        flushBoard.current(destination);
+        return;
+      }
       if(unsaved.current && !window.confirm('Leave without saving your latest changes?')){
         history.replaceState(null,'',eventUrl.current);
         return;
       }
       unsaved.current=false;
       eventUrl.current=location.href;
-      setSelected(null);setOpenFailed(false);setProblem('');
+      setSelected(null);setEditingIdea(false);setOpenFailed(false);setProblem('');
       setRoute(/^#project\/([\w-]+)$/.exec(location.hash)?.[1]??'');
       heading.current?.focus();
     };
@@ -117,9 +126,15 @@ export default function Library(){
   const empty=projects?.length===0 && !status.pending.length;
   const visible=projects?.filter(p=>filter==='All'||stateOf(p)===filter)??[];
   const home=()=>{location.hash='library';void refresh();};
-  if(route && selected && selected.draft.mode==='manual' && !selected.project.activeJob &&
-    !selected.project.lastRender && !selected.project.approvedExport && !selected.draft.plan.scenes?.length)
-    return <Idea key={route} item={selected} home={home} unsaved={unsaved}/>;
+  if(route && selected){
+    const {draft}=selected;
+    if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
+      return <Board key={route} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
+        editIdea={item=>{setSelected(item);setEditingIdea(true);}}/>;
+    if(draft.mode==='manual' && !selected.project.activeJob && !draft.plan.scenes?.length)
+      return <Idea key={route} item={selected} home={home} unsaved={unsaved}
+        start={item=>{setSelected(item);setEditingIdea(false);}}/>;
+  }
   const retry=<button className="outline" disabled={loading} onClick={()=>refresh(true)}><RotateCw/>{loading?'Reconnecting…':'Retry'}</button>;
   return <>
     <header><div className="container row">

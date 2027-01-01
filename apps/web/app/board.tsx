@@ -1,0 +1,282 @@
+'use client';
+
+import {useEffect,useRef,useState,type RefObject} from 'react';
+import {ArrowLeft,ArrowDown,ArrowUp,Check,Copy,GripVertical,History,Plus,Trash2} from 'lucide-react';
+import {request,download,version,type Opened,type Pointer} from './library';
+import {Modal} from './card';
+import {HistoryPanel} from './history';
+import {Diagram,IconArt,VisualEditor} from './visual-editor';
+import {Speech} from './speech';
+import {initial,createScene,cloneScene,layout,duration,sequence,keepCopy,names,templates,
+  type Scene,type Template,type Art,type Plan} from './story';
+import './board.css';
+
+type Props={item:Opened;home:()=>void;unsaved:RefObject<boolean>;editIdea:(item:Opened)=>void;
+  flushBoard:RefObject<null|((destination:string)=>void)>};
+type Issues=NonNullable<Opened['draft']['issues']>;
+type Intent='save'|'library'|'history'|'idea';
+const messages:Record<string,string>={
+  REQUIRED:'Enter the missing text',DUPLICATE_ID:'Duplicate identifier',BROKEN_ANCHOR:'Choose a valid phrase or endpoint',
+  CAPTION_LIMIT:'Use up to two lines and 240 characters',LABEL_LIMIT:'Shorten this label to 48 characters',
+  PHRASE_COVERAGE:'Match the narration to its phrases',HIDDEN_ENDPOINT:'Reveal both endpoints first',
+  ASSET_UNAVAILABLE:'Replace the missing asset',AMBIGUOUS_PRONUNCIATION:'Choose a unique word in the phrase',
+};
+function issueText(issue:Issues[number]){
+  return issue.field.replace(/^scenes\[([0-9]+)\]\./,(_,i)=>'Scene '+(Number(i)+1)+' · ')+
+    ' — '+(messages[issue.code]??issue.code.toLowerCase().replaceAll('_',' '));
+}
+export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
+  const {draft,project}=item;
+  const path='/projects/'+encodeURIComponent(project.id);
+  const [plan,setPlan]=useState(()=>initial(item));
+  const [saved,setSaved]=useState(plan);
+  const [issues,setIssues]=useState<Issues>(draft.issues??[]);
+  const [active,setActive]=useState(plan.scenes[0]?.id??'');
+  const [visual,setVisual]=useState('');
+  const [phrase,setPhrase]=useState('');
+  const [assets,setAssets]=useState<Art[]>([]);
+  const [assetError,setAssetError]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+  const [undo,setUndo]=useState<{scene:Scene;index:number}>();
+  const [modal,setModal]=useState<'templates'|'history'|'compare'|''>('');
+  const [failure,setFailure]=useState('');
+  const [working,setWorking]=useState<Intent>();
+  const [notice,setNotice]=useState((draft as {preferenceSaved?:boolean}).preferenceSaved===false?
+    'Saved. Couldn’t remember your language preference.':'');
+  const base=useRef<Pointer>(draft);
+  const current=useRef(plan);
+  const inFlight=useRef(false);
+  const destination=useRef('');
+  const dragged=useRef('');
+  const dirty=saved!==plan;
+  const conflict=failure==='412';
+  const locked=!!working&&working!=='save';
+  const {scenes}=plan;
+  const index=scenes.findIndex(s=>s.id===active);
+  const s=scenes[index];
+  const invalid=!plan.title.trim()||plan.title.trim().length>200||plan.objective.length>2000;
+  const status=working?'Saving…':failure?'Save failed':dirty?'Unsaved changes':'Saved';
+  function select(id:string){
+    setActive(id);setVisual('');setPhrase('');
+  }
+  function change(patch:Partial<Plan>){
+    destination.current='';
+    const next={...current.current,...patch};
+    current.current=next;setPlan(next);unsaved.current=true;
+    if(!conflict)setFailure('');
+    setNotice('');
+  }
+  function update(patch:Partial<Scene>){
+    change({scenes:scenes.map(row=>row===s?{...row,...patch}:row)});
+  }
+  function order(list:Scene[],id:string){
+    change({scenes:list.map((row,i)=>({...row,order:i+1}))});select(id);
+  }
+  function add(scene:Scene,at=scenes.length){
+    const next=scenes.slice();next.splice(at,0,scene);order(next,scene.id);setModal('');
+    requestAnimationFrame(()=>document.getElementById('purpose')?.focus());
+  }
+  function move(from:number,to:number){
+    if(from<0||to<0||to>=scenes.length||from===to)return;
+    const next=scenes.slice();const [moved]=next.splice(from,1);
+    next.splice(to,0,moved);order(next,moved.id);
+  }
+  function remove(){
+    const list=scenes.filter(row=>row!==s);
+    setUndo({scene:s,index});order(list,list[Math.min(index,list.length-1)]?.id??'');
+  }
+  function reload(){unsaved.current=false;location.reload();}
+  async function persist(intent:Intent){
+    if(inFlight.current||conflict||invalid)return;
+    const snapshot=current.current;
+    inFlight.current=true;setWorking(intent);setFailure('');
+    try{
+      if(snapshot!==saved){
+        const result=await request<Pointer & {issues:Issues}>(path+'/draft','PUT',{
+          plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,voice:draft.voice,
+        },undefined,base.current);
+        base.current=result;setSaved(snapshot);setIssues(result.issues);
+      }
+      unsaved.current=current.current!==snapshot;
+      if(unsaved.current)return;
+      if(destination.current){
+        const next=destination.current;destination.current='';
+        location.replace(next);return;
+      }
+      if(intent==='library')home();
+      if(intent==='history')setModal('history');
+      if(intent==='idea')editIdea({project:{...project,title:snapshot.title.trim()},
+        draft:{...draft,...base.current,plan:snapshot}});
+    }catch(e){destination.current='';setFailure(e instanceof Error?e.message:'failed');}
+    finally{inFlight.current=false;setWorking(undefined);}
+  }
+  useEffect(()=>{
+    flushBoard.current=(next)=>{
+      if(failure||invalid){
+        if(confirm('Leave without saving your latest changes?')){
+          unsaved.current=false;location.replace(next);
+        }
+        return;
+      }
+      destination.current=next;
+      if(!inFlight.current)void persist('save');
+    };
+    return ()=>{flushBoard.current=null;};
+  });
+  useEffect(()=>{
+    if(!dirty||working||invalid||failure)return;
+    const timer=setTimeout(()=>void persist('save'),1000);
+    return ()=>clearTimeout(timer);
+  },[plan,dirty,working,invalid,failure]);
+  useEffect(()=>{
+    const warn=(e:BeforeUnloadEvent)=>{if(unsaved.current){e.preventDefault();e.returnValue=true;}};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[unsaved]);
+  useEffect(()=>{
+    let live=true;setAssetError(false);
+    request<{assets:Art[]}>('/catalog').then(data=>{if(live)setAssets(data.assets);})
+      .catch(()=>{if(live)setAssetError(true);});
+    return ()=>{live=false;};
+  },[attempt]);
+  function jump(field:string){
+    const match=/^scenes\[(\d+)\]/.exec(field);
+    const row=match?scenes[Number(match[1])]:undefined;
+    if(row){
+      select(row.id);
+      const object=/objects\[(\d+)\]/.exec(field);
+      if(object)setVisual(row.objects[Number(object[1])]?.id??'');
+      const motion=/animations\[(\d+)\]/.exec(field);
+      if(motion)setVisual(row.animations[Number(motion[1])]?.objectId??'');
+    }
+    requestAnimationFrame(()=>{
+      const phraseIndex=Number(/phrases\[(\d+)\]/.exec(field)?.[1]??0);
+      const target=!row?document.getElementById('story-'+field):
+        field.includes('objects')?document.querySelector<HTMLElement>('.inspector input'):
+        field.includes('animations')?document.querySelector<HTMLElement>('.motion select'):
+        /phrases|narration/.test(field)?document.querySelectorAll<HTMLElement>('.phrase')[phraseIndex]
+          ?.querySelector<HTMLElement>(field.endsWith('displayText')?'label:last-child textarea':'textarea'):
+        document.getElementById('purpose');
+      target?.focus();target?.scrollIntoView({block:'center'});
+    });
+  }
+  const addButton=<button className="primary" onClick={()=>setModal('templates')}><Plus/>{s?'Add scene':'Add first scene'}</button>;
+  return <div className="board">
+    <header><div className="workWidth">
+      <button className="link" disabled={!!working} onClick={()=>{
+        if(conflict||invalid||failure)home();else void persist('library');
+      }}><ArrowLeft/>Back to library</button>
+      <input aria-label="Video title" id="story-title" value={plan.title} disabled={locked} onChange={e=>change({title:e.target.value})}/>
+      <span className="language">{plan.language} · {plan.captionScript}</span>
+      <span className="state" role="status">{status==='Saved'&&<Check/>}{status}</span>
+      <button className="outline" disabled={!!working||invalid} onClick={()=>conflict?setModal('compare'):persist('history')}><History/>Version history</button>
+    </div></header>
+    <main className="workWidth">
+      <nav aria-label="Video steps">
+        <button disabled={!!working||invalid||conflict} onClick={()=>{
+          if(!scenes.length&&draft.mode==='manual')void persist('idea');
+          else document.getElementById('story-objective')?.focus();
+        }}>Idea</button>
+        <button aria-current="step" onClick={()=>document.getElementById('purpose')?.focus()}>Storyboard</button>
+        <button disabled>Preview</button><button disabled>Export</button>
+      </nav>
+      {notice&&<p role="status" className="banner">{notice}</p>}
+      {assetError&&<div className="banner" role="alert">Local artwork unavailable.<button className="link" onClick={()=>setAttempt(attempt+1)}>Retry assets</button></div>}
+      {invalid&&<p role="alert">Enter a title of 1–200 characters and an objective of up to 2,000 characters.</p>}
+      {(failure||invalid)&&<div className="banner" role="alert">
+        {conflict?'Another tab saved changes. Both drafts are preserved.':failure==='422'?'Check for markup or invalid fields.':
+          'Your edits are still in this tab. Save a local copy before leaving.'}
+        {conflict?<button className="outline" onClick={()=>setModal('compare')}>Compare</button>:
+          <button className="outline" disabled={invalid} onClick={()=>persist('save')}>Retry save</button>}
+        <button className="link" onClick={()=>keepCopy(plan,draft.notes)}>Keep local copy</button>
+        {conflict&&<button className="link" onClick={()=>{if(confirm('Reload the latest saved version and discard unsaved edits?'))reload();}}>Reload saved version</button>}
+      </div>}
+      <div inert={locked}>
+        <div className="row overview">
+          <h1>Storyboard</h1>
+          <strong>{scenes.length} {scenes.length===1?'scene':'scenes'} · Estimated {duration(scenes.reduce((sum,row)=>sum+row.estimatedDurationMs,0))}</strong>
+          {!!scenes.length&&addButton}
+        </div>
+        <div className="pair metadata">
+          <label>Learning objective<input id="story-objective" value={plan.objective} onChange={e=>change({objective:e.target.value})}/></label>
+          <label>Audience<input id="story-audience" value={plan.audience} onChange={e=>change({audience:e.target.value})}/></label>
+        </div>
+        <div className="tools references">
+          <details><summary>Full narration</summary>{scenes.map(row=><p key={row.id}>{row.order}. {row.narration.text||'No narration yet'}</p>)}</details>
+          {!!draft.notes&&<details><summary>Reference notes</summary><p>{draft.notes}</p></details>}
+          <details><summary>Review issues {dirty?'· pending':'· '+(issues.length+(draft.unresolved?.length??0))}</summary>
+            {dirty?<p>Save to refresh the issue list.</p>:<>
+              {issues.map((issue,i)=><button className="link" key={i} onClick={()=>jump(issue.field)}>{issueText(issue)}</button>)}
+              {draft.unresolved?.map((message,i)=><p key={i}>{message}</p>)}
+              {!issues.length&&!draft.unresolved?.length&&<p>No story structure issues.</p>}
+            </>}
+          </details>
+        </div>
+        {undo&&<div className="banner" role="status">Scene removed.
+          <button className="link" onClick={()=>{add(undo.scene,undo.index);setUndo(undefined);}}>Undo removal</button></div>}
+        {!s?<section className="firstScene">
+          <div className="emptyArt"><IconArt asset={assets.find(a=>a.glyph==='router')}/><ArrowUp/><IconArt asset={assets.find(a=>a.glyph==='server')}/></div>
+          <h2>Start with one scene</h2><p>Choose a template, write the first line and build your diagram. You can add a recording later.</p>
+          {draft.mode==='manual'&&<button className="link" disabled={!!working||invalid||conflict} onClick={()=>persist('idea')}>Edit idea</button>}
+          {addButton}
+        </section>:<div className="workspace">
+          <aside className="rail" aria-label="Scene list">
+            <label>Scenes<select value={active} onChange={e=>select(e.target.value)}>
+              {scenes.map((row,i)=><option key={row.id} value={row.id}>{sequence(i)} · {row.purpose||names[row.template]}</option>)}
+            </select></label>
+            {scenes.map((row,i)=><button key={row.id} draggable aria-pressed={row===s} onClick={()=>select(row.id)}
+              onDragStart={e=>{dragged.current=row.id;e.dataTransfer.setData('text/plain',row.id);}}
+              onDragEnd={()=>{dragged.current='';}} onDragOver={e=>e.preventDefault()}
+              onDrop={e=>{e.preventDefault();move(scenes.findIndex(x=>x.id===dragged.current),i);}}>
+              <GripVertical/><IconArt asset={assets.find(a=>a.key===row.objects[0]?.asset)}/>
+              <span>{sequence(i)} · {row.purpose||names[row.template]}<small>{row.estimatedDurationMs/1000} s</small></span>
+            </button>)}
+          </aside>
+          <div className="editColumn">
+            <article key={s.id}>
+              <div className="row">
+                <h2>Scene {sequence(index)}</h2>
+                <div className="tools">
+                  <button aria-label="Move up" title="Move up" disabled={!index} onClick={()=>move(index,index-1)}><ArrowUp/></button>
+                  <button aria-label="Move down" title="Move down" disabled={index===scenes.length-1} onClick={()=>move(index,index+1)}><ArrowDown/></button>
+                  <button aria-label="Duplicate scene" title="Duplicate scene" onClick={()=>add(cloneScene(s),index+1)}><Copy/></button>
+                  <button aria-label="Remove scene" title="Remove scene" onClick={remove}><Trash2/></button>
+                </div>
+              </div>
+              <label>Scene purpose<input id="purpose" value={s.purpose} onChange={e=>update({purpose:e.target.value})} placeholder="What should viewers learn?"/></label>
+              <div className="pair">
+                <label>Template<select value={s.template} onChange={e=>{
+                  if(confirm('Replace this scene’s visuals and motion with the new template? Narration stays unchanged.')){
+                    update(layout(e.target.value as Template,s.phrases[0].id));setVisual('');
+                  }
+                }}>{templates.map(t=><option key={t} value={t}>{names[t]}</option>)}</select></label>
+                <label>Estimated seconds<input key={s.id} type="number" min="0.001" step="0.001" defaultValue={s.estimatedDurationMs/1000}
+                  onChange={e=>{const ms=Math.round(e.target.valueAsNumber*1000);if(Number.isSafeInteger(ms)&&ms>0)update({estimatedDurationMs:ms});}}
+                  onBlur={e=>{e.currentTarget.value=String(s.estimatedDurationMs/1000);}}/></label>
+              </div>
+              <Speech s={s} update={update} focus={setPhrase}/>
+              <VisualEditor s={s} assets={assets} selected={visual} select={setVisual} update={update}/>
+            </article>
+            {scenes[index+1]&&<button className="nextScene" onClick={()=>select(scenes[index+1].id)}>Next · {sequence(index+1)} · {scenes[index+1].purpose||names[scenes[index+1].template]}</button>}
+          </div>
+          <Diagram s={s} assets={assets} phrase={phrase} selected={visual} select={id=>{
+            setVisual(id);document.querySelector('.inspector')?.scrollIntoView({block:'center'});
+          }}/>
+        </div>}
+      </div>
+      <div className="approval">
+        {project.approvedExport?.availability==='AVAILABLE'&&<button className="link" onClick={()=>download(project).catch(()=>setNotice('Download unavailable.'))}>Download approved{version(project.approvedExport.version)}</button>}
+        <small>Recording, timing and generation will be available in later phases.</small>
+        <button className="primary" disabled>Approve &amp; generate video</button>
+      </div>
+    </main>
+    {modal==='templates'&&<Modal title="Choose a template" close={()=>setModal('')}>
+      <h2>Choose a template</h2>
+      <div className="assetGrid">{templates.map((t,i)=><button key={t} className="outline" data-initial={i===0?'':undefined}
+        onClick={()=>add(createScene(plan,t))}><IconArt asset={assets.find(a=>a.glyph===(['sun','router','arrow','shape'][i]))}/>{names[t]}</button>)}</div>
+      <footer><button className="outline" onClick={()=>setModal('')}>Cancel</button></footer>
+    </Modal>}
+    {(modal==='history'||modal==='compare')&&<HistoryPanel path={path} plan={plan} notes={draft.notes}
+      pointer={base.current} conflict={modal==='compare'} close={()=>setModal('')} reload={reload}/>}
+  </div>;
+}

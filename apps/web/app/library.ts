@@ -11,6 +11,7 @@ export type CaptionScript='latin'|'devanagari'|'roman'|'mixed';
 export type Pointer={draftId:string;draftVersion:number};
 export type Opened={project:Project;draft:Pointer & {
   mode:'manual'|'assisted';notes:string;voice:Record<string,unknown>;
+  issues?:{field:string;code:string}[];unresolved?:string[];
   plan:{title?:string;objective?:string;audience?:string;language?:Language;captionScript?:CaptionScript;scenes?:unknown[]}
 }};
 export const filters=['All','Drafts','Generating','Ready','Needs attention'] as const;

@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.5 accepted |
+| Current stage | Phase 2.6 implemented, untested |
 | Progress | 13 of 31 phases accepted (41.9%) |
 | Last completed | Phase 2.5 - manual Idea editor, language and recording choice |
-| Current task | [D04 Storyboard drafts](../design/README.md#d04-storyboard-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.6 - scene editing, asset selection and draft history after D04 approval |
-| Blockers | Phase 2.6 awaits creator approval of D04. |
+| Current task | The creator handles manual testing of the storyboard editor. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 2.7 - recording and timing after Phase 2.6 acceptance |
+| Blockers | Phase 2.6 remains unverified and awaits creator acceptance. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -69,12 +69,12 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 2.1 | In progress | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
+| 2.1 | Accepted | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
 | 2.2 | Accepted | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Accepted | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Accepted | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
 | 2.5 | Accepted | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
-| 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
+| 2.6 | Implemented, untested | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Planned | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Planned | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
 | 2.9 | Planned | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.6 delivery - Implemented, untested
+
+The creator approved all [D04 designs](../design/README.md#d04-storyboard-drafts) recorded at [2d7ab4b](https://github.com/nzaman7878/narratoon-ai/commit/2d7ab4bef0ed638435d859b07e3f1bcdd848a7d0). Branch `phase/2.6-storyboard` adds the [storyboard editor](../README.md#storyboard-editor), four templates, scene management, local visual selection, narration, captions, pronunciation hints and phrase-linked motion. The editor saves after one second of inactivity. History includes conflicting candidates and restores into new drafts. Local JSON copies contain plan and notes only.
+
+The portrait is schematic. Recording and timing remain in Phase 2.7. Generation stays disabled until Phase 2.8. No build, browser preview, T03, T13, manual test or review was performed. The creator handles testing. Corrected the stale Phase 2.1 row to reflect the existing acceptance entry without changing progress.
 
 ### 2027-01-01 - D04 Storyboard drafts
 

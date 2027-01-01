@@ -16,7 +16,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
-| D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Drafts created, awaiting approval |
+| D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Approved |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Pending |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
 | D07 | Export, previous approved download, missing or damaged master | Pending |
@@ -63,7 +63,7 @@ Phase 2.5 covers manual input, limits, language samples and recording choice. Re
 
 ## D04 Storyboard drafts
 
-On 2027-01-01 Stitch reported 18 new frames in the private project. Each name below has a Desktop and Mobile version. Two companion boards describe alternate states. All 18 frames await creator approval and remain untested and unreviewed.
+On 2027-01-01 Stitch reported 18 new frames in the private project. Each name below has a Desktop and Mobile version. Two companion boards describe alternate states. The creator approved all 18 frames on 2027-01-01. Assistant testing and reviews remain paused.
 
 - **D04 — Editing variants** covers one-second autosave, offline work, failed saves, recovery of both conflicting drafts, restoration as a new draft, undo, broken visual links, asset substitution and changed caption meaning.
 - **D04 — Audio and approval variants** covers upload and reimport, invalid clips, alignment failure, timing and line-count errors, and links from blocked approval to the controls that need attention.
@@ -99,3 +99,4 @@ Phase 2.6 covers scene authoring, local asset selection, draft saves, conflicts 
 | --- | --- | --- | --- | --- |
 | 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |
 | 2027-01-01 Studio 01 | D02.01–05 and D03.01–05, both sizes and variants | Oxblood & Vellum | Creator approved 2027-01-01 | 2.5 and later related controls |
+| 2027-01-01 Studio 01 | D04.01–08, desktop and mobile, both variants boards | Oxblood & Vellum | Creator approved 2027-01-01 | 2.6–2.8 |

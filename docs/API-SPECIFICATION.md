@@ -20,6 +20,18 @@ The Next.js web origin is `http://127.0.0.1:4318`. Its same-origin route accepts
 
 Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Download requires the current approved export, an available master and matching checksums. Creating new export approvals remains deferred.
 
+### Phase 2.6 storyboard editing
+
+For a storyboard PUT include `storyboard: {previousTitle}` alongside plan, notes and voice. The title must match the last loaded project title for the conditional pointer update. Provide a language pair, title and scenes array. Incomplete scenes can be saved. The resulting pointer includes structural issue codes and field paths. GET project returns these under `draft.issues`. This validation creates no approval, revision or job. Catalog assets include their local artwork glyph.
+
+| Project route | Behavior |
+| --- | --- |
+| GET P/storyboards | Paginated draft metadata for snapshots containing scenes, including empty storyboards and stale candidates. A draft number may repeat. Use the ID to identify a snapshot. |
+| GET P/storyboards/{snapshot} | Read the selected project's stored plan and notes for comparison. |
+| POST P/storyboards/{snapshot}/restore | Send `previousTitle`, the current If-Match and a fresh idempotency key. Copy the chosen snapshot into a new draft. Preserve recording references, timing and parent revision. A concurrent change returns 412. |
+
+The approved story list and approved revision restore routes remain separate. Restoring a version leaves the original and any approved export intact.
+
 ### Phase 2.5 manual ideas
 
 The web client copies the last confirmed language pair from bootstrap only when creating a new project. A manual draft PUT may include `idea: {previousTitle, start}` alongside the usual fields. Send `voice.source` as `recording`. The project title and draft pointer change together only if the previous title and draft ETag still match. Incomplete ideas use the library title “Untitled video”. The title limit is 200 characters, context 2,000 and notes 20,000.
