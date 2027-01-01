@@ -2,14 +2,15 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Circle,CircleAlert,CircleDot,Download,RotateCw} from 'lucide-react';
+import {Preview} from './preview';
 import {Cover,Modal} from './card';
-import {download,request,version,type Project} from './library';
+import {download,request,version,type Opened} from './library';
 import {duration} from './story';
 import './progress.css';
 
 const steps=['Preparing scenes','Creating narration','Timing visuals and captions','Rendering video','Checking output'];
 type Status={
-  version?:number;title?:string;language?:string;script?:string;sceneIds:string[];
+  renderId?:string;version?:number;title?:string;language?:string;script?:string;sceneIds:string[];
   state:string;error?:string;attempt:number;verified:number;recordings:number;retryInMs?:number;
   recovery?:{code:string;sceneId?:string;frames?:number;longest?:{id:string;frames:number}[]};
 };
@@ -27,7 +28,7 @@ const reasons:Record<string,[string,string]>={
 function describe(job:Status):[string,string]{
   switch(job.state){
     case 'CANCELLED':return ['Generation cancelled','Your storyboard, draft and any earlier approved export are saved.'];
-    case 'COMPLETED':return ['Ready for review','Output checks passed. Playback and export approval are planned for Phase 2.9.'];
+    case 'COMPLETED':return ['Ready for review','Output checks passed.'];
     case 'WAITING_FOR_QUOTA':return ['Daily limit reached','Retry when quota is available or continue with your own recordings.'];
     case 'QUEUED':return job.error==='TRANSIENT'?['Temporary interruption',job.retryInMs?
       'Automatic retry in '+Math.ceil(job.retryInMs/1000)+' seconds.':'Waiting for the worker to retry.']:
@@ -39,8 +40,9 @@ function describe(job:Status):[string,string]{
       'You can close this tab. Keep this computer awake and the local worker running.'];
   }
 }
-type Props={project:Project;id:string;home:()=>void;edit:(scene?:string)=>void};
-export function Progress({project,id,home,edit}:Props){
+type Props={item:Opened;id:string;home:()=>void;edit:(scene?:string)=>void};
+export function Progress({item,id,home,edit}:Props){
+  const {project}=item;
   const path='/projects/'+project.id+'/jobs/'+id;
   const [job,setJob]=useState<Status>();
   const [offline,setOffline]=useState(false);
@@ -97,6 +99,7 @@ export function Progress({project,id,home,edit}:Props){
     else edit(scene);
   }
   const sceneNumber=(scene:string)=>(job?.sceneIds.indexOf(scene)??-1)+1;
+  if(state==='COMPLETED'&&job?.renderId)return <Preview key={job.renderId} item={item} renderId={job.renderId} home={home}/>;
   return <div className="board generation">
     <header><div className="workWidth">
       <button className="link" onClick={home}><ArrowLeft/>Back to library</button>
@@ -107,7 +110,10 @@ export function Progress({project,id,home,edit}:Props){
     <main className="workWidth">
       <nav aria-label="Video steps"><button disabled>Idea</button>
         <button disabled={busy} onClick={()=>edit()}>Storyboard</button>
-        <button aria-current="step">Preview</button><button disabled>Export</button></nav>
+        <button aria-current="step">Preview</button>
+        <button disabled={!project.approvedExport} onClick={()=>{
+          location.hash='project/'+project.id+'/render/'+project.approvedExport!.renderId;
+        }}>Export{version(project.approvedExport?.version)}</button></nav>
       {offline&&<div role="alert" className="banner">Reconnecting to the local service. Progress may be out of date.
         <button className="link" onClick={()=>setRefresh(n=>n+1)}>Reconnect</button></div>}
       {problem&&<p className="banner" role="alert">{problem}</p>}

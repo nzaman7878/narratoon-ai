@@ -1,3 +1,4 @@
+import {exportRoutes} from './exports.js';
 import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
@@ -102,7 +103,7 @@ export function application(storage:Store){
       latestJobId:job?._id??latest?._id,latestMatchesDraft:latest?.draftRef?.draftId===p.draftId,
       draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage,version:await revision(job.revisionId)}:null,
       lastRender:render?{id:render._id,availability:render.availability,seconds:render.validation?.seconds}:null,
-      approvedExport:approved?{id:approved._id,availability:approved.availability,renderId:approved.renderId,version:await revision(exported?.revisionId)}:null};
+      approvedExport:approved?{id:approved._id,checksum:approved.checksum,availability:approved.availability,renderId:approved.renderId,version:await revision(exported?.revisionId)}:null};
   }
 
   api.get('/bootstrap',async(_req,res)=>{
@@ -145,21 +146,7 @@ export function application(storage:Store){
     res.status(202).json({jobId,state:'DELETING'});
     void storage.deletions.resume().catch(()=>{});
   });
-  api.get('/projects/:project/exports/:export/download',async(req,res)=>{
-    const key=id.parse(req.params.project);
-    const {project}=await current(key);
-    const exportId=id.parse(req.params.export);
-    if(project.latestApprovedExportId!==exportId) return missing();
-    const entry=await library.exports.get(key,exportId);
-    if(!entry) return missing();
-    const render=await library.renders.get(key,entry.renderId);
-    if(!render || entry.availability!=='AVAILABLE' || render.availability!=='AVAILABLE' ||
-      render.profile!=='master' || render.checksum!==entry.checksum) throw new Problem(410,'MEDIA_UNAVAILABLE');
-    const asset=await library.assets.get(key,render.assetId);
-    if(asset?.type!=='master' || asset.checksum!==entry.checksum) throw new Problem(410,'MEDIA_UNAVAILABLE');
-    const bytes=await library.assets.read(key,render.assetId);
-    res.attachment('Narratoon-'+exportId+'.mp4').send(bytes);
-  });
+  exportRoutes(api,storage,post);
   api.get('/projects',async(req,res)=>{
     const q=page.extend({filter:z.string().trim().max(200).default('')}).parse(req.query);
     const records=(await projects.list()).filter(p=>p.title.toLowerCase().includes(q.filter.toLowerCase()));

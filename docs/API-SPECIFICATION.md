@@ -18,7 +18,7 @@ This phase covers library and editor routes below except deletion jobs. Generati
 
 The Next.js web origin is `http://127.0.0.1:4318`. Its same-origin route accepts the local web host, checks write origins and forwards only the required headers to the fixed loopback API. Keep the bootstrap session value in memory. GET `/library/status` returns available bytes and pending deletion summaries without filesystem paths.
 
-Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Download requires the current approved export, an available master and matching checksums. Creating new export approvals remains deferred.
+Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Downloads require a project-scoped approval, an available master and matching checksums.
 
 ### Phase 2.7 recording and timing
 
@@ -70,6 +70,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
 
+## Phase 2.9 preview and export
+
+GET P/renders/{id} returns the frozen story title, revision, version, validation report, filename, preview URL, scene times and hold adjustments from the manifest, approval history and availability. A missing scene index disables scene jumps. Missing or altered media retains the render metadata with available set to false. The inline MP4 route accepts one byte range and verifies the full file before serving any part.
+
+POST P/exports requires the reviewed renderId and checksum plus the normal session and operation headers. The API requires a completed worker job and validated 1080 × 1920 master. It rereads the file and rejects a stale or unverified selection with 409. Missing or damaged media returns 410. Repeated approval of an already approved render returns the original export ID without changing a newer approval.
+
+The attachment endpoint accepts any approved export ID in this project. It verifies the stored master against the approved checksum on every download. The browser also checks the returned bytes before saving. No route substitutes an earlier version automatically.
+
 ## Phase 2.8 progress and recovery
 
 Project summaries include latestJobId and latestMatchesDraft for reopening jobs. Prefer activeJob.id while work is in progress. Generation admission requires resolved story issues, one ordered recording per scene and confirmed timing. Incomplete submissions return 422. A retry of an accepted operation with its original key returns the saved response.
@@ -82,7 +90,7 @@ The generation, job status, cancel and retry routes below are implemented for lo
 
 The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and keep its nonvisual plan content identical. A changed caption or narration currently requires story approval. A later draft save leaves the running revision unchanged.
 
-Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning, render streaming, export approval and maintenance routes remain outside this delivery.
+Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning and maintenance routes remain outside this delivery.
 
 ## Operations
 

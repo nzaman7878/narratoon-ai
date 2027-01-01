@@ -1,9 +1,10 @@
+export type Approved={id:string;checksum:string;version?:number;renderId:string;availability:string};
 export type Project={
   id:string;title:string;language?:string;updatedAt:string;failed:boolean;
   latestJobId?:string;latestMatchesDraft?:boolean;
   activeJob:{id:string;state:string;version?:number}|null;
   lastRender:{id:string;seconds?:number;availability:string}|null;
-  approvedExport:{id:string;version?:number;renderId:string;availability:string}|null;
+  approvedExport:Approved|null;
 };
 export type Pending={id:string;title:string;blocked:boolean};
 export type Status={pending:Pending[];freeBytes:number};
@@ -87,13 +88,20 @@ export async function list(){
   }while(cursor);
   return [...all.values()];
 }
-export async function download(p:Project){
-  const response=await fetch(endpoint+'/projects/'+p.id+'/exports/'+p.approvedExport!.id+'/download');
-  if(!response.ok || !response.headers.get('Content-Type')?.startsWith('video/mp4')) throw new Error();
-  const url=URL.createObjectURL(await response.blob());
+export async function download(p:Project,entry:Approved=p.approvedExport!){
+  const response=await fetch(endpoint+'/projects/'+p.id+'/exports/'+entry.id+'/download');
+  if(!response.ok || !response.headers.get('Content-Type')?.startsWith('video/mp4')) throw new Error(String(response.status));
+  const bytes=await response.arrayBuffer();
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  const actual=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+  if(actual!==entry.checksum)throw new Error('410');
+  const url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
   const link=document.createElement('a');
   link.href=url;
-  link.download=p.title.replace(/[^\p{L}\p{N}_ -]/gu,'_')+version(p.approvedExport?.version)+'.mp4';
+  const disposition=response.headers.get('Content-Disposition')??'';
+  const encoded=/filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  link.download=(encoded?decodeURIComponent(encoded):/filename="([^"]+)"/i.exec(disposition)?.[1])
+    ??'Narratoon'+version(entry.version)+'.mp4';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
