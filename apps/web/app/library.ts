@@ -6,7 +6,13 @@ export type Project={
 };
 export type Pending={id:string;title:string;blocked:boolean};
 export type Status={pending:Pending[];freeBytes:number};
-export type Opened={project:Project;draft:{notes:string;plan:{objective?:string;scenes?:unknown[]}}};
+export type Language='english'|'hindi'|'hinglish';
+export type CaptionScript='latin'|'devanagari'|'roman'|'mixed';
+export type Pointer={draftId:string;draftVersion:number};
+export type Opened={project:Project;draft:Pointer & {
+  mode:'manual'|'assisted';notes:string;voice:Record<string,unknown>;
+  plan:{title?:string;objective?:string;audience?:string;language?:Language;captionScript?:CaptionScript;scenes?:unknown[]}
+}};
 export const filters=['All','Drafts','Generating','Ready','Needs attention'] as const;
 export type Filter=typeof filters[number];
 export const version=(n?:number)=>n?' v'+String(n).padStart(2,'0'):'';
@@ -36,8 +42,9 @@ export function elapsed(value:string){
 
 const endpoint='/api/v1';
 let session='';
-export async function request<T>(path:string,method='GET',body?:unknown,key?:string):Promise<T>{
+export async function request<T>(path:string,method='GET',body?:unknown,key?:string,base?:Pointer):Promise<T>{
   const headers=new Headers();
+  if(base)headers.set('If-Match','"'+base.draftId+':'+base.draftVersion+'"');
   if(method!=='GET'){
     if(!session) await bootstrap();
     headers.set('X-Session-Token',session);
@@ -51,8 +58,9 @@ export async function request<T>(path:string,method='GET',body?:unknown,key?:str
   return response.json();
 }
 export async function bootstrap(){
-  const info=await request<{sessionToken:string}>('/bootstrap');
+  const info=await request<{sessionToken:string;defaults:{language?:Language;captionScript?:CaptionScript}}>('/bootstrap');
   session=info.sessionToken;
+  return info.defaults;
 }
 export async function list(){
   const all=new Map<string,Project>();

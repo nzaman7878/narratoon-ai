@@ -14,8 +14,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | --- | --- | --- |
 | D00.01 | Shared components and correction sheet | Approved with R2 |
 | D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
-| D02 | Idea, notes, brainstorming, manual path, provider disclosure | Drafts created, awaiting approval |
-| D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Drafts created, awaiting approval |
+| D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
+| D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Pending |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Pending |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
@@ -40,7 +40,7 @@ Use the original 1440 and 390 layouts as the main references. At 1024 px use two
 
 ## D02 and D03 Studio 01 drafts
 
-On 2027-01-01 Stitch created 22 frames in the private project. Find the ten names below with the suffixes “— Desktop” and “— Mobile”, plus “D02 — Variants” and “D03 — Variants”. The following notes describe intended behavior in Oxblood & Vellum. Both groups await creator approval. Layouts and interactions remain unverified.
+On 2027-01-01 Stitch created 22 frames in the private project. Find the ten names below with the suffixes “— Desktop” and “— Mobile”, plus “D02 — Variants” and “D03 — Variants”. The creator approved both groups in Oxblood & Vellum. Layouts and interactions remain unverified.
 
 | Frame | Interaction and return path |
 | --- | --- |
@@ -72,3 +72,4 @@ Phase 2.5 covers manual input, limits, language samples and recording choice. Re
 | Version or export | Stitch references | Selected colors | Creator decision and date | Affected phases |
 | --- | --- | --- | --- | --- |
 | 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |
+| 2027-01-01 Studio 01 | D02.01–05 and D03.01–05, both sizes and variants | Oxblood & Vellum | Creator approved 2027-01-01 | 2.5 and later related controls |

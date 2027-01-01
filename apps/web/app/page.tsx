@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Check,CloudOff,HardDrive,LoaderCircle,Plus,RotateCw
 import {bootstrap,filters,list,request,stateOf,statusText,type Filter,type Opened,type Project,type Status} from './library';
 import {Card,Modal} from './card';
 import {Storyboard} from './storyboard';
+import {Idea} from './idea';
 
 const topic='How does the internet work?';
 const projectPath=(id:string)=>'/projects/'+encodeURIComponent(id);
@@ -25,8 +26,10 @@ export default function Library(){
   const [openFailed,setOpenFailed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
   const sequence=useRef(0);
-  const createKeys=useRef(new Map<string,string>());
+  const createKeys=useRef(new Map<string,{key:string;defaults:Awaited<ReturnType<typeof bootstrap>>}>());
+  const eventUrl=useRef('');
   const previous=useRef<string[]>([]);
+  const unsaved=useRef(false);
   const refresh=useCallback(async(initial=false)=>{
     const n=++sequence.current;
     if(initial)setLoading(true);
@@ -44,6 +47,12 @@ export default function Library(){
   useEffect(()=>{
     const network=()=>setOffline(!navigator.onLine);
     const routeChanged=()=>{
+      if(unsaved.current && !window.confirm('Leave without saving your latest changes?')){
+        history.replaceState(null,'',eventUrl.current);
+        return;
+      }
+      unsaved.current=false;
+      eventUrl.current=location.href;
       setSelected(null);setOpenFailed(false);setProblem('');
       setRoute(/^#project\/([\w-]+)$/.exec(location.hash)?.[1]??'');
       heading.current?.focus();
@@ -83,11 +92,12 @@ export default function Library(){
     if(busy)return;
     setBusy(true);setProblem('');
     const title=example?topic:'Untitled video';
-    const key=createKeys.current.get(title)??crypto.randomUUID();
-    createKeys.current.set(title,key);
     try{
+      const pending=createKeys.current.get(title)??{key:crypto.randomUUID(),defaults:await bootstrap()};
+      createKeys.current.set(title,pending);
+      const {key,defaults:{language,captionScript}}=pending;
       const result=await request<{project:{id:string}}>('/projects','POST',
-        {title,mode:'manual',topic:example?topic:undefined},key);
+        {title,mode:'manual',topic:example?topic:undefined,language,captionScript},key);
       createKeys.current.delete(title);
       setFilter('All');
       location.hash='project/'+result.project.id;
@@ -107,6 +117,9 @@ export default function Library(){
   const empty=projects?.length===0 && !status.pending.length;
   const visible=projects?.filter(p=>filter==='All'||stateOf(p)===filter)??[];
   const home=()=>{location.hash='library';void refresh();};
+  if(route && selected && selected.draft.mode==='manual' && !selected.project.activeJob &&
+    !selected.project.lastRender && !selected.project.approvedExport && !selected.draft.plan.scenes?.length)
+    return <Idea key={route} item={selected} home={home} unsaved={unsaved}/>;
   const retry=<button className="outline" disabled={loading} onClick={()=>refresh(true)}><RotateCw/>{loading?'Reconnecting…':'Retry'}</button>;
   return <>
     <header><div className="container row">

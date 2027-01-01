@@ -83,14 +83,15 @@ export function repositories(t:Tables,media:ReturnType<typeof privateMedia>){
         const result=await t.projects.updateOne({_id:opaque(id),...live},{$set:{title:title.trim()}},{runValidators:true});
         return result.matchedCount===1;
       },
-      async save(id:string,expected:Pointer,input:DraftInput,notes?:string){
+      async save(id:string,expected:Pointer,input:DraftInput,notes?:string,rename?:{from:string;to:string}){
         opaque(id);
         opaque(expected.draftId);
         if(!Number.isSafeInteger(expected.draftVersion) || expected.draftVersion<1) throw new Error('INVALID_VERSION');
         const draft=validated(input);
         const pointer=await candidate(id,expected.draftVersion+1,{...draft,notes:notes??draft.notes});
-        const result=await t.projects.updateOne({_id:id,...live,draftId:expected.draftId,draftVersion:expected.draftVersion},
-          {$set:{...pointer,notes:notes??draft.notes,language:draft.plan.language,captionScript:draft.plan.captionScript}},
+        const result=await t.projects.updateOne({_id:id,...live,draftId:expected.draftId,draftVersion:expected.draftVersion,
+          ...(rename?{title:rename.from}:{})},
+          {$set:{...pointer,...(rename?{title:rename.to}:{}),notes:notes??draft.notes,language:draft.plan.language,captionScript:draft.plan.captionScript}},
           {runValidators:true});
         return {saved:result.matchedCount===1,candidate:pointer};
       },

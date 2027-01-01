@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.4 accepted |
+| Current stage | Phase 2.5 implemented, untested |
 | Progress | 12 of 31 phases accepted (38.7%) |
 | Last completed | Phase 2.4 - library and project navigation |
-| Current task | [D02 and D03 drafts](../design/README.md#d02-and-d03-studio-01-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.5 - Idea, language and narrator controls after D02 and D03 approval |
-| Blockers | Phase 2.5 awaits creator approval of D02 and D03. |
+| Current task | Creator handles manual testing. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 2.6 after Phase 2.5 and D04 approval |
+| Blockers | Phase 2.5 remains unverified. D04 awaits design and approval. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -73,7 +73,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.2 | Accepted | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
 | 2.3 | Accepted | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Accepted | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
-| 2.5 | Planned | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
+| 2.5 | Implemented, untested | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Planned | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Planned | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.5 delivery - Implemented, untested
+
+The creator approved the [D02 and D03 designs](../design/README.md#d02-and-d03-studio-01-drafts) from [35d3fbf](https://github.com/nzaman7878/narratoon-ai/commit/35d3fbf6d6b06ad96651e7c6afe17cc0d710952d). Branch `phase/2.5-idea` adds the [manual editor](../README.md#manual-idea-editor), notes and limits, audience, language and script samples, recording choice, versioned autosave and confirmation of new project defaults. Conflicts keep local text visible for copying. Unsaved edits are held in memory only.
+
+Start manually opens a blank storyboard. Scene editing and history follow in Phase 2.6 after D04 approval. Recording import, remote planning and voice auditions remain in later phases. No build, T02 or T06 run, manual test or review was performed. The creator handles manual testing.
 
 ### 2027-01-01 - D02 and D03 Stitch drafts
 

@@ -20,6 +20,12 @@ The Next.js web origin is `http://127.0.0.1:4318`. Its same-origin route accepts
 
 Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Download requires the current approved export, an available master and matching checksums. Creating new export approvals remains deferred.
 
+### Phase 2.5 manual ideas
+
+The web client copies the last confirmed language pair from bootstrap only when creating a new project. A manual draft PUT may include `idea: {previousTitle, start}` alongside the usual fields. Send `voice.source` as `recording`. The project title and draft pointer change together only if the previous title and draft ETag still match. Incomplete ideas use the library title “Untitled video”. The title limit is 200 characters, context 2,000 and notes 20,000.
+
+Starting requires a nonblank title and supported language pair. It saves an empty scenes array and updates the local language preference. A successful draft response with `preferenceSaved: false` means the project saved but the default could not be updated. An absent scenes field represents an idea still being edited. The manual editor does not submit provider requests.
+
 DELETE a project with a matching `confirmProjectId` in its JSON body. A 202 response contains a cleanup ID. Follow pending cleanup via library status. The project is hidden immediately, ownership is revoked and cleanup waits for any previous lease. The API retries interrupted cleanup on startup. A blocked cleanup requires a repeated confirmed request. Only the matching private project directory and scoped database records are removed.
 
 ## Transport

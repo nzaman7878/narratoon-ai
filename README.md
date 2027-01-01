@@ -9,7 +9,15 @@ Install dependencies with `npm ci` at the root after updating to Phase 2.4. Foll
 1. Run `npm run api` and wait for the local listening message.
 2. Run `npm run web` and open [Your videos](http://127.0.0.1:4318). Use this exact address so the same-origin checks match.
 
-The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. Open shows the saved project shell. The full Idea editor follows in Phase 2.5. The library uses schematic portrait covers. Storage shows available space. Approval of new exports and detailed storage management come later.
+The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Approval of new exports and detailed storage management come later.
+
+### Manual Idea editor
+
+Create a video or open an unfinished manual idea. Enter a title, optionally add context, audience and reference notes, then choose English, Hindi or Hinglish. Hinglish starts in Roman script and also offers Mixed. The portrait uses a fixed example sentence. The editor uses local services only.
+
+Edits save after a second of inactivity. Keep the page open until it says Saved. Over-limit text stays in the editor for correction. If a save fails, reconnect the local service and retry. If another tab changed the project, copy your edits before reloading the saved version.
+
+**Start manually** saves the draft, remembers the language and caption script for new projects, and opens a blank storyboard. Use Edit idea to return. Recording is the only narrator choice in manual mode. Scene editing, recording import, version history and remote assistance come later.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 
