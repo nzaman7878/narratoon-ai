@@ -91,8 +91,20 @@ Use the existing workspace prerequisites, including FFmpeg and a local Chrome or
 
 1. Run `npm run timing -- --mark` and open the printed local `mark.html` file. Play the clip and tap Start and End for each phrase, or type milliseconds. You can also fill in the adjacent `marks.json` template and set `confirmed` to true after listening. For word anchors, confirm each phrase fallback explicitly.
 2. Save the confirmed file as `recordings/marks.json`. Run `npm run timing -- --manual`. Correct any reported field errors and rerun. Keep phrase intervals in order, inside the clip and at least one rounded frame long.
-3. A successful run writes a private `renders/timing-.../timeline.json` with phrase and event frames, version pins, padding and caption lines. This is a single-scene timeline. Video assembly follows in Phase 1.4.
+3. A successful run writes a private `renders/timing-.../timeline.json` with phrase and event frames, version pins, padding and caption lines. This is a single-scene timeline. See local video assembly below for multi-scene output.
 
 For optional automatic timing, use a local Python 3 environment with NumPy and faster-whisper 1.x importable by `python -I`. Put a complete compatible multilingual CTranslate2 model including its tokenizer in `private/model/`. Run `npm run timing`. The adapter uses CPU int8 and offline mode. Missing or uncertain alignment stops timeline generation and offers manual marking. No language model is bundled or validated in this phase.
 
 Keep the clip, marks, generated HTML (which embeds audio) and timeline private. Use the ignored local folders above.
+
+## Local video assembly
+
+Use a v1 `recordings/plan.json` and one numbered folder per scene in plan order, starting at `recordings/1/`. Keep all recordings, generated marks, timelines and runs private. The timing command uses the numbered folder when present and otherwise uses the original single-clip layout.
+
+1. Put exactly one `speech.wav` or `speech.mp3` in each numbered folder. For scene 1 run `npm run timing -- --scene=1 --mark`, save confirmed marks as `recordings/1/marks.json`, then run `npm run timing -- --scene=1 --manual`. Alternatively use local alignment with `npm run timing -- --scene=1`.
+2. Copy the resulting `timeline.json` from the printed run folder to `recordings/1/timeline.json`. Repeat for each scene using its order number. Regenerate timings after changing speech, animation anchors or registry pins.
+3. Optionally add `recordings/pacing.json` with one entry per scene. For a two-scene example, `[{"afterMs":300,"transitionMs":100},{"afterMs":500}]` adds a pause and a fixed silent boundary after the first scene, then a final hold. Omitted fields default to zero. Omit the file for cuts without planned gaps. No transition follows the final scene.
+4. Run `npm run assemble`. To disable automatic adjustments use `npm run assemble -- --no-adjust`. If bundled media tools lack concat or codec support, install full FFmpeg and ffprobe on PATH and append `--system-media` after the npm separator to both timing and assembly commands.
+5. Open the printed `renders/assembly-.../` folder. The schedule records global starts and adjustments in frames. Only `master.mp4` is the validated local output. An interrupted or rejected candidate is ineligible. Run `npm run assemble -- --verify assembly-XXXXXX` with the actual folder name to compare file length and SHA-256 with `master.json`.
+
+The worker can adjust existing pauses and the final hold by up to seven frames each and 60 frames total. It never trims narration. If the result cannot fit 1,800 through 2,700 frames inclusive, revise the pauses or narration. Listen through joins and the last word. Audio energy checks cannot establish intelligibility or transcript accuracy.

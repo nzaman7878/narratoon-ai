@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {openSpeech,spokenRevision} from './speech.js';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {bundle} from '@remotion/bundler';
@@ -9,9 +9,8 @@ import {align} from '../../../packages/providers/src/alignment.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
 import type {VisualScene} from '../../../packages/visuals/src/templates.js';
 import {manualInput,writeMarks} from './marks.js';
-import {browserPath,ff} from './pcm.js';
+import {browserPath} from './pcm.js';
 
-const hash=(input:Buffer|string)=>createHash('sha256').update(input).digest('hex');
 const read=(file:string)=>JSON.parse(readFileSync(file,'utf8')) as unknown;
 let stage='Load an approved v1 plan and one clean speech.wav or speech.mp3 in recordings.';
 async function main(){
@@ -27,20 +26,11 @@ async function main(){
   const order=Number(argv.find(a=>a.startsWith('--scene='))?.slice(8)??1);
   const scene=plan.scenes[order-1];
   if(!scene) throw new Error();
-  const files=['speech.wav','speech.mp3'].filter(f=>existsSync(join('recordings',f)));
-  if(files.length!==1) throw new Error();
-  const file=resolve('recordings',files[0]!);
-  const clip=readFileSync(file);
-  const clipChecksum=hash(clip);
-  const revision=hash(JSON.stringify([scene.id,scene.language,scene.narration,
-    scene.phrases.map(p=>[p.id,p.spokenText]),scene.animations]));
-  stage='Decode clean WAV or MP3 speech up to 90 seconds. Check for damaged or silent audio.';
-  const format=file.endsWith('.wav')?'wav':'mp3';
-  const decode=(rate:string)=>ff(['-xerror','-protocol_whitelist','file','-f',format,'-i',file,
-    '-map','0:a:0','-ac','1','-ar',rate,'-f','s16le','pipe:1']);
-  const pcm=decode('48000');
+  const folder=existsSync(join('recordings',String(order))) ? join('recordings',String(order)) : 'recordings';
+  stage='Decode one clean speech.wav or speech.mp3 in the scene folder.';
+  const {clipChecksum,pcm,decode,unchanged}=openSpeech(folder);
+  const revision=spokenRevision(scene);
   const sampleCount=pcm.length/2;
-  if(!pcm.some(Boolean) || sampleCount>90*48000 || hash(readFileSync(file))!==clipChecksum) throw new Error();
   const durationMs=Math.ceil(sampleCount/48);
   const frameCount=Math.ceil(sampleCount/1600);
   mkdirSync('renders',{recursive:true});
@@ -48,13 +38,13 @@ async function main(){
   const manual=argv.includes('--manual');
   const mark=()=>{
     writeMarks(dir,scene,pcm,clipChecksum,revision);
-    console.log('Open '+join(dir,'mark.html')+' locally. Save confirmed marks in recordings/marks.json.');
+    console.log('Open '+join(dir,'mark.html')+' locally. Save confirmed marks in '+join(folder,'marks.json'));
   };
   if(argv.includes('--mark')) return mark();
-  stage='Check recordings/marks.json and confirm it belongs to this narration and recording.';
+  stage='Check the scene marks.json and confirm it belongs to this narration and recording.';
   function measurements(){
     if(manual){
-      const input=manualInput.parse(read('recordings/marks.json'));
+      const input=manualInput.parse(read(join(folder,'marks.json')));
       if(input.clipChecksum!==clipChecksum || input.revision!==revision) throw new Error();
       return {phrases:input.phrases,reviewedPhraseFallbacks:input.reviewedPhraseFallbacks,
         alignment:{method:'manual',confirmed:true},dependencyVersions:{timeline:'1.0'}};
@@ -65,7 +55,7 @@ async function main(){
       dependencyVersions:{timeline:'1.0',fasterWhisper:local.version}};
   }
   const measured=measurements();
-  if(hash(readFileSync(file))!==clipChecksum) throw new Error();
+  if(!unchanged()) throw new Error();
   if(!measured){
     console.error('NEEDS_REVIEW. Local word timing unavailable or uncertain.');
     process.exitCode=1;

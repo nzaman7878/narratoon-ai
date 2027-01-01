@@ -15,6 +15,7 @@ export type VisualScene={
   eventFrames:number[];
   phrases:MeasuredPhrase[];
   frames:number;
+  speechFrames?:number;
 };
 type Props={data:VisualScene;frame:number};
 
@@ -75,7 +76,7 @@ function Link({data,index,frame,boxes}:Props & {index:number;boxes:Map<string,Po
   </g>;
 }
 
-export function TemplateFrame({data,frame}:Props) {
+export function TemplateFrame({data,frame,hideCaption}:Props & {hideCaption?:boolean}) {
   const {scene,pins,eventFrames,phrases}=data;
   const name=scene.template;
   if(templateRules[name].version!==pins.templates[name])throw new Error('PINNED_TEMPLATE_UNAVAILABLE');
@@ -123,7 +124,7 @@ export function TemplateFrame({data,frame}:Props) {
           fontSize={Math.min(43,limit*1.5/Math.max(1,o.label.length))}>{o.label}</text>
       </g>;
     })}
-    {caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>
+    {!hideCaption && caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>
       {caption.map((line,i)=><text key={i} x="495" y={caption.length===1?1480:1430+i*103}
         fontSize={measured?.size ?? Math.min(59,1260/Math.max(1,line.length))} fill={paper}>{line}</text>)}</g>}
   </svg>;

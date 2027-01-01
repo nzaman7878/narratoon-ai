@@ -9,7 +9,9 @@ type Props = {data: VisualScene | null};
 function Scene({data}: Props) {
   const frame = useCurrentFrame();
   if (!data) throw new Error('APPROVED_SCENE_REQUIRED');
-  return <TemplateFrame data={data} frame={frame}/>;
+  const speechFrames=data.speechFrames ?? data.frames;
+  // Holds freeze the last visual state with captions removed.
+  return <TemplateFrame data={data} frame={Math.min(frame,speechFrames-1)} hideCaption={frame>=speechFrames}/>;
 }
 
 const defaults: Props = {data:null};

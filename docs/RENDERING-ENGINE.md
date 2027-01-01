@@ -41,3 +41,14 @@ Extension effects resolve against the approved timeline after alignment. Trim an
 Require ffprobe stream metadata, full decode without errors, audible complete narration, matching duration and layout reports. Require H.264 video at constant 30 fps, 1080 × 1920, 1,800–2,700 frames, AAC audio and 60–90 s inclusive. Proposed delivery pixel format is yuv420p. Inspect start, scene joins and ending on phone. Report any missing media, clipping, overlap or unexplained drift.
 
 Publish only through a valid [worker claim](DATABASE-SCHEMA.md). Save file length and checksum. A lower-resolution draft is ineligible for approval. Stream the full master for review, then check the approved hash again on download. If absent or changed, mark unavailable and offer restore or a newly reviewed rebuild.
+
+
+## Phase 1.4 local worker
+
+[Assembly](../apps/worker/src/assemble.ts) checks each timeline against the plan, clip bytes, decoded sample count, spoken revision and current pins. It recomputes events and measures captions during scene selection. A zero-filled mono track receives each clip at its global start. Speech padding, planned gaps, transition time and the final hold remain silent. During these added frames the previous scene freezes without captions. Separate animated transition segments follow in Phase 1.5.
+
+[Scheduling](../apps/worker/src/pacing.ts) rounds requested intervals once. It distributes only the necessary correction across eligible intervals, one frame per pass. Seven frames fit within 250 ms. Eight exceed it. The final hold may grow from zero. Added transition time stays fixed. Disabling adjustments still enforces the duration limits.
+
+The initial free-space estimate uses a provisional 512 KiB per frame plus PCM and a 256 MiB reserve. Before muxing the worker uses actual segment sizes. [Master validation](../apps/worker/src/master.ts) requires a complete decode, frame timestamps at 30 fps, matching stream and container durations and non-silent marked phrases. The provisional minimum RMS is 32 in signed 16-bit PCM units. Hardware results, quiet speech and encoder padding remain untested.
+
+The worker keeps candidates local and records byte length and SHA-256. An integrity comparison assumes the original local record is trusted. Approval, worker claims and download controls belong to later phases.
