@@ -10,7 +10,7 @@
 | Current stage | Phase 2.10 implemented, untested |
 | Progress | 17 of 31 phases accepted (54.8%) |
 | Last completed | Phase 2.9 - playback, approval and verified downloads |
-| Current task | D08 approved. Phase 2.10 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Current task | D08 approved. Phase 2.10 awaits creator testing and acceptance of implementation `79491df`. Assistant testing and reviews remain paused. |
 | Next implementation | Phase 3.1 - adapter policy, eligibility, consent and manual boundaries |
 | Blockers | Phase 3.1 awaits Phase 2.10 acceptance. |
 | Last updated | 2027-01-02 |
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Project status check
+
+The clean local branch and remote `phase/2.10-backup` both pointed to implementation `79491df` before this documentation update. The checklist confirms 17 accepted phases out of 31. Phase 2.10 remains implemented and untested. No build, T15, app or provider checks ran. Phase 3.1 remains on hold for creator acceptance.
 
 ### 2027-01-02 - Phase 2.10 delivery - Implemented, untested
 
