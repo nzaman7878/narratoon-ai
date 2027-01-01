@@ -22,17 +22,18 @@ const pacing=z.array(z.strictObject({afterMs:ms,transitionMs:ms}));
 const timeline=z.object({revision:z.string(),manifest:z.unknown(),pins:z.object({templates:z.record(z.string(),z.string()),assets:z.record(z.string(),z.string())})});
 let stage='Read recordings/plan.json and optional pacing.json.';
 
-function inputs(){
-  const result=approve(read('recordings/plan.json'),catalog);
+function inputs(root:string){
+  const source=join(root,'recordings');
+  const result=approve(read(join(source,'plan.json')),catalog);
   if(!result.ok){
     for(const {field,code} of result.errors) console.error(field,code);
     throw new Error();
   }
   const {plan,pins}=result.value;
-  const pauses=pacing.length(plan.scenes.length).parse(existsSync('recordings/pacing.json')
-    ?read('recordings/pacing.json'):plan.scenes.map(()=>({})));
+  const pauses=pacing.length(plan.scenes.length).parse(existsSync(join(source,'pacing.json'))
+    ?read(join(source,'pacing.json')):plan.scenes.map(()=>({})));
   stage='Check for missing or duplicate scene timelines in numbered recording folders.';
-  const {folders}=recordings();
+  const {folders}=recordings(source);
   let speech=0;
   return plan.scenes.map((scene,i)=>{
     stage='Check speech, timeline, version pins and phrase coverage for scene '+scene.order+'.';
@@ -69,8 +70,8 @@ function space(dir:string,required:number){
   }
 }
 
-async function assemble(){
-  const clips=inputs();
+async function assemble(root='.',cache?:string){
+  const clips=inputs(root);
   const plan=schedule(clips.map(c=>c.segment),!process.argv.includes('--no-adjust'));
   if(!plan.ok){
     console.error('NEEDS_REVIEW. Measured frames',plan.original,'required change',plan.delta,
@@ -89,8 +90,8 @@ async function assemble(){
   requireSpeech(track,intervals);
   console.log('Final frames',plan.total,'changes in frames',plan.segments.map(s=>s.changeFrames));
   stage='Check free disk space and rendering tools.';
-  mkdirSync('renders',{recursive:true});
-  const dir=mkdtempSync(resolve('renders/assembly-'));
+  mkdirSync(join(root,'renders'),{recursive:true});
+  const dir=mkdtempSync(resolve(root,'renders/assembly-'));
   const margin=256*1024*1024;
   space(dir,margin+plan.total*1024*1024+track.length);
   writeFileSync(join(dir,'schedule.json'),JSON.stringify(plan,null,2));
@@ -121,7 +122,7 @@ async function assemble(){
     stage='Check cached or newly rendered '+piece.kind+' at scene '+position+'.';
     const name='part-'+entries.length+'.mp4';
     const output=join(dir,name);
-    const entry=await materialize(piece,position,output,()=>render(output));
+    const entry=await materialize(piece,position,output,()=>render(output),cache);
     entries.push(entry);
     videoBytes+=entry.bytes;
     list.push('file '+name,'duration '+(piece.frames/30).toFixed(6));
@@ -167,6 +168,7 @@ async function assemble(){
   const report=validateMaster(candidate,plan.total,intervals);
   writeFileSync(join(dir,'master.json'),JSON.stringify(report,null,2));
   renameSync(candidate,join(dir,'master.mp4'));
+  if(process.send) process.send({run:basename(dir)});
   console.log('Local master saved in renders/'+basename(dir));
 }
 
@@ -187,7 +189,11 @@ async function main(){
   stage='Read recordings/plan.json and optional pacing.json.';
   await assemble();
 }
-main().catch(()=>{
+if(process.send){
+  process.once('message',({root,cache}:{root:string;cache:string})=>{
+    assemble(root,cache).catch(()=>{process.exitCode=1;}).finally(()=>process.disconnect());
+  });
+}else main().catch(()=>{
   console.error('NEEDS_REVIEW. '+stage);
   process.exitCode=1;
 });

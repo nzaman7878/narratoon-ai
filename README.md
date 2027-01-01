@@ -143,3 +143,14 @@ With the updated dependencies installed and [local storage](#local-storage) conf
 4. PUT `/projects/{id}/draft` with that ETag in `If-Match` and a body such as `{"plan":{"schemaVersion":1},"notes":"First edit","voice":{}}`. Keep the new ETag after a successful save. A stale save should return 412 with the current pointer and a preserved candidate. Keep unsaved text until the conflict is resolved.
 
 See [API scope and limits](docs/API-SPECIFICATION.md#phase-22-scope) for recording uploads, pagination, revisions and retry behavior. The API does not start a web interface or a generation worker.
+
+## Local generation worker
+
+Use the [local API](#local-http-api) with a disposable project and a separate terminal for `npm run worker`. The worker handles one job at a time. Start it after the API build finishes. For a single poll use `npm run worker -- --once`. To restart without rebuilding use `node dist/apps/worker/src/worker.js`.
+
+1. Prepare a complete supported scene plan. Upload one recording per scene through the project's assets endpoint. For each exact clip and scene use [manual timing](#local-scene-timing) to save confirmed marks. Keep the same scene IDs, spoken words and animations.
+2. PUT the full draft with the plan, notes, voice, `recordingRefs` in scene order and `manualTiming` keyed by scene ID. Each timing value is the parsed contents of the corresponding confirmed marks file. The current worker expects local narration and uses cuts with the standard duration limits.
+3. POST to the project's `/generations` endpoint with the saved draft ID, draft version and story approval. Include its quoted ETag, a new operation key and the usual write headers. Poll `/jobs/{jobId}` under the same project. Reuse that key only for the identical submission. See the [job contract](docs/API-SPECIFICATION.md#phase-23-generation-jobs).
+4. To stop work, POST an empty JSON object to `/jobs/{jobId}/cancel` with a fresh operation key. Use `/retry` for unchanged retryable inputs. If input needs editing, cancel the paused job, save corrections and submit a new generation. A completed render still needs separate export approval.
+
+For manual interruption checks, start with no other worker and use `npm run worker -- --stop-after=ALIGNING`. The worker stops after saving that new checkpoint, leaving the claim to expire. Restart normally and allow up to 60 seconds from the last heartbeat for reclamation. Other checkpoint choices are PREPARING, CREATING_NARRATION, RENDERING and VALIDATING. The switch does not stop on previously verified checkpoints. All working media, cache entries and job evidence must stay private.

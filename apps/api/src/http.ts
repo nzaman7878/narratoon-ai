@@ -1,4 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
+import {QueueError} from '../../../packages/storage/src/queue.js';
 import express,{type Request,type Response,type ErrorRequestHandler} from 'express';
 import {z} from 'zod';
 import type {openStorage} from '../../../packages/storage/src/index.js';
@@ -90,7 +91,8 @@ export function commands(){
 export const errors:ErrorRequestHandler=(error,_req,res,next)=>{
   if(res.headersSent){res.destroy();return;}
   let fault=new Problem(503,'LOCAL_SERVICE_DOWN');
-  if(error instanceof Problem) fault=error;
+  if(error instanceof QueueError) fault=new Problem(error.message==='UNKNOWN_RESOURCE'?404:409,error.message);
+  else if(error instanceof Problem) fault=error;
   else if(error instanceof z.ZodError) fault=new Problem(422,'INVALID_INPUT');
   else if(error instanceof URIError || error?.type==='entity.parse.failed') fault=new Problem(400,'INVALID_INPUT');
   else if(error?.status===413) fault=new Problem(413,'INPUT_TOO_LARGE');

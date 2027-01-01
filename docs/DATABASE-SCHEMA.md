@@ -6,7 +6,7 @@
 
 [Storage startup](../packages/storage/src/index.ts) opens a direct loopback connection with buffering disabled. It pings the server, creates missing collections and indexes without dropping existing indexes, then reads or initializes the singleton media root. Server-side callers close the returned connection when finished. Keep database records, driver errors and preference paths out of browser responses and logs.
 
-[Repositories](../packages/storage/src/repositories.ts) create a draft before publishing the project pointer. Saves preserve each candidate under a new ID and update the pointer only when both the expected ID and version match a live project. A conflict leaves the candidate accessible by project and candidate ID. Reopening follows the committed pointer. Job admission, leasing, retries and cleanup remain future work.
+[Repositories](../packages/storage/src/repositories.ts) create a draft before publishing the project pointer. Saves preserve each candidate under a new ID and update the pointer only when both the expected ID and version match a live project. A conflict leaves the candidate accessible by project and candidate ID. Reopening follows the committed pointer. The queue below manages job admission and recovery. Automated cleanup remains deferred.
 
 [Media storage](../packages/storage/src/media.ts) accepts project-local paths in the layout below. A cache entry includes a filename under the hash directory. Writes use exclusive temporary files and publish via a same-volume hard link to prevent overwrites. Reads reject unsafe components, links, unexpected file identities and checksum mismatches. Use a private, trusted local directory with owner-only access. The project repository binds asset reads to the requested project and asset ID.
 
@@ -26,6 +26,16 @@ Use Mongoose with explicit schema versions. IDs are opaque strings, dates UTC, d
 | exports | projectId, renderId, checksum, approvedAt, availability | unique projectId + renderId |
 
 Embed ordered scenes and extension sound cues in the [plan](SCENE-SCHEMA.md). Embed asset IDs in revision pins. Record preset, resolved model, style and voice ID or per-scene recording IDs. Keep measured timing as a manifest asset. A draft may lack language before selection. Revisions require a valid pair. A story approval references itself. A visual or display variant references the original approved story. Derive superseded status from the latest story pointer, leaving snapshots immutable.
+
+## Phase 2.3 durable queue
+
+The [queue](../packages/storage/src/queue.ts) commits each transition by comparing the project serial and any required draft or worker ownership conditions. A pending command reserves its immutable IDs and mirrored data. Reconciliation uses those IDs and a monotonically increasing serial to avoid reverting newer jobs. Library startup, polling and incoming job commands reconcile pending writes. MongoDB standalone deployments do not need multi-document transactions.
+
+The project records the active job, claim owner, database-time heartbeat, expiry, queue eligibility and next eligible time. The jobs collection stores operation receipts, stage, retry count and checkpoint references. Receipts have a unique project and key index. A worker renews a 60-second lease every 10 seconds. A reclaim rotates ownership. Cancellation clears the authoritative lease before the old worker observes the change. Lost attempts can leave unreferenced private files but cannot change the last good render pointer.
+
+The [pipeline](../apps/worker/src/pipeline.ts) verifies the revision pins and clip checksums, then reuses only a contiguous sequence of valid artifacts for the same input hash. It stages each attempt separately and shares verified scene cache entries within the project. The rendering child validates the MP4 before the worker saves the master and manifest. The final fenced commit creates a render and advances the last good render pointer. It leaves export approval unchanged.
+
+Transient failures use persisted retry counts and a delay of at least one then two seconds, increased for a longer supplied delay. After two retries the job fails. Daily quota signals pause for a manual retry. The local worker does not call remote providers. Provider-specific error classification is deferred to AI integration.
 
 ## Project admission protocol
 

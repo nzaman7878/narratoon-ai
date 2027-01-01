@@ -1,0 +1,156 @@
+import {fork} from 'node:child_process';
+import {createHash,randomUUID} from 'node:crypto';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
+import {approve,validateTiming} from '../../../packages/contracts/src/index.js';
+import {roundFrame} from '../../../packages/contracts/src/timing.js';
+import type {openStorage} from '../../../packages/storage/src/index.js';
+import type {Artifact,Claim} from '../../../packages/storage/src/queue.js';
+import {catalog} from '../../../packages/visuals/src/registry.js';
+import {manualInput} from './marks.js';
+import {openSpeech,spokenRevision} from './speech.js';
+
+type Store=Awaited<ReturnType<typeof openStorage>>;
+const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
+export class PipelineError extends Error{
+  constructor(public reason:'TRANSIENT'|'DAILY_QUOTA'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',public delay=0){
+    super(reason);
+  }
+}
+function render(root:string,cache:string,signal:AbortSignal){
+  return new Promise<string>((resolve,reject)=>{
+    const child=fork(new URL('./assemble.js',import.meta.url),[],{
+      signal,stdio:['ignore','ignore','ignore','ipc'],execArgv:[],
+      env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,
+        TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME},
+    });
+    let run='';
+    child.on('message',(msg:{run?:string})=>{
+      if(msg.run && /^assembly-[a-zA-Z0-9_-]+$/.test(msg.run)) run=msg.run;
+    });
+    child.once('error',()=>reject(new PipelineError('FAILED')));
+    child.once('exit',code=>{
+      if(code===0 && run) resolve(join(root,'renders',run));
+      else reject(new PipelineError('NEEDS_REVIEW'));
+    });
+    child.send({root,cache});
+  });
+}
+
+export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(stage:string)=>void){
+  const {jobs,library}=store;
+  const {projectId,revisionId,inputHash}=c;
+  async function checkpoint(stage:string,artifacts:Artifact[]){
+    await jobs.checkpoint(c,stage,artifacts);
+    onSaved(stage);
+  }
+  const revision=await library.revisions.get(projectId,revisionId);
+  if(!revision || revision.inputHash!==inputHash) throw new PipelineError('INVALID_INPUT');
+  const result=approve(revision.plan,catalog);
+  if(!result.ok || !isDeepStrictEqual(result.value.pins,revision.pins)) throw new PipelineError('NEEDS_REVIEW');
+  const {plan,pins}=result.value;
+  const refs=revision.voice.recordingRefs as string[];
+  if(!Array.isArray(refs) || refs.length!==plan.scenes.length) throw new PipelineError('INVALID_INPUT');
+  const {dir,cache,work}=store.workspace(projectId,c.jobId,randomUUID());
+  const source=join(dir,'recordings');
+  mkdirSync(source);
+  const active=async()=>{
+    signal.throwIfAborted();
+    if(!await jobs.heartbeat(c)) throw new Error('CLAIM_LOST');
+  };
+  async function load(a:Artifact){
+    const bytes=await library.assets.read(projectId,a.id);
+    if(sha(bytes)!==a.checksum) throw new PipelineError('NEEDS_REVIEW');
+    return bytes;
+  }
+  async function save(type:string,bytes:Buffer):Promise<Artifact>{
+    await active();
+    const id=randomUUID();
+    const path=type==='master'?'revisions/'+revisionId+'/masters/'+id+'.mp4':
+      type==='manifest'?'revisions/'+revisionId+'/manifests/'+id+'.json':work+'/'+id;
+    await library.assets.store(projectId,path,bytes,{_id:id,type,revisionId,inputHash,version:'1',
+      source:'local',rights:'project',retention:type==='checkpoint'?'temporary':'pinned'});
+    return {id,checksum:sha(bytes)};
+  }
+
+  // Only a contiguous, verified prefix can be reused after interruption.
+  let index=0;
+  async function resume(stage:string){
+    const previous=c.checkpoints[index];
+    if(previous?.stage===stage && previous.inputHash===inputHash){
+      try{
+        for(const a of previous.artifacts) await load(a);
+        index++;
+        return previous.artifacts;
+      }catch{ /* Regenerate this stage and its dependents. */ }
+    }
+    index=c.checkpoints.length;
+    return null;
+  }
+  const bytes=Buffer.from(JSON.stringify(plan));
+  if(!await resume('PREPARING')) await checkpoint('PREPARING',[await save('checkpoint',bytes)]);
+  writeFileSync(join(source,'plan.json'),bytes);
+  const recordings:Artifact[]=[];
+  for(const [i,id] of refs.entries()){
+    await active();
+    const asset=await library.assets.get(projectId,id);
+    if(!asset || asset.type!=='recording') throw new PipelineError('INVALID_INPUT');
+    const ref={id,checksum:asset.checksum};
+    const clip=await load(ref);
+    const folder=join(source,String(i+1));
+    mkdirSync(folder);
+    writeFileSync(join(folder,clip.toString('ascii',0,4)==='RIFF'?'speech.wav':'speech.mp3'),clip);
+    recordings.push(ref);
+  }
+  if(!await resume('CREATING_NARRATION')) await checkpoint('CREATING_NARRATION',recordings);
+  const aligned=await resume('ALIGNING');
+  const timings:Artifact[]=[];
+  for(const [i,scene] of plan.scenes.entries()){
+    await active();
+    const folder=join(source,String(i+1));
+    const file=join(folder,'timeline.json');
+    if(aligned){
+      writeFileSync(file,await load(aligned[i]!));
+      continue;
+    }
+    const marks=manualInput.safeParse(revision.mix.manualTiming?.[scene.id]);
+    const {pcm,clipChecksum}=openSpeech(folder);
+    if(!marks.success || marks.data.clipChecksum!==clipChecksum || marks.data.revision!==spokenRevision(scene))
+      throw new PipelineError('INVALID_INPUT');
+    const sampleCount=pcm.length/2;
+    const timing=validateTiming(scene,{
+      sceneId:scene.id,sampleCount,clipChecksum,durationMs:Math.ceil(sampleCount/48),
+      frameCount:Math.ceil(sampleCount/1600),globalStartFrame:0,alignment:{method:'manual',confirmed:true},
+      dependencyVersions:{timeline:'1.0'},reviewedPhraseFallbacks:marks.data.reviewedPhraseFallbacks,
+      phrases:marks.data.phrases.map(p=>({...p,startFrame:roundFrame(p.startMs),endFrame:roundFrame(p.endMs)})),
+    });
+    if(!timing.ok) throw new PipelineError('INVALID_INPUT');
+    const timeline=Buffer.from(JSON.stringify({pins,revision:marks.data.revision,manifest:timing.value.manifest}));
+    writeFileSync(file,timeline);
+    timings.push(await save('checkpoint',timeline));
+  }
+  if(!aligned) await checkpoint('ALIGNING',timings);
+
+  if(!await resume('RENDERING')) await checkpoint('RENDERING',aligned??timings);
+  let artifacts=await resume('VALIDATING');
+  if(!artifacts){
+    await active();
+    const run=await render(dir,cache,signal);
+    await active();
+    const master=readFileSync(join(run,'master.mp4'));
+    const report=JSON.parse(readFileSync(join(run,'master.json'),'utf8'));
+    if(report.sha256!==sha(master) || report.bytes!==master.length) throw new PipelineError('FAILED');
+    const manifest=Buffer.from(JSON.stringify({report,
+      schedule:JSON.parse(readFileSync(join(run,'schedule.json'),'utf8')),
+      cache:JSON.parse(readFileSync(join(run,'cache-report.json'),'utf8')),timelines:aligned??timings}));
+    artifacts=[await save('master',master),await save('manifest',manifest)];
+    await checkpoint('VALIDATING',artifacts);
+  }
+  const [master,manifest]=artifacts;
+  if(!master || !manifest) throw new PipelineError('FAILED');
+  const {report}=JSON.parse((await load(manifest)).toString('utf8'));
+  if(report.sha256!==master.checksum || (await load(master)).length!==report.bytes) throw new PipelineError('FAILED');
+  await active();
+  await jobs.publish(c,master,manifest.id,report);
+}

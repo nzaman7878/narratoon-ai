@@ -19,7 +19,9 @@ export function models(db:Connection){
     lastLanguage:language,lastCaptionScript:captionScript,lastVoiceId:String,disclosureVersion:String},options);
   const projects=new Schema({...base,title:text,notes:{type:String,default:''},draftId:text,draftVersion:count,
     language,captionScript,approvedRevisionId:String,lastGoodRenderId:String,latestApprovedExportId:String,
-    activeJobId:String,deletingAt:Date,command:Schema.Types.Mixed},options);
+    activeJobId:String,serial:integer,revisionCounter:integer,runnable:Boolean,
+    readyAt:Date,claimOwner:String,heartbeatAt:Date,leaseUntil:Date,deletingAt:Date,command:Schema.Types.Mixed},options);
+  projects.index({runnable:1,readyAt:1,leaseUntil:1});
   projects.index({updatedAt:-1,_id:-1});
   const drafts=new Schema({...scoped,version:count,notes:String,parentRevisionId:String,mode:{...text,enum:['manual','assisted']},
     plan:data,voice:object,recordingRefs:[String],manualTiming:object,unresolved:[String]},options);
@@ -30,10 +32,12 @@ export function models(db:Connection){
     approvedAt:{type:Date,required:true},kind:text},options);
   revisions.index({projectId:1,number:1},{unique:true});
   const jobs=new Schema({...scoped,operationKey:text,requestHash:checksum,kind:text,revisionId:String,
-    draftRef:Schema.Types.Mixed,state:text,stage:text,attempt:count,workerId:String,token:{type:String},
+    draftRef:Schema.Types.Mixed,serial:integer,receipts:[Schema.Types.Mixed],retries:integer,retryAfterMs:integer,
+    inputHash:String,state:text,stage:text,attempt:count,workerId:String,token:{type:String},
     leaseUntil:Date,heartbeatAt:Date,checkpoints:[Schema.Types.Mixed],error:Schema.Types.Mixed,
     cancelledAt:Date,resultRef:Schema.Types.Mixed},options);
   jobs.index({projectId:1,operationKey:1},{unique:true});
+  jobs.index({projectId:1,'receipts.key':1},{unique:true,partialFilterExpression:{'receipts.key':{$exists:true}}});
   jobs.index({state:1,leaseUntil:1,createdAt:1});
   const assets=new Schema({...scoped,revisionId:String,sceneId:String,type:text,relativePath:text,
     source:text,rights:text,version:text,inputHash:checksum,checksum,bytes:count,durationMs:integer,retention:text},options);
