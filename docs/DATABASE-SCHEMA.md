@@ -18,12 +18,14 @@ Use Mongoose with explicit schema versions. IDs are opaque strings, dates UTC, d
 | --- | --- | --- |
 | preferences | lastLanguage?, lastCaptionScript?, lastVoiceId?, disclosureVersion?, mediaRoot | singleton |
 | projects | title, notes, draftId, draftVersion, language?, captionScript?, approvedRevisionId?, lastGoodRenderId?, latestApprovedExportId?, activeJobId?, deletingAt?, command? | updatedAt descending |
-| drafts | projectId, version, parentRevisionId?, mode, plan, voice, recordingRefs, manualTiming, unresolved | unique projectId + id + version |
+| drafts | projectId, version, parentRevisionId?, mode, plan, voice, recordingRefs, clips, manualTiming, unresolved | unique projectId + id + version |
 | revisions | projectId, number, parentRevisionId?, plan, language, captionScript, voice, mix, pins, inputHash, storyApprovalId, approvedAt, kind | unique projectId + number |
 | jobs | projectId, operationKey, requestHash, kind, revisionId?, draftRef?, state, stage, attempt, workerId?, token?, leaseUntil?, heartbeatAt?, checkpoints, error?, cancelledAt?, resultRef? | unique projectId + operationKey, state + leaseUntil + createdAt |
 | assets | projectId, revisionId?, sceneId?, type, relativePath, source, rights, version, inputHash, checksum, bytes, durationMs?, retention | projectId + type + inputHash |
 | renders | projectId, revisionId, jobId, manifestId, assetId, checksum, profile, validation, availability | unique jobId, projectId + createdAt |
 | exports | projectId, renderId, checksum, approvedAt, availability | unique projectId + renderId |
+
+Draft clips bind scene IDs to recording assets and hold editable phrase boundaries. Recording assets include sample count, format and measured duration. The server derives ordered recording references and confirmed worker timing when saving clips.
 
 Embed ordered scenes and extension sound cues in the [plan](SCENE-SCHEMA.md). Embed asset IDs in revision pins. Record preset, resolved model, style and voice ID or per-scene recording IDs. Keep measured timing as a manifest asset. A draft may lack language before selection. Revisions require a valid pair. A story approval references itself. A visual or display variant references the original approved story. Derive superseded status from the latest story pointer, leaving snapshots immutable.
 

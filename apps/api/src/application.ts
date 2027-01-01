@@ -6,6 +6,8 @@ import {templateRules} from '../../../packages/contracts/src/templates.js';
 import {catalog,installed} from '../../../packages/visuals/src/registry.js';
 import {commands,errors,id,missing,Problem,send,transport,type Store} from './http.js';
 import {recordings} from './recordings.js';
+import {clipList,sceneAudio} from './scene-audio.js';
+import {manualInput} from '../../worker/src/marks.js';
 
 const language=z.enum(['english','hindi','hinglish']);
 const script=z.enum(['latin','devanagari','roman','mixed']);
@@ -14,6 +16,7 @@ const mode=z.enum(['manual','assisted']);
 const pair={language:language.optional(),captionScript:script.optional()};
 const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).max(2000).optional()});
 const edit=z.strictObject({
+  clips:clipList.optional(),
   storyboard:z.strictObject({previousTitle:title}).optional(),
   idea:z.strictObject({previousTitle:title,start:z.boolean()}).optional(),
   plan:z.unknown(),...pair,notes:z.string().max(20000),
@@ -63,6 +66,27 @@ export function application(storage:Store){
 
   async function current(projectId:string){
     return (await projects.open(projectId))??missing();
+  }
+  // Earlier drafts and frozen stories only carried an ordered list of recording IDs.
+  // Never guess a scene when that list is incomplete.
+  async function recoverClips(key:string,input:unknown,refs:string[],timing:Record<string,unknown>){
+    if(!refs.length)return [];
+    const parsed=readDraft(input);
+    const scenes=parsed.ok?parsed.value.scenes:undefined;
+    if(!scenes||scenes.length!==refs.length)return [];
+    const clips=[];
+    for(const [i,assetId] of refs.entries()){
+      const scene=scenes[i];
+      if(!scene?.id)continue;
+      const asset=await library.assets.get(key,assetId);
+      const marks=manualInput.safeParse(timing[scene.id]);
+      const valid=marks.success&&marks.data.clipChecksum===asset?.checksum?marks.data:null;
+      if(!asset?.durationMs)continue;
+      clips.push({sceneId:scene.id,assetId,durationMs:asset.durationMs,format:asset.format??'wav',
+        confirmed:!!valid,reviewedPhraseFallbacks:valid?.reviewedPhraseFallbacks??[],
+        phrases:scene.phrases?.map(p=>valid?.phrases.find(m=>m.id===p.id)??{id:p.id,startMs:null,endMs:null})??[]});
+    }
+    return clips;
   }
   type Project=Awaited<ReturnType<typeof current>>['project'];
   async function summary(p:Project){
@@ -158,6 +182,7 @@ export function application(storage:Store){
       draft:{...pointer(project),plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
         unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId,
+        clips:draft.clips??await recoverClips(project._id,draft.plan,draft.recordingRefs,draft.manualTiming),
         issues:storyIssues(draft.plan)}});
   });
   api.patch('/projects/:project',async(req,res)=>{
@@ -207,12 +232,15 @@ export function application(storage:Store){
       if(idea.start && !plan.language) throw new Problem(422,'LANGUAGE_REQUIRED');
       if(idea.start) plan.scenes=[];
     }
+    if(body.clips && (!body.storyboard||body.manualTiming||body.recordingRefs))
+      throw new Problem(422,'INVALID_RECORDING');
+    const audio=body.clips?await sceneAudio(library,key,plan.scenes as Parameters<typeof sceneAudio>[2],body.clips):undefined;
     const reply=await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
-      parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:body.recordingRefs??draft.recordingRefs,
-      manualTiming:body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
+      parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:audio?.recordingRefs??body.recordingRefs??draft.recordingRefs,
+      clips:audio?.clips??draft.clips,manualTiming:audio?.manualTiming??body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
       idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:
       body.storyboard?{from:body.storyboard.previousTitle,to:plan.title!}:undefined);
-    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan)}});
+    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan),timingIssues:audio?.timingIssues}});
     if(idea?.start){
       // A preference write must never turn an accepted draft into a failed save.
       try{
@@ -236,7 +264,7 @@ export function application(storage:Store){
     if(!snapshot)return missing();
     const parsed=readDraft(snapshot.plan);
     if(!parsed.ok || !parsed.value.scenes)return missing();
-    res.json({plan:snapshot.plan,notes:snapshot.notes});
+    res.json({plan:snapshot.plan,notes:snapshot.notes,clips:snapshot.clips});
   });
   api.post('/projects/:project/storyboards/:snapshot/restore',async(req,res)=>{
     const key=id.parse(req.params.project),snapshotId=id.parse(req.params.snapshot);
@@ -250,7 +278,7 @@ export function application(storage:Store){
       if(!parsed.ok || !parsed.value.scenes || !parsed.value.language || !parsed.value.captionScript)
         throw new Problem(422,'INVALID_DRAFT');
       return save(key,base,{plan:parsed.value,notes:row.notes??'',mode:mode.parse(row.mode),
-        voice:row.voice,manualTiming:row.manualTiming,recordingRefs:row.recordingRefs,
+        voice:row.voice,clips:row.clips,manualTiming:row.manualTiming,recordingRefs:row.recordingRefs,
         unresolved:row.unresolved,parentRevisionId:row.parentRevisionId??undefined},201,
         {from:body.previousTitle,to:title.parse(parsed.value.title||body.previousTitle)});
     });
@@ -271,9 +299,12 @@ export function application(storage:Store){
       const {draft,project:parent}=await current(project);
       const snapshot=await library.revisions.get(project,revision);
       if(!snapshot) return missing();
+      const {recordingRefs:refs,...voice}=snapshot.voice;
+      const recordingRefs=z.array(id).parse(refs??[]);
+      const manualTiming=snapshot.mix?.manualTiming??{};
+      const clips=await recoverClips(project,snapshot.plan,recordingRefs,manualTiming);
       return save(project,base,{mode:mode.parse(draft.mode),notes:parent.notes,plan:snapshot.plan,
-        voice:snapshot.voice,parentRevisionId:revision,
-        recordingRefs:z.array(id).parse(snapshot.voice?.recordingRefs??[])},201);
+        voice,parentRevisionId:revision,clips,manualTiming,recordingRefs},201);
     });
   });
   recordings(api,storage,post);

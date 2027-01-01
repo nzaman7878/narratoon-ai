@@ -11,6 +11,7 @@ type DraftInput={
   mode:'manual'|'assisted';
   voice?:Record<string,unknown>;
   recordingRefs?:string[];
+  clips?:unknown;
   manualTiming?:Record<string,unknown>;
   unresolved?:string[];
   parentRevisionId?:string;

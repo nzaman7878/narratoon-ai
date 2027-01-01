@@ -23,11 +23,19 @@ Edits save after a second of inactivity. Keep the page open until it says Saved.
 
 Choose **Add first scene** and select Hook, Labeled diagram, Process flow or Takeaway. Enter the purpose and estimated duration. Write speech in phrases. The caption follows speech until you edit its display text separately. Pronunciation hints apply to spoken words. Open Full narration to read the whole script.
 
-Select a visual in the schematic or Visual plan. Use Replace asset to search compatible local artwork, then set labels, size, position and motion. A process flow can connect two revealed objects or move a packet between them. The portrait is a schematic. Recording import and timed playback follow in Phase 2.7. Generation stays disabled until Phase 2.8.
+Select a visual in the schematic or Visual plan. Use Replace asset to search compatible local artwork, then set labels, size, position and motion. A process flow can connect two revealed objects or move a packet between them. The portrait is a schematic. Generation stays disabled until Phase 2.8.
 
 Move scenes with the arrows or drag the desktop thumbnails. Undo removal recovers the last removed scene in this session. After a save, open Review issues to find incomplete fields or broken links. Version history lists storyboard drafts and approved stories. Restoring writes a new draft and preserves the source.
 
-If another tab saves first, Compare shows both drafts. Keep local copy downloads a private JSON file containing the plan and notes. It excludes media and is for reference only. Reload saved version opens the latest saved project. The conflicting snapshot remains in storyboard history. Edits made after the failed save exist only in the open tab until copied.
+If another tab saves first, Compare shows both drafts. Keep local copy downloads a private JSON file containing the plan, notes, recording references and phrase marks. It excludes media and is for reference only. Reload saved version opens the latest saved project. The conflicting snapshot remains in storyboard history. Edits made after the failed save exist only in the open tab until copied.
+
+### Recordings and phrase timing
+
+In a scene, use **Browse files** or drop one WAV or MP3 into Scene recording. Keep it under 32 MB and at most 90 seconds. The local API needs FFmpeg. The editor shows a scene-based filename and the measured duration. Replace starts fresh timing. Remove detaches the clip from this scene. Earlier drafts retain the original. Reordering follows scene IDs, and duplicates start without audio.
+
+Play the complete clip, seek on the waveform or use its arrow keys. Select a phrase and tap start and end during playback. With a button focused in the recording panel, **S** marks the start and **E** marks the end and selects the next phrase. You can also enter milliseconds directly. Select a motion cue to seek to its anchor. The schematic follows the playhead. The rendered preview comes later.
+
+Autosave keeps unfinished marks. Correct linked errors and use **Confirm timing** after listening. Wait for both Timing confirmed and Saved. Replacing audio or changing speech, phrase structure, pronunciation or motion requires a fresh confirmation. Display-only caption edits preserve the times. Marking is manual. No remote speech or alignment provider is contacted.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 

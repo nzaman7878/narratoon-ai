@@ -20,6 +20,12 @@ The Next.js web origin is `http://127.0.0.1:4318`. Its same-origin route accepts
 
 Project creation accepts an optional topic to seed the example draft objective. Project summaries include generation and approved version numbers when available. Download requires the current approved export, an available master and matching checksums. Creating new export approvals remains deferred.
 
+### Phase 2.7 recording and timing
+
+Use the existing multipart asset POST with `role=recording` and `file`. Limit the entire request to 32 MiB. Local FFmpeg decodes the clip at 48 kHz mono with a 90-second ceiling. The response includes format, asset ID, checksum and measured milliseconds. GET P/assets/{asset}/audition reads the verified original and returns a PCM WAV for playback and waveform data. The original asset endpoint is unchanged.
+
+A storyboard PUT can supply `clips` instead of recordingRefs and manualTiming. Each entry carries sceneId, assetId, format, durationMs, confirmed, reviewedPhraseFallbacks and ordered phrases with id, startMs and endMs. Missing marks use null. The server scopes assets to the project, derives recording order from the scene list and uses stored measurements. A malformed attachment fails the write. A timing error preserves the draft as unconfirmed and returns `timingIssues` with scene, field and code. Confirmed worker marks include the checksum and spoken revision. GET project and storyboard history include clip edits. Replacing a clip leaves previously stored originals available for history.
+
 ### Phase 2.6 storyboard editing
 
 For a storyboard PUT include `storyboard: {previousTitle}` alongside plan, notes and voice. The title must match the last loaded project title for the conditional pointer update. Provide a language pair, title and scenes array. Incomplete scenes can be saved. The resulting pointer includes structural issue codes and field paths. GET project returns these under `draft.issues`. This validation creates no approval, revision or job. Catalog assets include their local artwork glyph.

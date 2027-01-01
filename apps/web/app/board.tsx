@@ -2,7 +2,8 @@
 
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {ArrowLeft,ArrowDown,ArrowUp,Check,Copy,GripVertical,History,Plus,Trash2} from 'lucide-react';
-import {request,download,version,type Opened,type Pointer} from './library';
+import {request,download,version,type Opened,type Pointer,type Clip,type TimingIssue} from './library';
+import {AudioEditor} from './audio-editor';
 import {Modal} from './card';
 import {HistoryPanel} from './history';
 import {Diagram,IconArt,VisualEditor} from './visual-editor';
@@ -31,9 +32,13 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
   const [plan,setPlan]=useState(()=>initial(item));
   const [saved,setSaved]=useState(plan);
   const [issues,setIssues]=useState<Issues>(draft.issues??[]);
+  const [timingIssues,setTimingIssues]=useState<TimingIssue[]>([]);
+  const audio=useRef(new Map((draft.clips??[]).map(c=>[c.sceneId,c])));
+  const [pending,setPending]=useState('');
   const [active,setActive]=useState(plan.scenes[0]?.id??'');
   const [visual,setVisual]=useState('');
   const [phrase,setPhrase]=useState('');
+  const [clock]=useState(()=>new EventTarget());
   const [assets,setAssets]=useState<Art[]>([]);
   const [assetError,setAssetError]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -54,6 +59,9 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
   const {scenes}=plan;
   const index=scenes.findIndex(s=>s.id===active);
   const s=scenes[index];
+  const clip=audio.current.get(active);
+  const audioIssues=scenes.filter(row=>!audio.current.get(row.id)?.confirmed);
+  const linkedClips=scenes.flatMap(row=>audio.current.get(row.id)??[]);
   const invalid=!plan.title.trim()||plan.title.trim().length>200||plan.objective.length>2000;
   const status=working?'Saving…':failure?'Save failed':dirty?'Unsaved changes':'Saved';
   function select(id:string){
@@ -66,7 +74,28 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
     if(!conflict)setFailure('');
     setNotice('');
   }
+  function setClip(id:string,next?:Clip){
+    const scene=current.current.scenes.find(row=>row.id===id);
+    if(!scene)return;
+    if(next){
+      const phrases=scene.phrases.map(p=>next.phrases.find(mark=>mark.id===p.id)??{id:p.id,startMs:null,endMs:null});
+      audio.current.set(id,{...next,phrases});
+    }else audio.current.delete(id);
+    setTimingIssues(old=>old.filter(e=>e.sceneId!==id));
+    setPending(next?.confirmed?id:'');
+    change({});
+  }
   function update(patch:Partial<Scene>){
+    if(clip){
+      const next={...s,...patch};
+      const spoken=(row:Scene)=>JSON.stringify([row.narration,row.phrases.map(p=>[p.id,p.spokenText])]);
+      if(spoken(next)!==spoken(s)||patch.animations){
+        const phrases=next.phrases.map(p=>clip.phrases.find(m=>m.id===p.id)??{id:p.id,startMs:null,endMs:null});
+        audio.current.set(active,{...clip,confirmed:false,phrases,reviewedPhraseFallbacks:[]});
+        setTimingIssues(old=>old.filter(e=>e.sceneId!==active));
+        setPending('');
+      }
+    }
     change({scenes:scenes.map(row=>row===s?{...row,...patch}:row)});
   }
   function order(list:Scene[],id:string){
@@ -92,9 +121,18 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
     inFlight.current=true;setWorking(intent);setFailure('');
     try{
       if(snapshot!==saved){
-        const result=await request<Pointer & {issues:Issues}>(path+'/draft','PUT',{
+        const clips=snapshot.scenes.flatMap(row=>audio.current.get(row.id)??[]);
+        const result=await request<Pointer & {issues:Issues;timingIssues?:TimingIssue[]}>(path+'/draft','PUT',{
+          clips,
           plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,voice:draft.voice,
         },undefined,base.current);
+        const rejected=(result.timingIssues??[]).filter(e=>clips.some(c=>c.sceneId===e.sceneId&&audio.current.get(e.sceneId)===c));
+        for(const e of rejected){
+          const original=audio.current.get(e.sceneId);
+          if(original)audio.current.set(e.sceneId,{...original,confirmed:false});
+        }
+        setTimingIssues(old=>[...old.filter(e=>!rejected.some(x=>x.sceneId===e.sceneId)),...rejected]);
+        if(current.current===snapshot)setPending('');
         base.current=result;setSaved(snapshot);setIssues(result.issues);
       }
       unsaved.current=current.current!==snapshot;
@@ -125,9 +163,9 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
   });
   useEffect(()=>{
     if(!dirty||working||invalid||failure)return;
-    const timer=setTimeout(()=>void persist('save'),1000);
+    const timer=setTimeout(()=>void persist('save'),pending?0:1000);
     return ()=>clearTimeout(timer);
-  },[plan,dirty,working,invalid,failure]);
+  },[plan,dirty,working,invalid,failure,pending]);
   useEffect(()=>{
     const warn=(e:BeforeUnloadEvent)=>{if(unsaved.current){e.preventDefault();e.returnValue=true;}};
     window.addEventListener('beforeunload',warn);
@@ -188,13 +226,13 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
           'Your edits are still in this tab. Save a local copy before leaving.'}
         {conflict?<button className="outline" onClick={()=>setModal('compare')}>Compare</button>:
           <button className="outline" disabled={invalid} onClick={()=>persist('save')}>Retry save</button>}
-        <button className="link" onClick={()=>keepCopy(plan,draft.notes)}>Keep local copy</button>
+        <button className="link" onClick={()=>keepCopy(plan,draft.notes,linkedClips)}>Keep local copy</button>
         {conflict&&<button className="link" onClick={()=>{if(confirm('Reload the latest saved version and discard unsaved edits?'))reload();}}>Reload saved version</button>}
       </div>}
       <div inert={locked}>
         <div className="row overview">
           <h1>Storyboard</h1>
-          <strong>{scenes.length} {scenes.length===1?'scene':'scenes'} · Estimated {duration(scenes.reduce((sum,row)=>sum+row.estimatedDurationMs,0))}</strong>
+          <strong>{scenes.length} {scenes.length===1?'scene':'scenes'} · Estimated {duration(scenes.reduce((sum,row)=>sum+(audio.current.get(row.id)?.durationMs??row.estimatedDurationMs),0))}</strong>
           {!!scenes.length&&addButton}
         </div>
         <div className="pair metadata">
@@ -204,7 +242,10 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
         <div className="tools references">
           <details><summary>Full narration</summary>{scenes.map(row=><p key={row.id}>{row.order}. {row.narration.text||'No narration yet'}</p>)}</details>
           {!!draft.notes&&<details><summary>Reference notes</summary><p>{draft.notes}</p></details>}
-          <details><summary>Review issues {dirty?'· pending':'· '+(issues.length+(draft.unresolved?.length??0))}</summary>
+          <details><summary>Review issues {dirty?'· pending':'· '+(issues.length+(draft.unresolved?.length??0)+audioIssues.length)}</summary>
+            {audioIssues.map(row=><button key={row.id} className="link" onClick={()=>{
+              select(row.id);requestAnimationFrame(()=>document.getElementById('scene-audio')?.focus());
+            }}>Scene {row.order} · {audio.current.has(row.id)?'Review timing':'Import recording'}</button>)}
             {dirty?<p>Save to refresh the issue list.</p>:<>
               {issues.map((issue,i)=><button className="link" key={i} onClick={()=>jump(issue.field)}>{issueText(issue)}</button>)}
               {draft.unresolved?.map((message,i)=><p key={i}>{message}</p>)}
@@ -229,7 +270,8 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
               onDragEnd={()=>{dragged.current='';}} onDragOver={e=>e.preventDefault()}
               onDrop={e=>{e.preventDefault();move(scenes.findIndex(x=>x.id===dragged.current),i);}}>
               <GripVertical/><IconArt asset={assets.find(a=>a.key===row.objects[0]?.asset)}/>
-              <span>{sequence(i)} · {row.purpose||names[row.template]}<small>{row.estimatedDurationMs/1000} s</small></span>
+              <span>{sequence(i)} · {row.purpose||names[row.template]}<small>{(audio.current.get(row.id)?.durationMs??row.estimatedDurationMs)/1000} s
+                {audio.current.has(row.id)?' · Recorded':' · Estimated'}</small></span>
             </button>)}
           </aside>
           <div className="editColumn">
@@ -250,23 +292,34 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
                     update(layout(e.target.value as Template,s.phrases[0].id));setVisual('');
                   }
                 }}>{templates.map(t=><option key={t} value={t}>{names[t]}</option>)}</select></label>
+                {clip?<label>Recorded seconds<input readOnly value={clip.durationMs/1000}/></label>:
                 <label>Estimated seconds<input key={s.id} type="number" min="0.001" step="0.001" defaultValue={s.estimatedDurationMs/1000}
                   onChange={e=>{const ms=Math.round(e.target.valueAsNumber*1000);if(Number.isSafeInteger(ms)&&ms>0)update({estimatedDurationMs:ms});}}
-                  onBlur={e=>{e.currentTarget.value=String(s.estimatedDurationMs/1000);}}/></label>
+                  onBlur={e=>{e.currentTarget.value=String(s.estimatedDurationMs/1000);}}/></label>}
               </div>
               <Speech s={s} update={update} focus={setPhrase}/>
+              <AudioEditor scene={s} clip={clip} path={path} busy={locked||conflict} clock={clock}
+                showMotion={i=>{
+                  setVisual(s.animations[i]?.objectId??'');
+                  requestAnimationFrame(()=>{
+                    const target=document.getElementById('motion-'+i)??document.querySelector<HTMLElement>('.inspector button');
+                    target?.focus();target?.scrollIntoView({block:'center'});
+                  });
+                }}
+                pending={pending===active} assign={next=>setClip(s.id,next)} focus={setPhrase}
+                issues={timingIssues.filter(e=>e.sceneId===active)}/>
               <VisualEditor s={s} assets={assets} selected={visual} select={setVisual} update={update}/>
             </article>
             {scenes[index+1]&&<button className="nextScene" onClick={()=>select(scenes[index+1].id)}>Next · {sequence(index+1)} · {scenes[index+1].purpose||names[scenes[index+1].template]}</button>}
           </div>
-          <Diagram s={s} assets={assets} phrase={phrase} selected={visual} select={id=>{
+          <Diagram key={s.id} s={s} assets={assets} phrase={phrase} selected={visual} clock={clock} clip={clip} select={id=>{
             setVisual(id);document.querySelector('.inspector')?.scrollIntoView({block:'center'});
           }}/>
         </div>}
       </div>
       <div className="approval">
         {project.approvedExport?.availability==='AVAILABLE'&&<button className="link" onClick={()=>download(project).catch(()=>setNotice('Download unavailable.'))}>Download approved{version(project.approvedExport.version)}</button>}
-        <small>Recording, timing and generation will be available in later phases.</small>
+        <small>Generation will be available in Phase 2.8.</small>
         <button className="primary" disabled>Approve &amp; generate video</button>
       </div>
     </main>
@@ -276,7 +329,7 @@ export function Board({item,home,unsaved,editIdea,flushBoard}:Props){
         onClick={()=>add(createScene(plan,t))}><IconArt asset={assets.find(a=>a.glyph===(['sun','router','arrow','shape'][i]))}/>{names[t]}</button>)}</div>
       <footer><button className="outline" onClick={()=>setModal('')}>Cancel</button></footer>
     </Modal>}
-    {(modal==='history'||modal==='compare')&&<HistoryPanel path={path} plan={plan} notes={draft.notes}
+    {(modal==='history'||modal==='compare')&&<HistoryPanel path={path} plan={plan} notes={draft.notes} clips={linkedClips}
       pointer={base.current} conflict={modal==='compare'} close={()=>setModal('')} reload={reload}/>}
   </div>;
 }
