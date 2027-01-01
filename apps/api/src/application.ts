@@ -1,0 +1,187 @@
+import express,{type Request} from 'express';
+import {z} from 'zod';
+import {readDraft} from '../../../packages/contracts/src/index.js';
+import {templateRules} from '../../../packages/contracts/src/templates.js';
+import {installed} from '../../../packages/visuals/src/registry.js';
+import {commands,errors,id,missing,Problem,send,transport,type Store} from './http.js';
+import {recordings} from './recordings.js';
+
+const language=z.enum(['english','hindi','hinglish']);
+const script=z.enum(['latin','devanagari','roman','mixed']);
+const title=z.string().trim().min(1).max(200);
+const mode=z.enum(['manual','assisted']);
+const pair={language:language.optional(),captionScript:script.optional()};
+const create=z.strictObject({title,mode,...pair});
+const edit=z.strictObject({
+  plan:z.unknown(),...pair,notes:z.string().max(20000),
+  voice:z.record(id,z.union([z.string().max(256),z.boolean(),z.number()])),
+  recordingRefs:z.array(id).optional(),manualTiming:z.record(id,z.json()).optional(),
+  unresolved:z.array(z.string().max(512)).optional(),
+});
+const page=z.strictObject({cursor:id.optional(),limit:z.coerce.number().int().min(1).max(100).default(25)});
+const disclosureVersion='1';
+const registryVersion='1.2';
+
+function checkPair(lang?:string,caption?:string){
+  if(!lang && !caption) return;
+  if((lang==='english' && caption==='latin') || (lang==='hindi' && caption==='devanagari') ||
+    (lang==='hinglish' && (caption==='roman' || caption==='mixed'))) return;
+  throw new Problem(422,'LANGUAGE_REQUIRED',{field:'captionScript'});
+}
+
+function windowOf<T extends {_id:string}>(items:T[],query:z.infer<typeof page>){
+  const start=query.cursor?items.findIndex(item=>item._id===query.cursor)+1:0;
+  if(query.cursor && !start) throw new Problem(400,'INVALID_CURSOR');
+  const rows=items.slice(start,start+query.limit);
+  return {rows,nextCursor:start+rows.length<items.length?rows.at(-1)!._id:null};
+}
+
+type Pointer={draftId:string;draftVersion:number};
+const pointer=({draftId,draftVersion}:Pointer)=>({draftId,draftVersion});
+const tag=(p:Pointer)=>'"'+p.draftId+':'+p.draftVersion+'"';
+function expected(req:Request){
+  const match=req.get('If-Match');
+  if(!match) throw new Problem(428,'PRECONDITION_REQUIRED');
+  const parsed=/^"([A-Za-z0-9_-]+):([1-9]\d*)"$/.exec(match);
+  if(!parsed || !Number.isSafeInteger(Number(parsed[2]))) throw new Problem(400,'INVALID_ETAG');
+  return {draftId:id.parse(parsed[1]),draftVersion:Number(parsed[2])};
+}
+
+export function application(storage:Store){
+  const {app,issue}=transport();
+  const api=express.Router({caseSensitive:true});
+  const post=commands();
+  const {library}=storage;
+  const {projects}=library;
+
+  async function current(projectId:string){
+    return (await projects.open(projectId))??missing();
+  }
+  type Project=Awaited<ReturnType<typeof current>>['project'];
+  async function summary(p:Project){
+    const key=p._id;
+    const job=p.activeJobId?await library.jobs.get(key,p.activeJobId):null;
+    const render=p.lastGoodRenderId?await library.renders.get(key,p.lastGoodRenderId):null;
+    const approved=p.latestApprovedExportId?await library.exports.get(key,p.latestApprovedExportId):null;
+    return {id:key,title:p.title,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
+      draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage}:null,
+      lastRender:render?{id:render._id,availability:render.availability}:null,
+      approvedExport:approved?{id:approved._id,availability:approved.availability}:null};
+  }
+
+  api.get('/bootstrap',async(_req,res)=>{
+    const prefs=await library.preferences.get();
+    res.json({sessionToken:issue(),defaults:{language:prefs?.lastLanguage,captionScript:prefs?.lastCaptionScript,
+      voiceId:prefs?.lastVoiceId},checks:{database:!!prefs,mediaAtStartup:true,
+      lowSpaceAtStartup:storage.availableBytes<256*1024*1024},
+      disclosureVersion,acceptedDisclosure:prefs?.disclosureVersion===disclosureVersion,
+      adapters:{manual:true,remoteSpeech:false,remotePlanning:false},registryVersion});
+  });
+  api.get('/catalog',(req,res)=>{
+    const q=z.strictObject({language:language.optional(),
+      template:z.enum(['hook','labeled_diagram','process_flow','takeaway']).optional()}).parse(req.query);
+    const templates=Object.entries(templateRules).filter(([name])=>!q.template || name===q.template)
+      .map(([name,rule])=>({name,...rule}));
+    const assets=[...installed.values()].filter(a=>!q.template || a.templates.includes(q.template))
+      .map(({key,type,tags,slots,sizes,templates,version,viewBox,ports})=>
+        ({key,type,tags,slots,sizes,templates,version,viewBox,ports}));
+    res.json({registryVersion,templates,assets,voices:[],samples:[]});
+  });
+  api.post('/preferences/disclosure',async(req,res)=>{
+    const body=z.strictObject({version:z.literal(disclosureVersion)}).parse(req.body);
+    await post(req,res,body,async()=>{
+      await library.preferences.update({disclosureVersion:body.version});
+      return {status:200,body:{accepted:true,version:body.version}};
+    });
+  });
+
+  api.get('/projects',async(req,res)=>{
+    const q=page.extend({filter:z.string().trim().max(200).default('')}).parse(req.query);
+    const records=(await projects.list()).filter(p=>p.title.toLowerCase().includes(q.filter.toLowerCase()));
+    const {rows,nextCursor}=windowOf(records,q);
+    res.json({items:await Promise.all(rows.map(summary)),nextCursor});
+  });
+  api.post('/projects',async(req,res)=>{
+    const body=create.parse(req.body);
+    await post(req,res,body,async()=>{
+      const {title,mode,language,captionScript}=body;
+      checkPair(language,captionScript);
+      const plan={schemaVersion:1,language,captionScript};
+      const created=await projects.create(title,{mode,plan});
+      return {status:201,etag:tag(created),body:{project:{...created,title,language,captionScript},
+        draft:{...pointer(created),mode,plan,notes:'',voice:{},recordingRefs:[],manualTiming:{},unresolved:[]}}};
+    });
+  });
+  api.get('/projects/:project',async(req,res)=>{
+    const {project,draft}=await current(id.parse(req.params.project));
+    res.set('ETag',tag(project)).json({project:await summary(project),
+      draft:{...pointer(project),plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
+        voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
+        unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId}});
+  });
+  api.patch('/projects/:project',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    const body=z.strictObject({title}).parse(req.body);
+    if(!await projects.rename(key,body.title)) return missing();
+    res.json({project:await summary((await current(key)).project)});
+  });
+
+  type Input=Parameters<typeof projects.save>[2];
+  async function save(project:string,base:Pointer,input:Input,status:number){
+    for(const asset of input.recordingRefs??[]){
+      if((await library.assets.get(project,asset))?.type!=='recording') return missing();
+    }
+    const result=await projects.save(project,base,input);
+    if(!result.saved){
+      const latest=await current(project);
+      throw new Problem(412,'STALE_DRAFT',{current:pointer(latest.project),candidate:result.candidate});
+    }
+    return {status,body:result.candidate,etag:tag(result.candidate)};
+  }
+
+  api.put('/projects/:project/draft',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    const base=expected(req);
+    const body=edit.parse(req.body);
+    const parsed=readDraft(body.plan);
+    if(!parsed.ok) throw new Problem(422,'INVALID_DRAFT',{field:parsed.errors[0]?.field});
+    const plan=parsed.value;
+    if((body.language && plan.language && body.language!==plan.language) ||
+      (body.captionScript && plan.captionScript && body.captionScript!==plan.captionScript))
+      throw new Problem(422,'LANGUAGE_REQUIRED');
+    plan.language=body.language??plan.language;
+    plan.captionScript=body.captionScript??plan.captionScript;
+    checkPair(plan.language,plan.captionScript);
+    const {draft}=await current(key);
+    send(res,await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
+      parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:body.recordingRefs??draft.recordingRefs,
+      manualTiming:body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200));
+  });
+
+  api.get('/projects/:project/revisions',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    await current(key);
+    const list=await library.revisions.list(key);
+    const {rows,nextCursor}=windowOf(list,page.parse(req.query));
+    res.json({items:rows.map(r=>({id:r._id,number:r.number,parentRevisionId:r.parentRevisionId,
+      storyApprovalId:r.storyApprovalId,approvedAt:r.approvedAt,kind:r.kind})),nextCursor});
+  });
+  api.post('/projects/:project/revisions/:revision/restore',async(req,res)=>{
+    const project=id.parse(req.params.project),revision=id.parse(req.params.revision);
+    const body=z.strictObject({}).parse(req.body??{});
+    await post(req,res,body,async()=>{
+      const base=expected(req);
+      const {draft,project:parent}=await current(project);
+      const snapshot=await library.revisions.get(project,revision);
+      if(!snapshot) return missing();
+      return save(project,base,{mode:mode.parse(draft.mode),notes:parent.notes,plan:snapshot.plan,
+        voice:snapshot.voice,parentRevisionId:revision,
+        recordingRefs:z.array(id).parse(snapshot.voice?.recordingRefs??[])},201);
+    });
+  });
+  recordings(api,storage,post);
+  app.use('/api/v1',api);
+  app.use(()=>missing());
+  app.use(errors);
+  return app;
+}

@@ -2,6 +2,18 @@
 
 [Technical index](README.md) · [PRD 3.2](Narratoon-AI-PRD.md) · Proposed design
 
+## Phase 2.2 scope
+
+The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with the prefix `/api/v1`. The current origin is `http://127.0.0.1:4317`. Use this exact host and origin. Reads can omit Origin. All writes require it. Bootstrap returns `sessionToken` for the write header. Sessions expire after eight hours, restart or eviction beyond 256 active sessions. No cross-origin access is enabled.
+
+This phase covers library and editor routes below except deletion jobs. The job and maintenance routes remain planned. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
+
+- Use `application/json` for write bodies up to 2 MiB. Send disclosure acceptance as `{"version":"1"}`. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
+- A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
+- Project lists accept a case-insensitive title filter. Pass nextCursor as cursor. Page sizes default to 25 with a maximum of 100. Revision lists use the same cursor convention.
+- POST assets as multipart fields `file` and `role` with role `recording`. The request limit is 32 MiB including multipart overhead. Audio must decode locally as non-silent WAV or MP3 up to 90 seconds. Original filenames are discarded. GET supports a single byte range. Extension effects remain deferred.
+- Successful POST responses and in-flight requests share a bounded, process-local replay map for up to 1,024 keys. A different path, payload or draft precondition with the same key returns 409. After a restart or eviction, reconcile the library before retrying. Durable job admission and restart recovery follow in Phase 2.3.
+
 ## Transport
 
 Base path `/api/v1` on the UI origin. JSON in UTF-8 unless specified. Use opaque IDs, UTC ISO timestamps and integer milliseconds. Obtain a session token from bootstrap and send X-Session-Token on writes. Reject unknown origins and invalid tokens with 403. Never return local paths, credentials or raw provider responses.
