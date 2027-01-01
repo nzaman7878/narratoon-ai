@@ -98,7 +98,15 @@ export function repositories(t:Tables,media:ReturnType<typeof privateMedia>){
         return {saved:result.matchedCount===1,candidate:pointer};
       },
     },
-    drafts:{get:drafts.get},
+    drafts:{
+      get:drafts.get,
+      history(projectId:string){
+        return t.drafts.find({projectId:opaque(projectId),'plan.scenes':{$exists:true}},
+          {_id:1,version:1,createdAt:1,'plan.title':1,'plan.scenes.id':1})
+          .sort({createdAt:-1,_id:-1})
+          .lean<Array<{_id:string;version:number;createdAt:Date;plan:{title?:string;scenes?:unknown[]}}>>().exec();
+      },
+    },
     revisions:{
       ...revisions,
       insert(projectId:string,record:Record<string,unknown>){

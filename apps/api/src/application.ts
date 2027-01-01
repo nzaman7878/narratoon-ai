@@ -1,9 +1,9 @@
 import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
-import {readDraft} from '../../../packages/contracts/src/index.js';
+import {approve,readDraft} from '../../../packages/contracts/src/index.js';
 import {templateRules} from '../../../packages/contracts/src/templates.js';
-import {installed} from '../../../packages/visuals/src/registry.js';
+import {catalog,installed} from '../../../packages/visuals/src/registry.js';
 import {commands,errors,id,missing,Problem,send,transport,type Store} from './http.js';
 import {recordings} from './recordings.js';
 
@@ -14,6 +14,7 @@ const mode=z.enum(['manual','assisted']);
 const pair={language:language.optional(),captionScript:script.optional()};
 const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).max(2000).optional()});
 const edit=z.strictObject({
+  storyboard:z.strictObject({previousTitle:title}).optional(),
   idea:z.strictObject({previousTitle:title,start:z.boolean()}).optional(),
   plan:z.unknown(),...pair,notes:z.string().max(20000),
   voice:z.record(id,z.union([z.string().max(256),z.boolean(),z.number()])),
@@ -24,6 +25,10 @@ const page=z.strictObject({cursor:id.optional(),limit:z.coerce.number().int().mi
 const disclosureVersion='1';
 const registryVersion='1.2';
 
+function storyIssues(plan:unknown){
+  const validation=approve(plan,catalog);
+  return validation.ok?[]:validation.errors;
+}
 function checkPair(lang?:string,caption?:string){
   if(!lang && !caption) return;
   if((lang==='english' && caption==='latin') || (lang==='hindi' && caption==='devanagari') ||
@@ -89,8 +94,8 @@ export function application(storage:Store){
     const templates=Object.entries(templateRules).filter(([name])=>!q.template || name===q.template)
       .map(([name,rule])=>({name,...rule}));
     const assets=[...installed.values()].filter(a=>!q.template || a.templates.includes(q.template))
-      .map(({key,type,tags,slots,sizes,templates,version,viewBox,ports})=>
-        ({key,type,tags,slots,sizes,templates,version,viewBox,ports}));
+      .map(({key,glyph,type,tags,slots,sizes,templates,version,viewBox,ports})=>
+        ({key,glyph,type,tags,slots,sizes,templates,version,viewBox,ports}));
     res.json({registryVersion,templates,assets,voices:[],samples:[]});
   });
   api.post('/preferences/disclosure',async(req,res)=>{
@@ -152,7 +157,8 @@ export function application(storage:Store){
     res.set('ETag',tag(project)).json({project:await summary(project),
       draft:{...pointer(project),plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
-        unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId}});
+        unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId,
+        issues:storyIssues(draft.plan)}});
   });
   api.patch('/projects/:project',async(req,res)=>{
     const key=id.parse(req.params.project);
@@ -190,6 +196,8 @@ export function application(storage:Store){
     if((plan.objective?.length??0)>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
     const {draft}=await current(key);
     const idea=body.idea;
+    if(body.storyboard && (idea || !plan.scenes || !plan.language || !plan.title || plan.title.length>200))
+      throw new Problem(422,'INVALID_DRAFT');
     if(idea){
       const existing=readDraft(draft.plan);
       if(draft.mode!=='manual' || !existing.ok || existing.value.scenes?.length || plan.scenes?.length ||
@@ -202,7 +210,9 @@ export function application(storage:Store){
     const reply=await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
       parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:body.recordingRefs??draft.recordingRefs,
       manualTiming:body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
-      idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:undefined);
+      idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:
+      body.storyboard?{from:body.storyboard.previousTitle,to:plan.title!}:undefined);
+    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan)}});
     if(idea?.start){
       // A preference write must never turn an accepted draft into a failed save.
       try{
@@ -212,6 +222,39 @@ export function application(storage:Store){
     send(res,reply);
   });
 
+  api.get('/projects/:project/storyboards',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    const {project}=await current(key);
+    const {rows,nextCursor}=windowOf(await library.drafts.history(key),page.parse(req.query));
+    res.json({items:rows.map(row=>({id:row._id,number:row.version,current:row._id===project.draftId,
+      createdAt:row.createdAt,title:row.plan?.title,count:row.plan?.scenes?.length})),nextCursor});
+  });
+  api.get('/projects/:project/storyboards/:snapshot',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    await current(key);
+    const snapshot=await library.drafts.get(key,id.parse(req.params.snapshot));
+    if(!snapshot)return missing();
+    const parsed=readDraft(snapshot.plan);
+    if(!parsed.ok || !parsed.value.scenes)return missing();
+    res.json({plan:snapshot.plan,notes:snapshot.notes});
+  });
+  api.post('/projects/:project/storyboards/:snapshot/restore',async(req,res)=>{
+    const key=id.parse(req.params.project),snapshotId=id.parse(req.params.snapshot);
+    const body=z.strictObject({previousTitle:title}).parse(req.body);
+    await post(req,res,body,async()=>{
+      const base=expected(req);
+      await current(key);
+      const row=await library.drafts.get(key,snapshotId);
+      if(!row)return missing();
+      const parsed=readDraft(row.plan);
+      if(!parsed.ok || !parsed.value.scenes || !parsed.value.language || !parsed.value.captionScript)
+        throw new Problem(422,'INVALID_DRAFT');
+      return save(key,base,{plan:parsed.value,notes:row.notes??'',mode:mode.parse(row.mode),
+        voice:row.voice,manualTiming:row.manualTiming,recordingRefs:row.recordingRefs,
+        unresolved:row.unresolved,parentRevisionId:row.parentRevisionId??undefined},201,
+        {from:body.previousTitle,to:title.parse(parsed.value.title||body.previousTitle)});
+    });
+  });
   api.get('/projects/:project/revisions',async(req,res)=>{
     const key=id.parse(req.params.project);
     await current(key);

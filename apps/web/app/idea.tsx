@@ -31,15 +31,15 @@ function Portrait({script}:{script?:CaptionScript}){
   </aside>;
 }
 
-type Props={item:Opened;home:()=>void;unsaved:RefObject<boolean>};
-export function Idea({item:{project,draft},home,unsaved}:Props){
+type Props={item:Opened;start:(item:Opened)=>void;home:()=>void;unsaved:RefObject<boolean>};
+export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const {plan}=draft;
   const [fields,setFields]=useState({
     title:project.title==='Untitled video' && !plan.title?'':project.title,
     objective:plan.objective??'',audience:plan.audience??'',notes:draft.notes,
     language:plan.language,captionScript:plan.captionScript,
   });
-  const [board,setBoard]=useState(!!plan.scenes);
+
   const [saved,setSaved]=useState(fields);
   const [saving,setSaving]=useState(false);
   const [failure,setFailure]=useState('');
@@ -87,7 +87,10 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
       setSaved(fields);
       unsaved.current=latest.current!==fields;
       if(result.preferenceSaved===false)setWarning('Project saved. Couldn’t remember this language for new videos.');
-      if(start)setBoard(true);
+      if(start)openBoard({project:{...project,title:videoTitle,language},draft:{
+        ...draft,...result,notes,voice:{...draft.voice,source:'recording'},issues:[],
+        plan:{...plan,title:videoTitle,objective,audience,language,captionScript,scenes:[]}
+      }});
       if(action==='leave' && !unsaved.current)home();
     }catch(error){
       setFailure(error instanceof Error?error.message:'failed');
@@ -108,7 +111,7 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
     window.addEventListener('beforeunload',warn);
     return ()=>window.removeEventListener('beforeunload',warn);
   },[unsaved]);
-  useEffect(()=>{document.getElementById('idea-heading')?.focus();},[board]);
+  useEffect(()=>{document.getElementById('idea-heading')?.focus();},[]);
   const message=saving?'Saving…':failure?'Save failed':dirty?'Unsaved changes':'Saved';
   return <div className="idea">
     <header><div className="container row">
@@ -118,7 +121,7 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
           <path fill="var(--copper)" d="M18 1.5V9h7.5Z"/><path fill="var(--paper)" d="M10 11v11l9-5.5Z"/>
         </svg>Back to library
       </button>
-      <button className="currentTitle" onClick={()=>{setBoard(false);requestAnimationFrame(()=>document.getElementById('video-title')?.focus());}}>
+      <button className="currentTitle" onClick={()=>{requestAnimationFrame(()=>document.getElementById('video-title')?.focus());}}>
         <span>{title.trim()||'Untitled video'}</span>
       </button>
       <span className="languageTag">{language?languages[language][0]:'Language unset'}</span>
@@ -129,7 +132,7 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
       <nav aria-label="Video steps">
         {['Idea','Storyboard','Preview','Export'].map((step,i)=><span key={step}>
           {i>0&&<ChevronRight aria-hidden="true"/>}
-          <button aria-current={i===Number(board)?'step':undefined} disabled={i>0} onClick={()=>setBoard(false)}>{step}</button>
+          <button aria-current={i===0?'step':undefined} disabled={i>0}>{step}</button>
         </span>)}
       </nav>
       {warning&&<p className="banner" role="status">{warning}</p>}
@@ -141,12 +144,7 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
           unsaved.current=false;location.reload();
         }}}>Reload saved project</button>:<button className="outline" disabled={invalid} onClick={()=>persist('save')}>Retry save</button>}
       </div>}
-      {board?<section className="blankBoard">
-        <h1 id="idea-heading" tabIndex={-1}>Storyboard</h1>
-        <p>{title} · {language&&languages[language][0]}</p>
-        <p>Your idea is saved. Scene editing and recording import are coming next.</p>
-        <button className="outline" onClick={()=>setBoard(false)}><ArrowLeft/>Edit idea</button>
-      </section>:<div className="ideaGrid">
+      <div className="ideaGrid">
         <section>
           <div className="local"><HardDrive/>Manual · Local only</div>
           <h1 id="idea-heading" tabIndex={-1}>What would you like to explain?</h1>
@@ -207,7 +205,7 @@ export function Idea({item:{project,draft},home,unsaved}:Props){
           </div>
         </section>
         <Portrait script={captionScript}/>
-      </div>}
+      </div>
     </main>
   </div>;
 }

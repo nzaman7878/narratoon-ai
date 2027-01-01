@@ -17,7 +17,17 @@ Create a video or open an unfinished manual idea. Enter a title, optionally add 
 
 Edits save after a second of inactivity. Keep the page open until it says Saved. Over-limit text stays in the editor for correction. If a save fails, reconnect the local service and retry. If another tab changed the project, copy your edits before reloading the saved version.
 
-**Start manually** saves the draft, remembers the language and caption script for new projects, and opens a blank storyboard. Use Edit idea to return. Recording is the only narrator choice in manual mode. Scene editing, recording import, version history and remote assistance come later.
+**Start manually** saves the draft, remembers the language and caption script for new projects, and opens a blank storyboard. Use Edit idea to return while it is empty. Recording is the only narrator choice in manual mode.
+
+### Storyboard editor
+
+Choose **Add first scene** and select Hook, Labeled diagram, Process flow or Takeaway. Enter the purpose and estimated duration. Write speech in phrases. The caption follows speech until you edit its display text separately. Pronunciation hints apply to spoken words. Open Full narration to read the whole script.
+
+Select a visual in the schematic or Visual plan. Use Replace asset to search compatible local artwork, then set labels, size, position and motion. A process flow can connect two revealed objects or move a packet between them. The portrait is a schematic. Recording import and timed playback follow in Phase 2.7. Generation stays disabled until Phase 2.8.
+
+Move scenes with the arrows or drag the desktop thumbnails. Undo removal recovers the last removed scene in this session. After a save, open Review issues to find incomplete fields or broken links. Version history lists storyboard drafts and approved stories. Restoring writes a new draft and preserves the source.
+
+If another tab saves first, Compare shows both drafts. Keep local copy downloads a private JSON file containing the plan and notes. It excludes media and is for reference only. Reload saved version opens the latest saved project. The conflicting snapshot remains in storyboard history. Edits made after the failed save exist only in the open tab until copied.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 
