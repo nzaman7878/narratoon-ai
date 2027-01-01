@@ -17,7 +17,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Approved |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Approved |
-| D05 | Progress, cancel, quota, retry, unavailable media and recovery | Pending |
+| D05 | Progress, cancel, quota, retry, unavailable media and recovery | Drafts created, awaiting approval |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
 | D07 | Export, previous approved download, missing or damaged master | Pending |
 | D08 | Storage, backup, restore, offline and low disk space | Pending |
@@ -86,6 +86,29 @@ At 1440 × 1000 use a 200 px rail, flexible scene editor, 320 px sticky portrait
 Keep 44 px targets and the R2 focus ring. Escape closes a sheet and returns focus to the trigger. Support keyboard movement and numeric timing alongside drag and tap. Keep text status and the selected phrase visible with reduced motion.
 
 Phase 2.6 covers scene authoring, local asset selection, draft saves, conflicts and restoration. Recording and timing controls follow in Phase 2.7. The approval design describes the later transition into generation.
+
+## D05 generation and recovery drafts
+
+On 2027-01-01 Stitch reported 16 new frames on the private canvas. Each of the seven frame names below has a Desktop and Mobile version. Two additional boards cover alternate states. These are design intentions, awaiting creator approval. Testing and reviews remain paused.
+
+- **D05 — Recovery variants** covers cancellation, browser reconnection, worker restart, temporary rate limits, unavailable voices and a video four seconds below the minimum.
+- **D05 — Media variants** covers low storage, missing artwork, unreadable recordings, invalid timing and interrupted saves. Each state identifies the failed step, preserved work and a recovery action.
+
+Use the approved Oxblood & Vellum project bar and keep Preview active. D04.08 starts the job. Keep Download approved v02 separate from work on v03. Only a verified result can advance to preview, and export still requires the creator’s final approval. The [screen briefs](stitch-prompts/README.md) describe each state.
+
+| Frame | Trigger, action and destination |
+| --- | --- |
+| D05.01 — Progress | After storyboard approval, show Preparing scenes, Creating narration, Timing visuals and captions, Rendering video and Checking output. Announce the active stage and measured counts. Return to library keeps the job running. Edit a new draft leaves its input frozen. |
+| D05.02 — Cancel | Focus Keep generating in the confirmation. Escape returns to the trigger. Confirming cancellation preserves the storyboard, draft and approved export. A late provider response cannot replace them. Offer Return to storyboard after the job stops. |
+| D05.03 — Resume | Reopening a project reconnects to the same job. After a local restart, show the last verified step and retained clips as the worker resumes. Avoid a second submission. |
+| D05.04 — Daily quota | Show saved scenes and wait for a user-initiated retry. Offer Continue manually or Return to library. Reserve a countdown for a temporary limit with a known delay. |
+| D05.05 — Provider rejection | Identify the affected scene without quoting its text. Edit scene focuses that scene in Storyboard. Continue manually keeps the existing draft. Never retry a rejected request automatically. |
+| D05.06 — Duration | Compare 01:34 with the 01:00–01:30 target. Link to the longest scenes for narration edits or recording replacement. Adjust only silent gaps or the final hold, at most 250 ms each and 2 seconds total. Preserve speech speed and content. Changed wording requires approval. |
+| D05.07 — Validation failure | Name the failed output check, explain what was retained and keep v03 unavailable for export. Offer Retry validation when safe or Return to storyboard. |
+
+At 1440 × 1000, pair an upright schematic with the stage list in a centered 1200 px grid with 24 px gutters. At 1024 px shrink the schematic first. Below 760 px lead with the status and next action. Use a bottom sheet on mobile. At 390 × 844 and down to 320 px, wrap actions within 16 px margins and preserve 44 px targets. Keep text and symbols visible with reduced motion. Announce stage changes without moving keyboard focus.
+
+Phase 2.8 covers local generation and recovery. Provider quota and rejection designs also support Phase 3.4. Their presence here does not enable remote calls.
 
 ## Approval checklist
 
