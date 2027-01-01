@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {closeSync,constants,fstatSync,fsyncSync,linkSync,lstatSync,mkdirSync,openSync,
-  readFileSync,realpathSync,rmSync,statfsSync,unlinkSync,writeFileSync} from 'node:fs';
+  readdirSync,readFileSync,realpathSync,rmSync,statfsSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join,parse,relative,resolve,sep} from 'node:path';
 
 const reserved=/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;
@@ -88,6 +88,61 @@ export function privateMedia(root:string){
     }
   }
 
+  function capacity(){
+    directory(base,false);
+    const disk=statfsSync(base);
+    return {freeBytes:disk.bavail*disk.bsize,totalBytes:disk.blocks*disk.bsize};
+  }
+
+  function backupDirectory(){
+    directory(base,false);
+    const path=join(base,'backups');
+    directory(path,true);
+    return path;
+  }
+
+  function usage(projectId:string,completed:Set<string>){
+    const root=join(base,'projects',opaque(projectId));
+    directory(base,false);
+    let totalBytes=0,reclaimableBytes=0;
+    const files:{path:string;dev:number;ino:number;size:number;mtimeMs:number}[]=[];
+    function walk(path:string,key:string){
+      directory(path,false);
+      for(const name of readdirSync(path)){
+        const child=join(path,name),local=key?key+'/'+name:name;
+        const stat=lstatSync(child);
+        if(stat.isSymbolicLink())continue;
+        if(stat.isDirectory()){walk(child,local);continue;}
+        if(!stat.isFile())continue;
+        totalBytes+=stat.size;
+        // Only renderer-owned segments and completed scratch copies. Never checkpoints.
+        const scratch=/^work\/([a-f0-9-]{36})\/[a-f0-9-]{36}\/(?:recordings|renders\/assembly-[a-zA-Z0-9_-]+)\//.exec(local);
+        if(stat.nlink!==1||!( /^cache\/segments\/[a-f0-9]{64}\.(mp4|json)$/.test(local)||
+          (scratch&&completed.has(scratch[1]!))))continue;
+        const {dev,ino,size,mtimeMs}=stat;
+        files.push({path:child,dev,ino,size,mtimeMs});
+        reclaimableBytes+=size;
+      }
+    }
+    try{directory(join(base,'projects'),false);walk(root,'');}
+    catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
+    function clear(){
+      let reclaimedBytes=0,skipped=0;
+      for(const file of files){
+        try{
+          const current=lstatSync(file.path);
+          if(!current.isFile()||current.nlink!==1||file.dev!==current.dev||file.ino!==current.ino||
+            file.mtimeMs!==current.mtimeMs||file.size!==current.size||
+            relative(file.path,realpathSync.native(file.path))!==''){skipped++;continue;}
+          unlinkSync(file.path);
+          reclaimedBytes+=file.size;
+        }catch{skipped++;}
+      }
+      return {reclaimedBytes,skipped};
+    }
+    return {totalBytes,reclaimableBytes,clear};
+  }
+
   function readiness(){
     directory(base,false);
     const temp=join(base,'.probe-'+randomUUID());
@@ -125,5 +180,5 @@ export function privateMedia(root:string){
     // Only generated project folders. Never resolve an asset path supplied by the client.
     rmSync(target,{recursive:true,maxRetries:2});
   }
-  return {read,put,readiness,workspace,removeProject};
+  return {read,put,locate,readiness,workspace,removeProject,usage,capacity,backupDirectory};
 }

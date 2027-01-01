@@ -56,12 +56,12 @@ export async function request<T>(path:string,method='GET',body?:unknown,key?:str
   if(method!=='GET'){
     if(!session) await bootstrap();
     headers.set('X-Session-Token',session);
-    if(!(body instanceof FormData))headers.set('Content-Type','application/json');
+    if(!(body instanceof FormData))headers.set('Content-Type',body instanceof Blob?'application/octet-stream':'application/json');
     if(method==='POST') headers.set('Idempotency-Key',key??crypto.randomUUID());
   }
   const response=await fetch(endpoint+path,{method,headers,cache:'no-store',
-    body:body instanceof FormData?body:body?JSON.stringify(body):undefined,
-    signal:AbortSignal.timeout(body instanceof FormData?60000:15000)});
+    body:body instanceof Blob||body instanceof FormData?body:body?JSON.stringify(body):undefined,
+    signal:AbortSignal.timeout(body instanceof Blob?600000:body instanceof FormData?60000:15000)});
   if(response.status===403) session='';
   if(!response.ok&&body instanceof FormData){
     const problem=await response.json().catch(()=>null);

@@ -12,7 +12,7 @@ const steps=['Preparing scenes','Creating narration','Timing visuals and caption
 type Status={
   renderId?:string;version?:number;title?:string;language?:string;script?:string;sceneIds:string[];
   state:string;error?:string;attempt:number;verified:number;recordings:number;retryInMs?:number;
-  recovery?:{code:string;sceneId?:string;frames?:number;longest?:{id:string;frames:number}[]};
+  freeBytes?:number;recovery?:{code:string;requiredBytes?:number;sceneId?:string;frames?:number;longest?:{id:string;frames:number}[]};
 };
 const reasons:Record<string,[string,string]>={
   RECORDING:['Recording unavailable','Import a readable WAV or MP3 and confirm its timing.'],
@@ -91,6 +91,7 @@ export function Progress({item,id,home,edit}:Props){
   const failed=paused||state==='FAILED';
   const running=!failed&&state!=='CANCELLED'&&state!=='COMPLETED';
   const detail=job?.recovery;
+  const required=detail?.code==='STORAGE'?(detail.requiredBytes??256*1024**2):0;
   const canRetry=failed&&job?.error!=='INVALID_INPUT'&&!['REJECTED','VOICE','DURATION','ARTWORK','TIMING','RECORDING'].includes(detail?.code??'');
   const [title,hint]=job?describe(job):['Connecting to generation…',''];
   const current=state==='COMPLETED'?5:detail?.code==='VALIDATION'||detail?.code==='INTEGRITY'?4:Math.min(job?.verified??0,4);
@@ -134,14 +135,18 @@ export function Progress({item,id,home,edit}:Props){
             {failed&&<div className="repair">
               <strong>This version is unavailable for export.</strong>
               <p>Your draft and earlier approved export are preserved.</p>
+              {required>0&&<>
+                <p>{(required/1e9).toFixed(2)} GB required · {((job.freeBytes??0)/1e9).toFixed(2)} GB available</p>
+                <button className="link" onClick={()=>{location.hash='tools/storage/'+project.id+'/'+id;}}>Review storage</button>
+              </>}
               {detail?.frames!=null&&<p>Measured {duration(detail.frames*1000/30)} ({(detail.frames/30).toFixed(2)} s) · Target 01:00–01:30</p>}
               {detail?.longest?.map(row=><button key={row.id} className="link" disabled={busy}
                 onClick={()=>openDraft(row.id)}>Scene {sceneNumber(row.id)} · {(row.frames/30).toFixed(1)} s · Edit recording</button>)}
               {paused&&<small>Continuing manually cancels this paused job.</small>}
             </div>}
             <div className="tools">
-              {canRetry&&<button disabled={busy||offline} className="primary" onClick={()=>control('retry')}><RotateCw/>
-                {state==='WAITING_FOR_QUOTA'?'Retry when available':current===4?'Retry validation':'Retry generation'}</button>}
+              {canRetry&&<button disabled={busy||offline||required>(job.freeBytes??0)} className="primary" onClick={()=>control('retry')}><RotateCw/>
+                {state==='WAITING_FOR_QUOTA'?'Retry when available':required?'Recheck space and retry':current===4?'Retry validation':'Retry generation'}</button>}
               <button className={running||canRetry?'outline':'primary'} disabled={busy} onClick={()=>openDraft(detail?.sceneId)}>
                 {running?'Edit a new draft':detail?.sceneId?'Edit scene '+sceneNumber(detail.sceneId):paused?'Continue manually':'Return to storyboard'}</button>
               {running&&<button ref={trigger} className="link" disabled={offline||busy} onClick={()=>setCancel(true)}>Cancel generation</button>}

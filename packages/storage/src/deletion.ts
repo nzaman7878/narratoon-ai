@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import type {privateMedia} from './media.js';
 
 type Project={_id:string;title:string;deletingAt?:Date;deletionId?:string;deleteBlocked?:boolean;
-  leaseUntil?:Date;command?:unknown;claimOwner?:string;runnable?:boolean;activeJobId?:string};
+  cleanupUntil?:Date;leaseUntil?:Date;command?:unknown;claimOwner?:string;runnable?:boolean;activeJobId?:string};
 const owned=['assets','renders','exports','jobs','revisions','drafts'];
 
 export function deletions(db:mongo.Db,media:ReturnType<typeof privateMedia>){
@@ -11,7 +11,8 @@ export function deletions(db:mongo.Db,media:ReturnType<typeof privateMedia>){
   // Revocation and the durable cleanup request share one atomic write. Keep
   // the previous lease deadline so the renderer can release its file handles.
   async function request(id:string){
-    const row=await projects.findOneAndUpdate({_id:id,command:{$exists:false},deletingAt:{$exists:false}},
+    const row=await projects.findOneAndUpdate({_id:id,
+      $or:[{cleanupUntil:{$exists:false}},{cleanupUntil:{$lte:new Date()}}],command:{$exists:false},deletingAt:{$exists:false}},
       {$currentDate:{deletingAt:true},$set:{runnable:false,deletionId:randomUUID()},
         $unset:{claimOwner:'',activeJobId:''}},{returnDocument:'after'});
     if(row) return row.deletionId;

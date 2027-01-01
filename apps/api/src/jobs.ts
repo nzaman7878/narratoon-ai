@@ -44,12 +44,22 @@ export function jobRoutes(api:Router,store:Store){
     }
   });
   api.get('/projects/:project/jobs/:job',async(req,res)=>{
-    res.json(await jobs.status(id.parse(req.params.project),id.parse(req.params.job)));
+    const status=await jobs.status(id.parse(req.params.project),id.parse(req.params.job));
+    res.json({...status,freeBytes:status.recovery?.code==='STORAGE'?store.freeBytes():undefined});
   });
   for(const kind of ['cancel','retry'] as const){
     api.post('/projects/:project/jobs/:job/'+kind,async(req,res)=>{
       const body=z.strictObject({}).parse(req.body??{});
-      const reply=await jobs.control(action(req,body),id.parse(req.params.job),kind);
+      const command=action(req,body),jobId=id.parse(req.params.job);
+      if(kind==='retry'){
+        const status=await jobs.status(command.projectId,jobId);
+        if(status.recovery?.code==='STORAGE'){
+          const requiredBytes=status.recovery.requiredBytes??256*1024**2;
+          const availableBytes=store.freeBytes();
+          if(availableBytes<requiredBytes)throw new Problem(507,'DISK_FULL',{requiredBytes,availableBytes});
+        }
+      }
+      const reply=await jobs.control(command,jobId,kind);
       res.status(kind==='retry'?202:200).json(reply);
     });
   }

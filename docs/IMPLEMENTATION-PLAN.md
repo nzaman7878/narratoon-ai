@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.9 accepted |
+| Current stage | Phase 2.10 implemented, untested |
 | Progress | 17 of 31 phases accepted (54.8%) |
 | Last completed | Phase 2.9 - playback, approval and verified downloads |
-| Current task | [D08 storage and backup drafts](../design/README.md#d08-storage-and-backup-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.10 - storage, cleanup, backup and restore |
-| Blockers | Phase 2.10 awaits creator approval of D08. |
+| Current task | D08 approved. Phase 2.10 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 3.1 - adapter policy, eligibility, consent and manual boundaries |
+| Blockers | Phase 3.1 awaits Phase 2.10 acceptance. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -78,7 +78,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.7 | Accepted | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Accepted | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
 | 2.9 | Accepted | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
-| 2.10 | Planned | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
+| 2.10 | Implemented, untested | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
 
 ### 3 · Optional AI
 
@@ -152,6 +152,12 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 2.10 delivery - Implemented, untested
+
+The creator approved [D08 Storage and backup](https://github.com/nzaman7878/narratoon-ai/commit/7fa208cba09c80da7b7d511afc9aac8ccff49827). Branch `phase/2.10-backup` adds [local tools](../README.md#storage-and-backups), usage reports, confirmed cache clearing, disk preflight and retry, safe diagnostics, checksum inventories and restore into a separate project. The setup screen explains migration to a separate library. Backups are local and unencrypted.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, T15 run, app startup, backup, restore or cleanup was performed. Phase 3.1 awaits acceptance.
 
 ### 2027-01-02 - D08 Stitch drafts
 

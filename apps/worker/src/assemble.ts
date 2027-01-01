@@ -65,7 +65,7 @@ function space(dir:string,required:number){
   const disk=statfsSync(dir);
   const available=disk.bavail*disk.bsize;
   if(available<required){
-    process.send?.({recovery:{code:'STORAGE'}});
+    process.send?.({recovery:{code:'STORAGE',requiredBytes:required,availableBytes:available}});
     console.error('Required bytes',required,'available bytes',available);
     throw new Error();
   }

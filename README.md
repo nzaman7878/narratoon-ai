@@ -11,7 +11,7 @@ Install dependencies with `npm ci` at the root after updating to Phase 2.4. Foll
 
 3. For generation, run `npm run worker` after the API build finishes.
 
-The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Detailed storage management comes in Phase 2.10.
+The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Use Storage to manage disk space and backups.
 
 ### Manual Idea editor
 
@@ -51,7 +51,19 @@ A completed generation opens the full-resolution player. Jump between scenes or 
 
 Use **Download MP4** to save the exact approved bytes. Expand the SHA-256 checksum to compare with a local file. From the library project menu, open the last preview or the approved export. Version history provides access to earlier approvals. **Back to edit** restores the selected story as a new draft after confirmation.
 
-If a file is missing or changed, download is blocked. Restore the matching original from an existing backup and choose **Check again**, or use **Rebuild and review** to open a new draft and generate a replacement. Review the replacement before approving it. Earlier exports remain separate. In-app backups are scheduled for Phase 2.10.
+If a file is missing or changed, download is blocked. Choose **Restore backup** to recover a separate project, or use **Rebuild and review** to open a new draft and generate a replacement. Review the replacement before approving it. Earlier exports remain separate.
+
+### Storage and backups
+
+Open **Storage** in the library. Setup checks the local services, renderer and fonts. Diagnostics summarizes the selected project's latest generation. The worker estimates space from narration frames, audio copies and a safety margin. If blocked, choose **Review storage** and **Recheck space** before retrying the job.
+
+**Clear cache** shows the reclaimable size for an idle project before confirmation. It removes reusable video segments and completed render scratch copies. Keep originals, timings, pinned assets and masters in the private project folder. Cache cleanup leaves these and external downloads intact.
+
+1. Open **Backups**, select an idle project and choose **Create local backup**. Wait for verification. Use **Save a copy** to keep the archive on a separate drive.
+2. Choose **Inspect backup** for a local archive or **Browse backup** to copy an external archive into the media root's backups folder. Use only trusted files. Checksums detect damage but do not authenticate the creator.
+3. Confirm the inventory and choose **Restore as new project**. Wait for media checks to finish, then open the restored copy. The original project stays separate. Invalid backups cannot replace it.
+
+Archives contain private text and recordings and are unencrypted. Protect them like the original media. Deleting a project does not erase independent backups. The current format supports up to 32 MiB of metadata and 512 MiB per file. To move folders, configure a fresh private media root and a separate local database, then import the backup. Setup provides instructions for this migration.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 

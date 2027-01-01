@@ -6,7 +6,7 @@
 
 The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with the prefix `/api/v1`. The current origin is `http://127.0.0.1:4317`. Use this exact host and origin. Reads can omit Origin. All writes require it. Bootstrap returns `sessionToken` for the write header. Sessions expire after eight hours, restart or eviction beyond 256 active sessions. No cross-origin access is enabled.
 
-This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Maintenance routes remain planned. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
+This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Local maintenance routes are documented below. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
 
 - Use `application/json` for write bodies up to 2 MiB. Send disclosure acceptance as `{"version":"1"}`. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
 - A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
@@ -70,6 +70,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
 
+## Phase 2.10 local maintenance
+
+Use the existing session and operation headers. GET /library/storage reports drive space and grouped project usage. GET /library/setup/{check} accepts database, media, renderer or fonts. GET P/diagnostics returns a limited generation summary. Cache confirmation requires confirmProjectId and the reported reclaimable byte count. A changed size or busy project returns 409. A partial cleanup includes skipped and reclaimedBytes.
+
+POST P/backups with an empty JSON object snapshots an idle project. Poll GET /maintenance/{jobId} for stage, state, result or safe error. Only one maintenance job runs at a time. The latest 128 job statuses live in memory. After an API restart, refresh the library and backup list before retrying. GET /backups lists local archives. POST /backups/{id}/inspect checks the inventory and files. GET /backups/{id}/download verifies before sending the attachment.
+
+POST /backups/import streams a single application/octet-stream archive into local backup storage and returns the verified inventory. POST /restores with backupId creates a separate project after verification. The alternate multipart route accepts a file field up to 128 MiB including overhead. The browser uses streaming import. No client filesystem path is accepted.
+
 ## Phase 2.9 preview and export
 
 GET P/renders/{id} returns the frozen story title, revision, version, validation report, filename, preview URL, scene times and hold adjustments from the manifest, approval history and availability. A missing scene index disables scene jumps. Missing or altered media retains the render metadata with available set to false. The inline MP4 route accepts one byte range and verifies the full file before serving any part.
@@ -90,7 +98,7 @@ The generation, job status, cancel and retry routes below are implemented for lo
 
 The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and keep its nonvisual plan content identical. A changed caption or narration currently requires story approval. A later draft save leaves the running revision unchanged.
 
-Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning and maintenance routes remain outside this delivery.
+Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning remains deferred.
 
 ## Operations
 
@@ -109,7 +117,7 @@ Status includes state, stage, attempt, retries, checkpoint count, safe error cod
 | GET P/storage | none | 200 free, pinned and reclaimable bytes |
 | POST P/cache/clear | confirmed scope | 200 reclaimed bytes |
 | POST P/backups | snapshot request | 202 backup job |
-| POST /restores | multipart local backup | 202 restore job with new project ID for polling |
+| POST /restores | backupId or multipart local backup | 202 jobId, new project ID on verified completion |
 
 For restore, expose a temporary project status for polling until verified. Separate maintenance jobs from render admission. All destructive commands check ownership and explicit confirmation. Fetching catalog or bootstrap never generates remote samples.
 

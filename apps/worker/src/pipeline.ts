@@ -55,6 +55,15 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
   const {plan,pins}=result.value;
   const refs=revision.voice.recordingRefs as string[];
   if(!Array.isArray(refs) || refs.length!==plan.scenes.length) throw new PipelineError('INVALID_INPUT');
+  let frames=0,originals=0;
+  for(const id of refs){
+    const clip=await library.assets.get(projectId,id);
+    frames+=Math.ceil((clip?.sampleCount??0)/1600);
+    originals+=clip?.bytes??0;
+  }
+  const requiredBytes=(256+Math.max(1800,Math.min(2700,frames)))*1024**2+frames*3200+originals;
+  const availableBytes=store.freeBytes();
+  if(availableBytes<requiredBytes)throw new PipelineError('FAILED',0,{code:'STORAGE',requiredBytes,availableBytes});
   const {dir,cache,work}=store.workspace(projectId,c.jobId,randomUUID());
   const source=join(dir,'recordings');
   mkdirSync(source);

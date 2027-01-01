@@ -20,7 +20,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Approved |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Approved |
 | D07 | Export, previous approved download, missing or damaged master | Approved |
-| D08 | Storage, backup, restore, offline and low disk space | Drafts created, awaiting approval |
+| D08 | Storage, backup, restore, offline and low disk space | Approved |
 | D09 | Extension templates and SFX mixer, reserved for Phase 6 | Pending |
 
 ## R2 design drafts
@@ -134,7 +134,7 @@ Keep the Oxblood & Vellum shell through both steps. At 1024 px narrow the scene 
 
 ## D08 Storage and backup drafts
 
-On 2027-01-02 Stitch reported 14 new frames on the private canvas. The Studio 01 brief uses the Library header and four local tools tabs. The project stepper stays out of these screens. Each state pairs a 1440 × 1000 Desktop layout with a 390 × 844 Mobile layout. These notes describe the design intent.
+The creator approved all 14 D08 frames on 2027-01-02. The Studio 01 brief uses the Library header and four local tools tabs. The project stepper stays out of these screens. Each state pairs a 1440 × 1000 Desktop layout with a 390 × 844 Mobile layout. These notes describe the design intent.
 
 | Stitch frame | Intended behavior |
 | --- | --- |
@@ -166,3 +166,4 @@ Keep Oxblood & Vellum and use numeric labels with hatching for storage categorie
 | 2027-01-01 Studio 01 | D04.01–08, desktop and mobile, both variants boards | Oxblood & Vellum | Creator approved 2027-01-01 | 2.6–2.8 |
 | 2027-01-01 Studio 01 | D05.01–07, desktop and mobile, Recovery and Media variants | Oxblood & Vellum | Creator approved 2027-01-02 | 2.8 |
 | 2027-01-02 Studio 01 | D06.01–07 and D07.01–02, both sizes and both variants boards | Oxblood & Vellum | Creator approved 2027-01-02 | 2.9 and related Phase 4 screens |
+| 2027-01-02 Studio 01 | D08.01–06, both sizes and both variants boards | Oxblood & Vellum | Creator approved 2027-01-02 | 2.10 |

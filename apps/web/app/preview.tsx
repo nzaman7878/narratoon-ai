@@ -170,8 +170,9 @@ export function Preview({item,renderId,home}:Props){
           {problem&&<p role="alert" className="banner">{problem} <button className="link" onClick={()=>setRetry(n=>n+1)}>Reload</button></p>}
           <p role="status">{notice||(!ready&&!playbackError&&available?'Loading master…':'')}</p>
           {!available&&<div className="repair"><h2>Video unavailable</h2><p>{unavailable} Download is blocked.</p>
-            <p>Restore the original file from a backup and check again, or rebuild from the saved story and review it.</p>
+            <p>Restore a verified backup as a separate project, or rebuild from the saved story and review it.</p>
             <div className="tools"><button className="outline" onClick={()=>setRetry(n=>n+1)}>Check again</button>
+              <button className="outline" onClick={()=>{location.hash='tools/backups/'+project.id;}}>Restore backup</button>
               <button className="link" disabled={busy} onClick={restore}>Rebuild and review</button></div></div>}
           {exporting?<section>
             <h2>{file.filename}</h2>

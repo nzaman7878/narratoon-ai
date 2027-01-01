@@ -6,7 +6,7 @@
 
 [Storage startup](../packages/storage/src/index.ts) opens a direct loopback connection with buffering disabled. It pings the server, creates missing collections and indexes without dropping existing indexes, then reads or initializes the singleton media root. Server-side callers close the returned connection when finished. Keep database records, driver errors and preference paths out of browser responses and logs.
 
-[Repositories](../packages/storage/src/repositories.ts) create a draft before publishing the project pointer. Saves preserve each candidate under a new ID and update the pointer only when both the expected ID and version match a live project. A conflict leaves the candidate accessible by project and candidate ID. Reopening follows the committed pointer. The queue below manages job admission and recovery. Automated cleanup remains deferred.
+[Repositories](../packages/storage/src/repositories.ts) create a draft before publishing the project pointer. Saves preserve each candidate under a new ID and update the pointer only when both the expected ID and version match a live project. A conflict leaves the candidate accessible by project and candidate ID. Reopening follows the committed pointer. The queue below manages job admission and recovery. Cache cleanup requires explicit confirmation.
 
 [Media storage](../packages/storage/src/media.ts) accepts project-local paths in the layout below. A cache entry includes a filename under the hash directory. Writes use exclusive temporary files and publish via a same-volume hard link to prevent overwrites. Reads reject unsafe components, links, unexpected file identities and checksum mismatches. Use a private, trusted local directory with owner-only access. The project repository binds asset reads to the requested project and asset ID.
 
@@ -55,6 +55,14 @@ Support a local standalone database. Use a single atomic project update as the c
 Keep authoritative lease fields on the project alongside activeJobId and mirror them in jobs. Proposed starting values are 10 s heartbeat and 60 s lease. Use database time. Claim or reclaim with an atomic match on job ID and empty or expired lease, rotating the token. A pending publication must reconcile before reclaim. Every checkpoint records stage, input hash, artifact IDs and checksums. Recheck the lease before committing references. Lost owners can leave temporary files only.
 
 Waiting for quota and needs review retain the slot without a running lease. Release on cancellation, failure or completion. Retry requires a free slot or the same paused job. Replacing input cancels the paused operation and reserves a fresh one. Invalidate the token before stopping child processes.
+
+## Phase 2.10 maintenance
+
+A short project reservation protects cache clearing from concurrent generation or deletion. Only single-link segment files and scratch copies in completed job attempts count toward reclaimable bytes. Original recordings, checkpoints, manifests and masters remain protected. Space estimates are checked before worker staging and again during assembly.
+
+Local .narratoon archives contain a version marker, metadata length, SHA-256 digest of the inventory, JSON metadata and ordered binary blobs. Each blob carries a length and checksum in the inventory. The backup uses project-scoped records and referenced media. Preferences, filesystem paths, leases, live jobs and cache are excluded. The local backups directory is independent of project folders.
+
+Restore assigns new IDs, rewrites references and reconstructs completed render records without live claims. It checks each stored blob and decodes restored MP4s before inserting the library entry. A failed restore removes its staging records and media when possible. A process interruption can leave unpublished staging files or records.
 
 ## Disk layout and recovery
 

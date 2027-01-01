@@ -20,7 +20,7 @@ type Action={projectId:string;key:string;hash:string};
 type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
 export type Recovery={
   code:'DURATION'|'STORAGE'|'RECORDING'|'TIMING'|'ARTWORK'|'VALIDATION'|'INTEGRITY'|'REJECTED'|'VOICE';
-  sceneId?:string;frames?:number;longest?:{id:string;frames:number}[];
+  requiredBytes?:number;availableBytes?:number;sceneId?:string;frames?:number;longest?:{id:string;frames:number}[];
 };
 export class QueueError extends Error {}
 function reject(code:string):never{throw new QueueError(code);}
@@ -81,6 +81,7 @@ export function queue(db:mongo.Db){
   async function commit(p:Project,job:Job,guard:Record<string,unknown>,opts:{
     revision?:Row;render?:Row;claim?:boolean;release?:boolean;delay?:number;
   }={}){
+    if(p.cleanupUntil>new Date())reject('PROJECT_BUSY');
     const command:Command={id:randomUUID(),job,revision:opts.revision,render:opts.render};
     const fields:Record<string,unknown>={
       serial:(p.serial??0)+1,updatedAt:'$$NOW',command:{$literal:command},
@@ -92,6 +93,7 @@ export function queue(db:mongo.Db){
     if(opts.claim) Object.assign(fields,renewed,{claimOwner:job.token});
     if(opts.release) Object.assign(fields,{claimOwner:'$$REMOVE',leaseUntil:'$$REMOVE',heartbeatAt:'$$REMOVE'});
     const next=await projects.findOneAndUpdate({_id:p._id,...live,command:{$exists:false},
+      $or:[{cleanupUntil:{$exists:false}},{cleanupUntil:{$lte:new Date()}}],
       serial:p.serial??{$exists:false},...guard},[{$set:fields}],{returnDocument:'after'});
     if(!next) return false;
     await reconcile(next);
