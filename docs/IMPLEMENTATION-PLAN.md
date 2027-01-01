@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 1.5 implemented, untested |
-| Progress | 7 of 31 phases accepted (22.6%) |
-| Last completed | Phase 1.4 - assembly and master validation |
-| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
-| Next implementation | Phase 2.1 - local repositories, indexes, private paths and startup checks (not started) |
-| Blockers | Phase 1.5 remains unverified. Refresh version 1.1 template pins before assembly. |
+| Current stage | Phase 1.5 accepted |
+| Progress | 8 of 31 phases accepted (25.8%) |
+| Last completed | Phase 1.5 - segment caching and boundary transitions |
+| Current task | Phase 2.1 authorized. Creator handles manual testing. |
+| Next implementation | Phase 2.1 - local storage and startup checks |
+| Blockers | Testing and reviews remain temporarily paused. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -63,7 +63,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 1.2 | Accepted | Build hook, diagram, process flow and takeaway with versioned pins. T03, T05 | Open the internet and plant specimens with networking off. | Check labels and connectors in both examples. A missing illustration requires a reviewed fallback. |
 | 1.3 | Accepted | Implement local alignment, manual timing inputs, frame conversion and safe wrapping. T04, T08 | Use clean WAV and MP3 fixtures, including mixed script and long Hindi text. | Try overlapping times and missing alignment. Reject overlaps, accept corrected timing and keep captions within two lines. |
 | 1.4 | Accepted | Implement [assembly and validation](RENDERING-ENGINE.md), including pause limits. T04, T12 | Use final frame counts 1799, 1800, 2700 and 2701 with duration adjustment disabled. | Only 1800 and 2700 pass with matching duration, 1080 × 1920, 30 fps, H.264 and AAC. Reject corrupt or silent masters. |
-| 1.5 | Implemented, untested | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
+| 1.5 | Accepted | Hash local inputs and separate boundary transitions. T05 | Render once and retain the cache report. | Edit one router label and reorder scenes. Only affected segments or boundaries rebuild. Unchanged audio hashes match. |
 
 ### 2 · Local foundation
 
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 1.5 accepted
+
+The creator accepted [7f9bc6d](https://github.com/nzaman7878/narratoon-ai/commit/7f9bc6d0c8947f1cbf5ec860e915cf307ab23aa4) and authorized Phase 2.1. Testing and reviews remain paused. No verification result is implied by acceptance.
 
 ### 2027-01-01 - Phase 1.5 delivery - Implemented, untested
 
