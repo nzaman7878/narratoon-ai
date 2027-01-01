@@ -20,7 +20,7 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Approved |
 | D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Approved |
 | D07 | Export, previous approved download, missing or damaged master | Approved |
-| D08 | Storage, backup, restore, offline and low disk space | Pending |
+| D08 | Storage, backup, restore, offline and low disk space | Drafts created, awaiting approval |
 | D09 | Extension templates and SFX mixer, reserved for Phase 6 | Pending |
 
 ## R2 design drafts
@@ -131,6 +131,25 @@ On 2027-01-02 Stitch reported 20 new frames on the Studio 01 canvas. The brief p
 **D06 — Revision variants** covers clarification, stale proposals, changed speech, caption script, restoring a child draft, failed saves and recovery after reconnecting. **D07 — Download variants** covers checking the file, repeated downloads, missing or altered files and an unavailable earlier export.
 
 Keep the Oxblood & Vellum shell through both steps. At 1024 px narrow the scene list. Below 760 px stack the player and controls, use sheets for dialogs and keep actions above the keyboard. At 320 px wrap the filename and stack both versions of conflicting text.
+
+## D08 Storage and backup drafts
+
+On 2027-01-02 Stitch reported 14 new frames on the private canvas. The Studio 01 brief uses the Library header and four local tools tabs. The project stepper stays out of these screens. Each state pairs a 1440 × 1000 Desktop layout with a 390 × 844 Mobile layout. These notes describe the design intent.
+
+| Stitch frame | Intended behavior |
+| --- | --- |
+| D08.01 — Setup | Check local services, database, rendering tools and fonts. Show the media folder by friendly name. An unavailable optional aligner leaves manual timing available. Retry only the affected check. |
+| D08.02 — Storage | Break down disk usage by project. Separate originals, pinned assets, timings and approved exports from rebuildable cache. Confirm before clearing 1.2 GB. Preserve downloaded copies. |
+| D08.03 — Low space | Show 3.0 GB required and 2.1 GB available. Review storage leads to cleanup. Recheck capacity before returning to the paused render. Keep approved v02 safe. |
+| D08.04 — Create backup | Choose the project and local destination. Include metadata, plans, original media, pinned assets, timings, approved exports and a checksum manifest. Exclude credentials and rebuildable cache. Report success only after verification. |
+| D08.05 — Restore backup | Preview the project and inventory before restoring to a separate project. A failed integrity check blocks restore and offers Choose another backup. Open the new project only after verification. |
+| D08.06 — Diagnostics | Show stage, revision, elapsed time, reused scenes, retries, error category and a safe next action. A recoverable alignment issue links to manual timing. Keep prompts, recordings, paths and raw logs private. |
+
+**D08 — Storage variants** distinguishes internet loss from a local service interruption. It includes setup repairs, cache confirmation, partial cleanup and the return to a paused job after a successful space check.
+
+**D08 — Backup variants** separates copying from verification. It covers retry, insufficient space, rejected archives, isolated restore and verified completion.
+
+Keep Oxblood & Vellum and use numeric labels with hatching for storage categories. At 1024 px narrow the supporting notes. Below 760 px stack content and use bottom sheets. At 320 px wrap tabs and controls. Focus Cancel first in cleanup confirmation and return focus to the trigger on dismissal.
 
 ## Approval checklist
 

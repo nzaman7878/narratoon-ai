@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.9 implemented, untested |
-| Progress | 16 of 31 phases accepted (51.6%) |
-| Last completed | Phase 2.8 - story approval, generation progress and recovery |
-| Current task | D06 and D07 approved. Phase 2.9 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Current stage | Phase 2.9 accepted |
+| Progress | 17 of 31 phases accepted (54.8%) |
+| Last completed | Phase 2.9 - playback, approval and verified downloads |
+| Current task | [D08 storage and backup drafts](../design/README.md#d08-storage-and-backup-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
 | Next implementation | Phase 2.10 - storage, cleanup, backup and restore |
-| Blockers | Phase 2.10 awaits Phase 2.9 acceptance and D08 design approval. |
+| Blockers | Phase 2.10 awaits creator approval of D08. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -77,7 +77,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.6 | Accepted | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Accepted | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Accepted | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
-| 2.9 | Implemented, untested | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
+| 2.9 | Accepted | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
 | 2.10 | Planned | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
 
 ### 3 · Optional AI
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - D08 Stitch drafts
+
+Stitch reported 14 new frames on the existing private canvas. The [design handoff](../design/README.md#d08-storage-and-backup-drafts) lists six desktop and mobile pairs and two variants boards. Phase 2.10 remains planned pending creator approval. No application changes, tests or reviews were performed.
+
+### 2027-01-02 - Phase 2.9 accepted
+
+The creator accepted [eb81715](https://github.com/nzaman7878/narratoon-ai/commit/eb81715b2b95cea349d37e09d0d4dfab1fe56cb4) and authorized D08 Stitch design work. No manual results were reported. Assistant testing and reviews remain paused.
 
 ### 2027-01-02 - Phase 2.9 delivery - Implemented, untested
 
