@@ -1,9 +1,10 @@
 'use client';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Check,CloudOff,HardDrive,LoaderCircle,Plus,RotateCw,X} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,CloudOff,HardDrive,LoaderCircle,Plus,RotateCw} from 'lucide-react';
 import {bootstrap,filters,list,request,stateOf,statusText,type Filter,type Opened,type Project,type Status} from './library';
-import {Card,Modal} from './card';
+import {LocalTools} from './local-tools';
+import {Card} from './card';
 import {Storyboard} from './storyboard';
 import {Idea} from './idea';
 import {Preview} from './preview';
@@ -19,7 +20,7 @@ export default function Library(){
   const [filter,setFilter]=useState<Filter>('All');
   const [offline,setOffline]=useState(false);
   const [down,setDown]=useState(false);
-  const [setup,setSetup]=useState(false);
+  const [tools,setTools]=useState('');
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
@@ -66,6 +67,7 @@ export default function Library(){
       unsaved.current=false;
       eventUrl.current=location.href;
       setSelected(null);setEditingIdea(false);setOpenFailed(false);setProblem('');
+      setTools(/^#tools\/(setup|storage|backups|diagnostics)(?:\/[\w-]+){0,2}$/.test(location.hash)?location.hash.slice(7):'');
       setAddress(/^#project\/([\w-]+(?:\/(?:job|draft|render)(?:\/[\w.-]+)?)?)$/.exec(location.hash)?.[1]??'');
       heading.current?.focus();
     };
@@ -153,17 +155,18 @@ export default function Library(){
           <path fill="var(--copper)" d="M18 1.5V9h7.5Z"/><path fill="var(--paper)" d="M10 11v11l9-5.5Z"/>
         </svg>Narratoon
       </button>
-      <nav><button className="storage" onClick={()=>setSetup(true)} title="Storage and settings" aria-label="Storage and settings"><HardDrive/><span>Storage</span></button>
+      <nav><button className="storage" onClick={()=>{location.hash='tools/storage';}} title="Storage and settings" aria-label="Storage and settings"><HardDrive/><span>Storage</span></button>
         {!route && <button className={empty?'outline duplicate':'primary compact'} disabled={busy||!projects||down}
           aria-label="Create video" onClick={()=>create()}><Plus/><span>Create video</span></button>}
       </nav>
     </div></header>
-    <main className="container">
+    {tools?<LocalTools address={tools} projects={projects??[]} home={home} down={down} offline={offline}
+      refresh={()=>refresh(true)}/>:<main className="container">
       {route && <button className="link back" onClick={home}><ArrowLeft/>Your videos</button>}
       <h1 tabIndex={-1} ref={heading}>{route?selected?.project.title??'Project':'Your videos'}</h1>
       {problem && <p className="banner" role="alert">{problem}</p>}
       {offline && !down && <p className="banner"><CloudOff/>Offline. Local work and saved downloads are available.</p>}
-      {!!projects && status.freeBytes<256*1024*1024 && <div className="banner">Local storage is low.<button className="link" onClick={()=>setSetup(true)}>Check storage</button></div>}
+      {!!projects && status.freeBytes<256*1024*1024 && <div className="banner">Local storage is low.<button className="link" onClick={()=>{location.hash='tools/storage';}}>Check storage</button></div>}
       {route?openFailed?<div role="alert" className="banner">Couldn’t open this project.<button className="link" onClick={home}>Return to library</button></div>
         :selected?<section className="project">
           <p className="state"><Check/>Saved · {statusText(selected.project)}</p>
@@ -174,7 +177,7 @@ export default function Library(){
       {down && (projects?<div className="banner" role="alert">Couldn’t refresh the library. Showing the last saved list. {retry}</div>:
         <section className="center"><HardDrive size={44}/><h2>We couldn’t open your local library</h2>
           <p>Make sure the local service and MongoDB are running, then try again.</p>
-          {retry}<button className="link" onClick={()=>setSetup(true)}>Check local setup</button></section>)}
+          {retry}<button className="link" onClick={()=>{location.hash='tools/setup';}}>Check local setup</button></section>)}
       {projects?.length?<div role="group" aria-label="Filter projects" className="filters">
         {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}
       </div>:null}
@@ -201,13 +204,7 @@ export default function Library(){
           }}/>)}
       </section>}
       </>}
-    </main>
-    {setup && <Modal title="Local storage" close={()=>setSetup(false)}>
-      <div className="row"><h2>Local storage</h2><button className="icon" aria-label="Close" onClick={()=>setSetup(false)}><X/></button></div>
-      <p>{!projects||down?'Start MongoDB and the local API. Check that the media folder is connected and writable.':
-        (status.freeBytes/1024**3).toFixed(1)+' GB available on your local media drive.'}</p>
-      <footer><button className="outline" onClick={()=>{setSetup(false);void refresh(true);}}>Refresh library</button></footer>
-    </Modal>}
+    </main>}
     <div role="status" className={notice?'toast':''}>{notice}</div>
   </>;
 }

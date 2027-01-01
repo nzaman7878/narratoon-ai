@@ -2,6 +2,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {parseEnv} from 'node:util';
 import {createConnection} from 'mongoose';
+import {maintenance} from './maintenance.js';
 import {deletions} from './deletion.js';
 import {queue} from './queue.js';
 import {models} from './models.js';
@@ -67,7 +68,7 @@ export async function openStorage(){
     stage='DATABASE';
     const jobs=queue(db.db!);
     await jobs.recover();
-    return {deletions:deletions(db.db!,media),freeBytes:media.readiness,jobs,workspace:media.workspace,library:repositories(tables,media),availableBytes,close:()=>db.close()};
+    return {maintenance:maintenance(db.db!,tables,media),deletions:deletions(db.db!,media),freeBytes:()=>media.capacity().freeBytes,jobs,workspace:media.workspace,library:repositories(tables,media),availableBytes,close:()=>db.close()};
   } catch {
     await db.close().catch(()=>{});
     throw new StartupError(stage);

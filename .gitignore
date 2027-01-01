@@ -47,6 +47,7 @@ storageState*.json
 *.bak
 /artifacts/
 /backups/
+*.narratoon
 /recordings/
 /screenshots/
 /traces/

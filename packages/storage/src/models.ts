@@ -19,7 +19,7 @@ export function models(db:Connection){
     lastLanguage:language,lastCaptionScript:captionScript,lastVoiceId:String,disclosureVersion:String},options);
   const projects=new Schema({...base,title:text,notes:{type:String,default:''},draftId:text,draftVersion:count,
     language,captionScript,approvedRevisionId:String,lastGoodRenderId:String,latestApprovedExportId:String,
-    activeJobId:String,serial:integer,revisionCounter:integer,runnable:Boolean,
+    cleanupOwner:String,cleanupUntil:Date,activeJobId:String,serial:integer,revisionCounter:integer,runnable:Boolean,
     readyAt:Date,claimOwner:String,heartbeatAt:Date,leaseUntil:Date,deletingAt:Date,command:Schema.Types.Mixed},options);
   projects.index({runnable:1,readyAt:1,leaseUntil:1});
   projects.index({updatedAt:-1,_id:-1});

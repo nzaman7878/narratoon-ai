@@ -1,0 +1,34 @@
+.localTools{padding-top:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.localTools .row,.localTools nav,.localTools .utilityLine{flex-wrap:wrap}
+.localTools nav{margin:18px 0 24px;border-bottom:1px solid var(--rule);gap:8px}
+.localTools nav button{border-radius:8px 8px 0 0;border-bottom:3px solid transparent}
+.localTools nav [aria-current]{color:var(--wine);background:var(--rose);border-color:var(--wine)}
+.localTools section{padding:24px;border-radius:12px;border:1px solid var(--rule);background:var(--paper);margin-bottom:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-content:start}
+.localTools section>button{justify-self:start}
+.localTools h2{font:600 22px/30px 'Source Sans 3',sans-serif}
+.localTools h3{margin:10px 0 0}
+.localTools section p{color:var(--muted)}
+.localTools .utilityLine,.archive{padding-top:14px;border-top:1px solid var(--rule)}
+.utilityLine{display:flex;align-items:center;gap:8px 20px;justify-content:space-between}
+.utilityLine>div{flex:1 1 280px}
+.utilityLine .state{margin-left:auto}
+.localTools summary,.archive a{color:var(--wine);cursor:pointer;padding:10px 0;min-height:44px}
+.archive a{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.archive svg{width:18px}
+.localTools .drive{background:var(--recess);height:22px;overflow:hidden;border-radius:5px}
+.localTools .drive div{height:100%;background:repeating-linear-gradient(120deg,var(--ink) 0 6px,var(--copper) 6px 8px)}
+.backupColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.localTools label{display:grid;gap:6px;font-weight:600;max-width:480px}
+.localTools select{width:100%;min-width:0;min-height:44px;border-radius:8px;border:1px solid var(--edge);font:inherit;background:var(--paper);color:var(--ink);padding:8px}
+.localTools :is(select,summary,a):focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+@media(max-width:759px){
+ .container.localTools{width:calc(100% - 32px)}
+ .backupColumns{grid-template-columns:minmax(0,1fr);gap:0}
+ .localTools section{padding:16px}
+ .localTools nav{gap:4px;display:grid;grid-template-columns:1fr 1fr}
+ .localTools nav button{padding:0 6px}
+ .localTools .utilityLine>div{flex-basis:100%}
+ .localTools .utilityLine .state{margin-left:0}
+ .localTools section>button{justify-self:stretch}
+ .localTools dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0}
+}

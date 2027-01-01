@@ -1,3 +1,4 @@
+import {storageRoutes} from './storage.js';
 import {exportRoutes} from './exports.js';
 import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
@@ -146,6 +147,7 @@ export function application(storage:Store){
     res.status(202).json({jobId,state:'DELETING'});
     void storage.deletions.resume().catch(()=>{});
   });
+  storageRoutes(api,storage,post);
   exportRoutes(api,storage,post);
   api.get('/projects',async(req,res)=>{
     const q=page.extend({filter:z.string().trim().max(200).default('')}).parse(req.query);
