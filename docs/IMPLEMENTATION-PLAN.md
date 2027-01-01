@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.3 implemented, untested |
-| Progress | 10 of 31 phases accepted (32.3%) |
-| Last completed | Phase 2.2 - local HTTP contracts |
-| Current task | Creator handles manual testing. Automated testing and reviews remain paused. |
-| Next implementation | Phase 2.4 - library and project shell after Phase 2.3 acceptance and D00.01 / D01 approval |
-| Blockers | Phase 2.3 is unverified. The first application UI phase requires approved shared components and library designs. |
+| Current stage | Phase 2.3 accepted |
+| Progress | 11 of 31 phases accepted (35.5%) |
+| Last completed | Phase 2.3 - durable jobs, worker leases and recovery |
+| Current task | Prepare D00.01 and D01 Stitch designs. Testing and reviews remain paused. |
+| Next implementation | Phase 2.4 - library and project shell (not started) |
+| Blockers | D00.01 and D01 require creator approval before UI implementation. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -71,7 +71,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | --- | --- | --- | --- | --- |
 | 2.1 | In progress | Add [repositories](DATABASE-SCHEMA.md), indexes, private paths and startup checks. T16 | Use disposable local MongoDB and a temporary media root. | Restart after saving. Recover the project and reject out-of-root files. Verify no secrets in logs. |
 | 2.2 | Accepted | Implement [HTTP contracts](API-SPECIFICATION.md) for bootstrap, catalog, drafts, assets and revisions. T13, T16 | Use local test requests with two clients on the same draft. | Reject the stale save and wrong origin. Preserve both edits for review. |
-| 2.3 | Implemented, untested | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
+| 2.3 | Accepted | Add admission, idempotency, cancellation, leases and restart recovery. T10, T11 | Use a disposable queued project and the interruption test harness. | Submit twice, interrupt a stage and resume. Only one job publishes. A stale or cancelled attempt cannot publish. |
 | 2.4 | Planned | Implement approved shell, empty state, filters and project actions. D01, T01 | Start with an empty test library, then load sample projects. | Create, reopen, filter and rename. Cancel deletion, then confirm on a sample. Other projects and downloads remain intact. |
 | 2.5 | Planned | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Planned | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - Phase 2.3 accepted
+
+The creator accepted [53b4b41](https://github.com/nzaman7878/narratoon-ai/commit/53b4b41fe41a410e360915b578aff09fec0357ee) and authorized D00.01 and D01 design work only. Testing and reviews remain paused. No verification result is implied by acceptance.
 
 ### 2027-01-01 - Phase 2.3 delivery - Implemented, untested
 
