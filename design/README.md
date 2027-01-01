@@ -4,7 +4,7 @@
 
 [Open the screen-by-screen prompts](stitch-prompts/README.md) or [use the offline copy tool](stitch-prompts/picker.html). Start with D00.01, then design one screen at a time. The [complete Stitch prompt](STITCH-PROMPT.md) remains the reference for the full workflow.
 
-**D00.01 and D01 drafts available.** The creator chooses the visual direction in Stitch. No palette or screen has been selected. The color sheet is for comparison only. Exclude green from buttons, selection, focus, charts and status indicators in the app.
+**D00.01, D01 and Oxblood & Vellum approved on 2027-01-01.** Later screens still need creator approval. Exclude green from buttons, selection, focus, charts and status indicators in the app.
 
 ## How to hand off the design
 
@@ -12,8 +12,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 
 | ID | Screens and states to review together | Status |
 | --- | --- | --- |
-| D00.01 | Shared components and correction sheet | R2 draft |
-| D01 | Library, empty state, filters, project menu and deletion confirmation | R2 draft |
+| D00.01 | Shared components and correction sheet | Approved with R2 |
+| D01 | Library, empty state, filters, project menu and deletion confirmation | Approved with R2 |
 | D02 | Idea, notes, brainstorming, manual path, provider disclosure | Pending |
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Pending |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Pending |
@@ -48,4 +48,4 @@ Use the original 1440 and 390 layouts as the main references. At 1024 px use two
 
 | Version or export | Stitch references | Selected colors | Creator decision and date | Affected phases |
 | --- | --- | --- | --- | --- |
-| 2027-01-01 R2 draft | D00.01-R2 and D01.01-R2 through D01.05-R2 | Unselected | No approval recorded | 2.4 and shared controls |
+| 2027-01-01 Studio 01 + R2 | D00.01 and D01.01 through D01.05 including R2 | Oxblood & Vellum | Creator approved 2027-01-01 | 2.4 and shared controls |

@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | D00.01 and D01 - R2 Stitch drafts created |
+| Current stage | D00.01 and D01 approved |
 | Progress | 11 of 31 phases accepted (35.5%) |
 | Last completed | Phase 2.3 - durable jobs, worker leases and recovery |
-| Current task | Design handoff recorded. Testing and reviews remain paused. |
-| Next implementation | Phase 2.4 - library and project shell (not started) |
-| Blockers | Creator selection of the palette and approval of D00.01 and D01 remain open. |
+| Current task | Phase 2.4 authorized. Oxblood & Vellum selected. |
+| Next implementation | Phase 2.4 - library and project shell |
+| Blockers | Testing and reviews remain temporarily paused. |
 | Last updated | 2027-01-01 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -152,6 +152,10 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-01 - D00.01 and D01 approved
+
+The creator approved the shared components, library designs including the [R2 additions](https://github.com/nzaman7878/narratoon-ai/commit/6027f3020d19d555e705252e2670f082525a4cf2) and Oxblood & Vellum. Phase 2.4 is authorized. Testing and reviews remain paused.
 
 ### 2027-01-01 - D00.01 and D01 Stitch drafts - R2
 
