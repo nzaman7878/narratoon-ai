@@ -2,6 +2,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {parseEnv} from 'node:util';
 import {createConnection} from 'mongoose';
+import {queue} from './queue.js';
 import {models} from './models.js';
 import {privateMedia} from './media.js';
 import {repositories} from './repositories.js';
@@ -62,7 +63,10 @@ export async function openStorage(){
       const saved=await tables.preferences.findById('local').lean().exec();
       if(saved?.mediaRoot!==path) throw new StartupError(stage);
     }
-    return {library:repositories(tables,media),availableBytes,close:()=>db.close()};
+    stage='DATABASE';
+    const jobs=queue(db.db!);
+    await jobs.recover();
+    return {jobs,workspace:media.workspace,library:repositories(tables,media),availableBytes,close:()=>db.close()};
   } catch {
     await db.close().catch(()=>{});
     throw new StartupError(stage);

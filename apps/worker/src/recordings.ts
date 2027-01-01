@@ -5,12 +5,12 @@ import {z} from 'zod';
 const identity=z.object({manifest:z.object({sceneId:z.string()})});
 
 // Numbered folders are storage slots. The timeline owns the scene identity.
-export function recordings(){
+export function recordings(root='recordings'){
   const folders=new Map<string,string>();
   const occupied=new Set<string>();
-  for(const entry of readdirSync('recordings',{withFileTypes:true})){
+  for(const entry of readdirSync(root,{withFileTypes:true})){
     if(!entry.isDirectory() || !/^[1-9][0-9]*$/.test(entry.name)) continue;
-    const folder=join('recordings',entry.name);
+    const folder=join(root,entry.name);
     const file=join(folder,'timeline.json');
     if(!existsSync(file)) continue;
     const {sceneId}=identity.parse(JSON.parse(readFileSync(file,'utf8'))).manifest;

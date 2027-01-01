@@ -1,0 +1,52 @@
+import type {Router,Request} from 'express';
+import {createHash} from 'node:crypto';
+import {z} from 'zod';
+import {approve} from '../../../packages/contracts/src/index.js';
+import {catalog} from '../../../packages/visuals/src/registry.js';
+import {QueueError} from '../../../packages/storage/src/queue.js';
+import {id,Problem,type Store} from './http.js';
+
+const generation=z.strictObject({draftId:id,draftVersion:z.int().positive(),
+  approval:z.enum(['story','variant']),storyApprovalId:id.optional()});
+
+function action(req:Request,body:unknown){
+  const hash=createHash('sha256').update(JSON.stringify([req.path,body])).digest('hex');
+  return {projectId:id.parse(req.params.project),key:req.get('Idempotency-Key')!,hash};
+}
+
+export function jobRoutes(api:Router,store:Store){
+  const {jobs}=store;
+  api.post('/projects/:project/generations',async(req,res)=>{
+    const body=generation.parse(req.body);
+    const request=action(req,body);
+    const tag=req.get('If-Match');
+    if(!tag) throw new Problem(428,'PRECONDITION_REQUIRED');
+    if(tag!=='"'+body.draftId+':'+body.draftVersion+'"') throw new Problem(400,'INVALID_ETAG');
+    try{
+      const reply=await jobs.admit({...request,...body},plan=>{
+        const result=approve(plan,catalog);
+        if(!result.ok) throw new Problem(422,result.errors[0]!.code,{field:result.errors[0]!.field});
+        return result.value;
+      });
+      res.status(202).json(reply);
+    }catch(error){
+      if(error instanceof QueueError && error.message==='STALE_DRAFT'){
+        const current=await store.library.projects.open(request.projectId);
+        if(!current) throw new Problem(404,'UNKNOWN_RESOURCE');
+        const {draftId,draftVersion}=current.project;
+        throw new Problem(412,'STALE_DRAFT',{current:{draftId,draftVersion}});
+      }
+      throw error;
+    }
+  });
+  api.get('/projects/:project/jobs/:job',async(req,res)=>{
+    res.json(await jobs.status(id.parse(req.params.project),id.parse(req.params.job)));
+  });
+  for(const kind of ['cancel','retry'] as const){
+    api.post('/projects/:project/jobs/:job/'+kind,async(req,res)=>{
+      const body=z.strictObject({}).parse(req.body??{});
+      const reply=await jobs.control(action(req,body),id.parse(req.params.job),kind);
+      res.status(kind==='retry'?202:200).json(reply);
+    });
+  }
+}

@@ -1,0 +1,254 @@
+import {createHash,randomUUID} from 'node:crypto';
+import type {mongo} from 'mongoose';
+import type {Approval} from '../../contracts/src/index.js';
+
+type Row={_id:string;[key:string]:any};
+type Receipt={key:string;hash:string;reply:Reply};
+type Reply={jobId:string;revisionId:string;state:string};
+export type Artifact={id:string;checksum:string};
+export type Checkpoint={stage:string;inputHash:string;artifacts:Artifact[]};
+type Job=Row & {
+  projectId:string;revisionId:string;operationKey:string;requestHash:string;
+  state:string;stage:string;attempt:number;receipts:Receipt[];checkpoints:Checkpoint[];
+  inputHash:string;retries:number;
+};
+type Project=Row & {command?:Command;serial?:number};
+type Command={id:string;job:Job;revision?:Row;render?:Row};
+export type Claim={projectId:string;jobId:string;owner:string;revisionId:string;
+  inputHash:string;checkpoints:Checkpoint[]};
+type Action={projectId:string;key:string;hash:string};
+type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
+export class QueueError extends Error {}
+function reject(code:string):never{throw new QueueError(code);}
+const live={deletingAt:{$exists:false}};
+const validLease={$expr:{$gt:['$leaseUntil','$$NOW']}};
+const expired={$expr:{$lte:[{$ifNull:['$leaseUntil',new Date(0)]},'$$NOW']}};
+const renewed={heartbeatAt:'$$NOW',leaseUntil:{$add:['$$NOW',60000]}};
+const terminal=['COMPLETED','FAILED','CANCELLED'];
+
+export function queue(db:mongo.Db){
+  const projects=db.collection<Project>('projects');
+  const jobs=db.collection<Job>('jobs');
+  const revisions=db.collection<Row>('revisions');
+  const renders=db.collection<Row>('renders');
+
+  // The project CAS commits the intent. Mirroring can be repeated after a crash.
+  async function reconcile(p:Project){
+    if(!p.command) return;
+    const {id,job,revision,render}=p.command;
+    if(revision) await revisions.updateOne({_id:revision._id},{$setOnInsert:revision},{upsert:true});
+    if(render) await renders.updateOne({_id:render._id},{$setOnInsert:render},{upsert:true});
+    const serial=p.serial!;
+    const snapshot={...job,serial,updatedAt:p.updatedAt,leaseUntil:p.leaseUntil,heartbeatAt:p.heartbeatAt};
+    try{
+      await jobs.replaceOne({_id:job._id,projectId:p._id,serial:{$lt:serial}},snapshot,{upsert:true});
+    }catch(error){
+      // A concurrent reconciler may already have installed this or a later snapshot.
+      if((error as {code?:number}).code!==11000 ||
+        !await jobs.findOne({_id:job._id,projectId:p._id,serial:{$gte:serial}})) throw error;
+    }
+    const set:Record<string,string>={};
+    if(revision) set.approvedRevisionId=revision._id;
+    if(render) set.lastGoodRenderId=render._id;
+    await projects.updateOne({_id:p._id,'command.id':id},{$set:set,$unset:{command:''}});
+  }
+
+  async function recover(){
+    for await(const project of projects.find({command:{$exists:true}})) await reconcile(project);
+  }
+
+  async function current(projectId:string):Promise<Project>{
+    for(;;){
+      const p=await projects.findOne({_id:projectId,...live});
+      if(!p) return reject('UNKNOWN_RESOURCE');
+      if(!p.command) return p;
+      await reconcile(p);
+    }
+  }
+
+  async function commit(p:Project,job:Job,guard:Record<string,unknown>,opts:{
+    revision?:Row;render?:Row;claim?:boolean;release?:boolean;delay?:number;
+  }={}){
+    const command:Command={id:randomUUID(),job,revision:opts.revision,render:opts.render};
+    const fields:Record<string,unknown>={
+      serial:(p.serial??0)+1,updatedAt:'$$NOW',command:{$literal:command},
+      activeJobId:terminal.includes(job.state)?'$$REMOVE':job._id,
+      runnable:job.state==='QUEUED' || !!job.token,
+      readyAt:{$add:['$$NOW',opts.delay??0]},
+    };
+    if(opts.revision) fields.revisionCounter=opts.revision.number;
+    if(opts.claim) Object.assign(fields,renewed,{claimOwner:job.token});
+    if(opts.release) Object.assign(fields,{claimOwner:'$$REMOVE',leaseUntil:'$$REMOVE',heartbeatAt:'$$REMOVE'});
+    const next=await projects.findOneAndUpdate({_id:p._id,...live,command:{$exists:false},
+      serial:p.serial??{$exists:false},...guard},[{$set:fields}],{returnDocument:'after'});
+    if(!next) return false;
+    await reconcile(next);
+    return true;
+  }
+
+  async function replay({projectId,key,hash}:Action){
+    const prior=await jobs.findOne({projectId,'receipts.key':key});
+    const receipt=prior?.receipts.find(r=>r.key===key);
+    if(receipt && receipt.hash!==hash) reject('KEY_REUSED');
+    return receipt?.reply;
+  }
+  function remember(job:Job,action:Action){
+    const reply={jobId:job._id,revisionId:job.revisionId,state:job.state};
+    job.receipts.push({key:action.key,hash:action.hash,reply});
+    return reply;
+  }
+
+  async function admit(action:Generation,freeze:(plan:unknown)=>Approval){
+    const {projectId,draftId,draftVersion,approval}=action;
+    for(;;){
+      const p=await current(projectId);
+      const prior=await replay(action);
+      if(prior) return prior;
+      if(p.draftId!==draftId || p.draftVersion!==draftVersion) reject('STALE_DRAFT');
+      if(p.activeJobId) reject('PROJECT_BUSY');
+      const draft=await db.collection<Row>('drafts').findOne({_id:draftId,projectId,version:draftVersion});
+      if(!draft) return reject('UNKNOWN_RESOURCE');
+      const {plan,pins}=freeze(draft.plan);
+      const id=randomUUID(),revisionId=randomUUID(),now=new Date();
+      const storyApprovalId=approval==='story'?revisionId:action.storyApprovalId;
+      if(approval==='variant'){
+        const story=await revisions.findOne({projectId,_id:storyApprovalId,kind:'story'});
+        // Only a purely visual change may reuse an approved story.
+        const storyText=(s:Approval['plan'])=>JSON.stringify({...s,scenes:s.scenes.map(
+          ({objects,animations,template,...content})=>content)});
+        if(!story || !storyApprovalId || storyText(story.plan)!==storyText(plan)) reject('APPROVAL_REQUIRED');
+      }
+      const voice={...draft.voice,recordingRefs:draft.recordingRefs??[]};
+      const mix={manualTiming:draft.manualTiming??{}};
+      const inputHash=createHash('sha256').update(JSON.stringify({plan,pins,mix,voice})).digest('hex');
+      const last=await revisions.findOne({projectId},{sort:{number:-1}});
+      const common={projectId,schemaVersion:1,createdAt:now,updatedAt:now,inputHash};
+      const revision={...common,_id:revisionId,number:Math.max(p.revisionCounter??0,last?.number??0)+1,
+        plan,pins,voice,mix,kind:approval,storyApprovalId,approvedAt:now,parentRevisionId:draft.parentRevisionId,
+        language:plan.language,captionScript:plan.captionScript};
+      const job:Job={...common,_id:id,revisionId,kind:'generation',operationKey:action.key,
+        requestHash:action.hash,draftRef:{draftId,draftVersion},state:'QUEUED',stage:'QUEUED',
+        attempt:0,retries:0,receipts:[],checkpoints:[]};
+      const reply=remember(job,action);
+      if(await commit(p,job,{draftId,draftVersion,activeJobId:{$exists:false}},{revision,release:true})) return reply;
+    }
+  }
+
+  async function lookup(projectId:string,jobId:string){
+    const job=await jobs.findOne({_id:jobId,projectId});
+    if(!job) return reject('UNKNOWN_RESOURCE');
+    return job;
+  }
+
+  async function control(action:Action,jobId:string,kind:'cancel'|'retry'){
+    for(;;){
+      const p=await current(action.projectId);
+      const prior=await replay(action);
+      if(prior) return prior;
+      const job=await lookup(p._id,jobId);
+      if(kind==='cancel' && terminal.includes(job.state))
+        return {jobId,revisionId:job.revisionId,state:job.state};
+      if(p.activeJobId && p.activeJobId!==jobId) reject('PROJECT_BUSY');
+      if(kind==='retry' && !['WAITING_FOR_QUOTA','FAILED','NEEDS_REVIEW'].includes(job.state))
+        reject('NOT_RETRYABLE');
+      if(kind==='retry' && job.error==='INVALID_INPUT') reject('NOT_RETRYABLE');
+      delete job.token;
+      delete job.workerId;
+      if(kind==='cancel'){
+        job.state='CANCELLED';
+        job.cancelledAt=new Date();
+      }else{
+        job.state='QUEUED';
+        job.retries=0;
+        delete job.error;
+        delete job.retryAfterMs;
+      }
+      const reply=remember(job,action);
+      if(await commit(p,job,{},{release:true})) return reply;
+    }
+  }
+
+  async function claim(workerId:string):Promise<Claim|null>{
+    await recover();
+    const eligible={...live,runnable:true,command:{$exists:false},$and:[expired,{$expr:{$lte:['$readyAt','$$NOW']}}]};
+    const p=await projects.findOne(eligible,{sort:{readyAt:1}});
+    if(!p) return null;
+    const job=await lookup(p._id,p.activeJobId);
+    const owner=randomUUID();
+    Object.assign(job,{workerId,token:owner,state:'PREPARING',stage:'PREPARING',attempt:job.attempt+1});
+    delete job.error;
+    delete job.retryAfterMs;
+    if(!await commit(p,job,{...eligible,activeJobId:job._id},{claim:true})) return null;
+    return {owner,jobId:job._id,projectId:p._id,revisionId:job.revisionId,
+      inputHash:job.inputHash,checkpoints:job.checkpoints};
+  }
+
+  const fence=(c:Claim)=>({...live,_id:c.projectId,activeJobId:c.jobId,claimOwner:c.owner,...validLease});
+  async function heartbeat(c:Claim){
+    const p=await projects.findOneAndUpdate(fence(c),[{$set:renewed}],{returnDocument:'after'});
+    if(!p) return false;
+    await jobs.updateOne({_id:c.jobId,projectId:c.projectId,token:{$eq:c.owner}},
+      {$max:{heartbeatAt:p.heartbeatAt,leaseUntil:p.leaseUntil}});
+    return true;
+  }
+
+  async function change(c:Claim,modify:(job:Job)=>{release?:boolean;delay?:number;render?:Row}){
+    const p=await current(c.projectId);
+    if(p.claimOwner!==c.owner || p.activeJobId!==c.jobId) reject('CLAIM_LOST');
+    const job=await lookup(c.projectId,c.jobId);
+    if(job.token!==c.owner || job.inputHash!==c.inputHash) reject('CLAIM_LOST');
+    const opts=modify(job);
+    if(opts.release){delete job.token;delete job.workerId;}
+    if(!await commit(p,job,fence(c),opts)) reject('CLAIM_LOST');
+  }
+
+  function checkpoint(c:Claim,stage:string,artifacts:Artifact[]){
+    return change(c,job=>{
+      job.stage=job.state=stage;
+      const index=job.checkpoints.findIndex(x=>x.stage===stage);
+      if(index>=0) job.checkpoints.splice(index);
+      job.checkpoints.push({stage,artifacts,inputHash:c.inputHash});
+      return {};
+    });
+  }
+
+  function pause(c:Claim,reason:'DAILY_QUOTA'|'TRANSIENT'|'INVALID_INPUT'|'NEEDS_REVIEW'|'FAILED',retryAfterMs=0){
+    return change(c,job=>{
+      job.error=reason;
+      if(reason==='TRANSIENT' && job.retries<2){
+        const delay=Math.max(Math.ceil(retryAfterMs),1000*2**job.retries);
+        job.retries++;
+        job.state='QUEUED';
+        job.retryAfterMs=delay;
+        return {release:true,delay};
+      }
+      job.state=reason==='DAILY_QUOTA'?'WAITING_FOR_QUOTA':
+        reason==='NEEDS_REVIEW' || reason==='INVALID_INPUT'?'NEEDS_REVIEW':'FAILED';
+      return {release:true};
+    });
+  }
+
+  function publish(c:Claim,asset:Artifact,manifestId:string,validation:Record<string,unknown>){
+    return change(c,job=>{
+      const last=job.checkpoints.at(-1);
+      if(job.state!=='VALIDATING' || last?.stage!=='VALIDATING' ||
+         !last.artifacts.some(a=>a.id===asset.id && a.checksum===asset.checksum) ||
+         !last.artifacts.some(a=>a.id===manifestId)) reject('UNVERIFIED_OUTPUT');
+      const now=new Date(),renderId=randomUUID();
+      const render={_id:renderId,projectId:c.projectId,revisionId:c.revisionId,jobId:c.jobId,
+        schemaVersion:1,createdAt:now,updatedAt:now,assetId:asset.id,manifestId,
+        checksum:asset.checksum,validation,profile:'master',availability:'AVAILABLE'};
+      job.state=job.stage='COMPLETED';
+      job.resultRef={renderId};
+      return {release:true,render};
+    });
+  }
+  return {recover,admit,control,claim,heartbeat,checkpoint,pause,publish,
+    async status(projectId:string,jobId:string){
+      await current(projectId);
+      const job=await lookup(projectId,jobId);
+      return {jobId,revisionId:job.revisionId,state:job.state,stage:job.stage,attempt:job.attempt,
+        retries:job.retries,checkpointCount:job.checkpoints.length,error:job.error,
+        retryAfterMs:job.retryAfterMs,renderId:job.resultRef?.renderId};
+    }};
+}

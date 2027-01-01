@@ -1,3 +1,4 @@
+import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
 import {readDraft} from '../../../packages/contracts/src/index.js';
@@ -180,6 +181,7 @@ export function application(storage:Store){
     });
   });
   recordings(api,storage,post);
+  jobRoutes(api,storage);
   app.use('/api/v1',api);
   app.use(()=>missing());
   app.use(errors);

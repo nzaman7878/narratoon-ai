@@ -99,5 +99,14 @@ export function privateMedia(root:string){
     const disk=statfsSync(base);
     return disk.bavail*disk.bsize;
   }
-  return {read,put,readiness};
+  function workspace(projectId:string,jobId:string,owner:string){
+    const work='work/'+opaque(jobId)+'/'+opaque(owner);
+    const dir=resolve(locate(projectId,work+'/entry',true),'..');
+    const cache=join(base,'projects',projectId,'cache');
+    directory(cache,true);
+    const segments=join(cache,'segments');
+    directory(segments,true);
+    return {dir,work,cache:segments};
+  }
+  return {read,put,readiness,workspace};
 }

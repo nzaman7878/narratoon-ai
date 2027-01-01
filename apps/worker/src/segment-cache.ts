@@ -2,7 +2,7 @@ import {copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync}
 import {join} from 'node:path';
 import {fingerprint,validateSegment} from './master.js';
 
-const root=join('renders','segment-cache-v1');
+const defaultRoot=join('renders','segment-cache-v1');
 export type Piece={
   kind:'scene'|'hold'|'transition';
   frames:number;
@@ -16,7 +16,7 @@ export type CacheEntry=Piece & {
 };
 
 export async function materialize(piece:Piece,position:number,output:string,
-  render:()=>Promise<void>):Promise<CacheEntry>{
+  render:()=>Promise<void>,root=defaultRoot):Promise<CacheEntry>{
   mkdirSync(root,{recursive:true});
   const video=join(root,piece.key+'.mp4');
   const meta=join(root,piece.key+'.json');

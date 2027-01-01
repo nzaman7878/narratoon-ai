@@ -6,13 +6,13 @@
 
 The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with the prefix `/api/v1`. The current origin is `http://127.0.0.1:4317`. Use this exact host and origin. Reads can omit Origin. All writes require it. Bootstrap returns `sessionToken` for the write header. Sessions expire after eight hours, restart or eviction beyond 256 active sessions. No cross-origin access is enabled.
 
-This phase covers library and editor routes below except deletion jobs. The job and maintenance routes remain planned. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
+This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Maintenance routes remain planned. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
 
 - Use `application/json` for write bodies up to 2 MiB. Send disclosure acceptance as `{"version":"1"}`. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
 - A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
 - Project lists accept a case-insensitive title filter. Pass nextCursor as cursor. Page sizes default to 25 with a maximum of 100. Revision lists use the same cursor convention.
 - POST assets as multipart fields `file` and `role` with role `recording`. The request limit is 32 MiB including multipart overhead. Audio must decode locally as non-silent WAV or MP3 up to 90 seconds. Original filenames are discarded. GET supports a single byte range. Extension effects remain deferred.
-- Successful POST responses and in-flight requests share a bounded, process-local replay map for up to 1,024 keys. A different path, payload or draft precondition with the same key returns 409. After a restart or eviction, reconcile the library before retrying. Durable job admission and restart recovery follow in Phase 2.3.
+- Successful POST responses and in-flight requests share a bounded, process-local replay map for up to 1,024 keys. A different path, payload or draft precondition with the same key returns 409. After a restart or eviction, reconcile the library before retrying. The generation commands below use database-backed receipts independently of this map.
 
 ## Transport
 
@@ -37,6 +37,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | POST P/assets | multipart file and role recording or extension effect | 201 validated asset ID, checksum, duration |
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
+
+## Phase 2.3 generation jobs
+
+The generation, job status, cancel and retry routes below are implemented for local recordings. Use the header rules above. Store a fresh operation key per POST action. Keys for generation commands are scoped by project. A duplicate generation returns the original accepted job and revision IDs before checking whether the draft pointer has moved. A changed payload, target or action for the same key returns 409. The body draft pointer must match the quoted If-Match header.
+
+The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and keep its nonvisual plan content identical. A changed caption or narration currently requires story approval. A later draft save leaves the running revision unchanged.
+
+Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning, render streaming, export approval and maintenance routes remain outside this delivery.
 
 ## Operations
 
