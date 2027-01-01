@@ -18,8 +18,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Approved |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Approved |
-| D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Drafts created, awaiting approval |
-| D07 | Export, previous approved download, missing or damaged master | Drafts created, awaiting approval |
+| D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Approved |
+| D07 | Export, previous approved download, missing or damaged master | Approved |
 | D08 | Storage, backup, restore, offline and low disk space | Pending |
 | D09 | Extension templates and SFX mixer, reserved for Phase 6 | Pending |
 
@@ -112,7 +112,7 @@ Phase 2.8 covers local generation and recovery. Provider quota and rejection des
 
 ## D06 Preview and D07 Export drafts
 
-On 2027-01-02 Stitch reported 20 new frames on the Studio 01 canvas. The brief pairs each state below with a **Desktop** (1440 × 1000) and **Mobile** (390 × 844) layout. These notes describe the intended interactions. The private canvas holds the editable designs.
+On 2027-01-02 Stitch reported 20 new frames on the Studio 01 canvas. The brief pairs each state below with a **Desktop** (1440 × 1000) and **Mobile** (390 × 844) layout. These notes describe the intended interactions. The creator approved both sets on 2027-01-02. The private canvas holds the editable designs.
 
 **Phase 2.9** covers playback, approval of the validated master, file verification and downloads. Translation, conversational changes and revision rendering belong to Phases 4.1–4.3. Backup management belongs to Phase 2.10.
 
@@ -146,3 +146,4 @@ Keep the Oxblood & Vellum shell through both steps. At 1024 px narrow the scene 
 | 2027-01-01 Studio 01 | D02.01–05 and D03.01–05, both sizes and variants | Oxblood & Vellum | Creator approved 2027-01-01 | 2.5 and later related controls |
 | 2027-01-01 Studio 01 | D04.01–08, desktop and mobile, both variants boards | Oxblood & Vellum | Creator approved 2027-01-01 | 2.6–2.8 |
 | 2027-01-01 Studio 01 | D05.01–07, desktop and mobile, Recovery and Media variants | Oxblood & Vellum | Creator approved 2027-01-02 | 2.8 |
+| 2027-01-02 Studio 01 | D06.01–07 and D07.01–02, both sizes and both variants boards | Oxblood & Vellum | Creator approved 2027-01-02 | 2.9 and related Phase 4 screens |

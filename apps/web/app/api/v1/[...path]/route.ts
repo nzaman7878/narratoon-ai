@@ -19,7 +19,7 @@ async function proxy(req:NextRequest){
     } as RequestInit);
     const out=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
       'Cross-Origin-Resource-Policy':'same-origin'});
-    for(const key of ['content-type','content-disposition','content-range','accept-ranges','etag']){
+    for(const key of ['content-type','content-disposition','content-range','content-length','accept-ranges','etag']){
       const value=response.headers.get(key);
       if(value) out.set(key,value);
     }

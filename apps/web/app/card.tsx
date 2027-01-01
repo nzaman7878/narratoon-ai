@@ -113,6 +113,10 @@ export function Card({p,open,rename,remove}:Props){
     {error && !['menu','delete'].includes(panel??'') && <p role="alert">{error}</p>}
     {panel==='menu' && <Modal title={'Actions for '+p.title} close={close} anchor={trigger} locked={busy}>
       <button data-initial onClick={open}><ArrowUpRight/>Open</button>
+      {p.lastRender&&<button onClick={()=>{close();location.hash='project/'+p.id+'/render/'+p.lastRender!.id;}}>
+        <CirclePlay/>Open last preview</button>}
+      {p.approvedExport&&<button onClick={()=>{close();location.hash='project/'+p.id+'/render/'+p.approvedExport!.renderId;}}>
+        <Check/>Open approved{version(p.approvedExport.version)}</button>}
       <button onClick={()=>{setValue(p.title);setPanel('rename');}}><Pencil/>Rename</button>
       <button disabled={!canDownload || busy} onClick={getFile}><Download/>{canDownload?fileLabel:'Download'}</button>
       {!canDownload && <small>{p.approvedExport?'Approved file unavailable':'No approved export yet'}</small>}

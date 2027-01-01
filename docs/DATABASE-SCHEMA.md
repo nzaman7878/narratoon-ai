@@ -37,6 +37,8 @@ The project records the active job, claim owner, database-time heartbeat, expiry
 
 The [pipeline](../apps/worker/src/pipeline.ts) verifies the revision pins and clip checksums, then reuses only a contiguous sequence of valid artifacts for the same input hash. It stages each attempt separately and shares verified scene cache entries within the project. The rendering child validates the MP4 before the worker saves the master and manifest. The final fenced commit creates a render and advances the last good render pointer. It leaves export approval unchanged.
 
+Phase 2.9 reserves an export approval in the project command slot using the current serial, approved revision, last good render and an idle project. Reconciliation inserts the immutable export once and advances latestApprovedExportId before clearing the command. Recovery can replay the same reservation. Earlier approvals retain their own IDs and checksums. No additional video copy is created.
+
 Transient failures use persisted retry counts and a delay of at least one then two seconds, increased for a longer supplied delay. After two retries the job fails. Daily quota signals pause for a manual retry. The local worker does not call remote providers. Provider-specific error classification is deferred to AI integration.
 
 ## Project admission protocol

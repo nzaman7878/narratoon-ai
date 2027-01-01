@@ -49,9 +49,9 @@ async function decode(storage:Store,project:string,bytes:Buffer,format:string){
   }
 }
 
-function stream(req:Request,res:Response,bytes:Buffer,format:string){
+export function stream(req:Request,res:Response,bytes:Buffer,format:string){
   const range=req.get('Range');
-  res.set({'Accept-Ranges':'bytes','Content-Type':format==='wav'?'audio/wav':'audio/mpeg'});
+  res.set({'Accept-Ranges':'bytes','Content-Type':format==='mp4'?'video/mp4':format==='wav'?'audio/wav':'audio/mpeg'});
   if(!range){res.send(bytes);return;}
   const m=/^bytes=(\d*)-(\d*)$/.exec(range);
   if(!m || (!m[1] && !m[2])){

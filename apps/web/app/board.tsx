@@ -15,7 +15,7 @@ import './board.css';
 type Props={showJob:(id:string)=>void;focusScene?:string;item:Opened;home:()=>void;unsaved:RefObject<boolean>;editIdea:(item:Opened)=>void;
   flushBoard:RefObject<null|((destination:string)=>void)>};
 type Issues=NonNullable<Opened['draft']['issues']>;
-type Intent='generate'|'progress'|'save'|'library'|'history'|'idea';
+type Intent='export'|'generate'|'progress'|'save'|'library'|'history'|'idea';
 const messages:Record<string,string>={
   REQUIRED:'Enter the missing text',DUPLICATE_ID:'Duplicate identifier',BROKEN_ANCHOR:'Choose a valid phrase or endpoint',
   CAPTION_LIMIT:'Use up to two lines and 240 characters',LABEL_LIMIT:'Shorten this label to 48 characters',
@@ -37,7 +37,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const [pending,setPending]=useState('');
   const [active,setActive]=useState(plan.scenes.find(row=>row.id===focusScene)?.id??plan.scenes[0]?.id??'');
   useEffect(()=>{
-    if(focusScene)document.getElementById('scene-audio')?.focus();
+    if(focusScene==='history')setModal('history');
+    else if(focusScene)document.getElementById('scene-audio')?.focus();
   },[focusScene]);
   const [visual,setVisual]=useState('');
   const [phrase,setPhrase]=useState('');
@@ -171,6 +172,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         const next=destination.current;destination.current='';
         location.replace(next);return;
       }
+      if(intent==='export'&&project.approvedExport)
+        location.hash='project/'+project.id+'/render/'+project.approvedExport.renderId;
       if(intent==='progress'&&project.latestJobId)showJob(project.latestJobId);
       if(intent==='library')home();
       if(intent==='history')setModal('history');
@@ -247,7 +250,9 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
           else document.getElementById('story-objective')?.focus();
         }}>Idea</button>
         <button aria-current="step" onClick={()=>document.getElementById('purpose')?.focus()}>Storyboard</button>
-        <button disabled={!project.latestJobId||!!working||invalid||conflict} onClick={()=>persist('progress')}>Preview</button><button disabled>Export</button>
+        <button disabled={!project.latestJobId||!!working||invalid||conflict} onClick={()=>persist('progress')}>Preview</button>
+        <button disabled={!project.approvedExport||!!working||invalid||conflict} onClick={()=>persist('export')}>
+          Export{version(project.approvedExport?.version)}</button>
       </nav>
       {notice&&<p role="status" className="banner">{notice}</p>}
       {assetError&&<div className="banner" role="alert">Local artwork unavailable.<button className="link" onClick={()=>setAttempt(attempt+1)}>Retry assets</button></div>}

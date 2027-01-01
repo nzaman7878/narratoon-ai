@@ -11,7 +11,7 @@ Install dependencies with `npm ci` at the root after updating to Phase 2.4. Foll
 
 3. For generation, run `npm run worker` after the API build finishes.
 
-The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Approval of new exports and detailed storage management come later.
+The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Detailed storage management comes in Phase 2.10.
 
 ### Manual Idea editor
 
@@ -43,7 +43,15 @@ Autosave keeps unfinished marks. Correct linked errors and use **Confirm timing*
 
 Wait for Saved, resolve story issues and confirm every recording. Choose **Approve & generate video** to freeze the saved story. The Preview step shows local worker progress. Keep the computer awake. Close the tab or return to the library and open the project to reconnect. After a worker restart the previous lease may take up to 60 seconds to expire.
 
-**Edit a new draft** keeps the approved input unchanged. From the storyboard, Preview returns to the saved job. Cancelling keeps the storyboard and any earlier approved export. For a paused job, continuing manually cancels that job so a corrected draft can be approved. Retry reuses the approved revision. A duration warning links to the longest recordings. Aim for 60–90 seconds. Playback and new export approvals come in Phase 2.9.
+**Edit a new draft** keeps the approved input unchanged. From the storyboard, Preview returns to the saved job. Cancelling keeps the storyboard and any earlier approved export. For a paused job, continuing manually cancels that job so a corrected draft can be approved. Retry reuses the approved revision. A duration warning links to the longest recordings. Aim for 60–90 seconds.
+
+### Preview and export
+
+A completed generation opens the full-resolution player. Jump between scenes or seek on the timeline. Check the burned-in captions, speech and timing adjustments. **Revise** opens your current storyboard. **Approve for export** selects the validated master and opens Export without rendering again. Draft files cannot be approved.
+
+Use **Download MP4** to save the exact approved bytes. Expand the SHA-256 checksum to compare with a local file. From the library project menu, open the last preview or the approved export. Version history provides access to earlier approvals. **Back to edit** restores the selected story as a new draft after confirmation.
+
+If a file is missing or changed, download is blocked. Restore the matching original from an existing backup and choose **Check again**, or use **Rebuild and review** to open a new draft and generate a replacement. Review the replacement before approving it. Earlier exports remain separate. In-app backups are scheduled for Phase 2.10.
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 

@@ -13,7 +13,7 @@ type Job=Row & {
   inputHash:string;retries:number;
 };
 type Project=Row & {command?:Command;serial?:number};
-type Command={id:string;job:Job;revision?:Row;render?:Row};
+type Command={id:string;job:Job;revision?:Row;render?:Row}|{id:string;approval:Row};
 export type Claim={projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
@@ -35,10 +35,18 @@ export function queue(db:mongo.Db){
   const jobs=db.collection<Job>('jobs');
   const revisions=db.collection<Row>('revisions');
   const renders=db.collection<Row>('renders');
+  const approvals=db.collection<Row>('exports');
 
   // The project CAS commits the intent. Mirroring can be repeated after a crash.
   async function reconcile(p:Project){
     if(!p.command) return;
+    if('approval' in p.command){
+      const {id,approval}=p.command;
+      await approvals.updateOne({_id:approval._id},{$setOnInsert:approval},{upsert:true});
+      await projects.updateOne({_id:p._id,'command.id':id},
+        {$set:{latestApprovedExportId:approval._id},$unset:{command:''}});
+      return;
+    }
     const {id,job,revision,render}=p.command;
     if(revision) await revisions.updateOne({_id:revision._id},{$setOnInsert:revision},{upsert:true});
     if(render) await renders.updateOne({_id:render._id},{$setOnInsert:render},{upsert:true});
@@ -250,6 +258,29 @@ export function queue(db:mongo.Db){
     });
   }
   return {recover,admit,control,claim,heartbeat,checkpoint,pause,publish,
+    async approveExport(projectId:string,renderId:string,revisionId:string,checksum:string){
+      for(;;){
+        const p=await current(projectId);
+        const prior=await approvals.findOne({projectId,renderId});
+        if(prior){
+          if(prior.checksum!==checksum||prior.availability!=='AVAILABLE')reject('APPROVAL_REQUIRED');
+          await current(projectId);
+          return prior._id;
+        }
+        if(p.lastGoodRenderId!==renderId||p.approvedRevisionId!==revisionId||p.activeJobId)
+          reject('STALE_RENDER');
+        const now=new Date();
+        const approval={_id:randomUUID(),projectId,renderId,checksum,schemaVersion:1,
+          approvedAt:now,createdAt:now,updatedAt:now,availability:'AVAILABLE'};
+        const next=await projects.findOneAndUpdate({_id:projectId,...live,serial:p.serial,
+          command:{$exists:false},lastGoodRenderId:renderId,approvedRevisionId:revisionId,
+          activeJobId:{$exists:false}},{$inc:{serial:1},$set:{updatedAt:now,command:{id:randomUUID(),approval}}},
+          {returnDocument:'after'});
+        if(!next)continue;
+        await reconcile(next);
+        return approval._id;
+      }
+    },
     verified(c:Claim,stage:string,count:number){
       return change(c,job=>{
         job.stage=job.state=stage;

@@ -6,6 +6,7 @@ import {bootstrap,filters,list,request,stateOf,statusText,type Filter,type Opene
 import {Card,Modal} from './card';
 import {Storyboard} from './storyboard';
 import {Idea} from './idea';
+import {Preview} from './preview';
 import {Progress} from './progress';
 import {Board} from './board';
 
@@ -65,7 +66,7 @@ export default function Library(){
       unsaved.current=false;
       eventUrl.current=location.href;
       setSelected(null);setEditingIdea(false);setOpenFailed(false);setProblem('');
-      setAddress(/^#project\/([\w-]+(?:\/(?:job|draft)(?:\/[\w.-]+)?)?)$/.exec(location.hash)?.[1]??'');
+      setAddress(/^#project\/([\w-]+(?:\/(?:job|draft|render)(?:\/[\w.-]+)?)?)$/.exec(location.hash)?.[1]??'');
       heading.current?.focus();
     };
     const focus=()=>{if(!document.hidden)void refresh();};
@@ -133,7 +134,8 @@ export default function Library(){
     const showJob=(id:string)=>{location.hash='project/'+route+'/job/'+id;void refresh();};
     const job=view==='job'?target:view==='draft'?undefined:
       project.activeJob?.id??(project.latestMatchesDraft?project.latestJobId:undefined);
-    if(job)return <Progress key={job} project={project} id={job} home={home}
+    if(view==='render'&&target)return <Preview key={target} item={selected} renderId={target} home={home}/>;
+    if(job)return <Progress key={job} item={selected} id={job} home={home}
       edit={scene=>{location.hash='project/'+route+'/draft'+(scene?'/'+scene:'');void refresh();}}/>;
     if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
       return <Board key={address} showJob={showJob} focusScene={target} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
