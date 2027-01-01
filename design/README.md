@@ -18,8 +18,8 @@ Use the connected Stitch MCP project or dated exports supplied by the creator. R
 | D03 | English, Hindi, Hinglish, Roman and mixed captions, voice previews and recording fallback | Approved |
 | D04 | Storyboard, scene editing, assets, pronunciation, timing and recording import | Approved |
 | D05 | Progress, cancel, quota, retry, unavailable media and recovery | Approved |
-| D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Pending |
-| D07 | Export, previous approved download, missing or damaged master | Pending |
+| D06 | Preview, revision panel, translation confirmation, version history and conflicting saves | Drafts created, awaiting approval |
+| D07 | Export, previous approved download, missing or damaged master | Drafts created, awaiting approval |
 | D08 | Storage, backup, restore, offline and low disk space | Pending |
 | D09 | Extension templates and SFX mixer, reserved for Phase 6 | Pending |
 
@@ -109,6 +109,28 @@ Use the approved Oxblood & Vellum project bar and keep Preview active. D04.08 st
 At 1440 × 1000, pair an upright schematic with the stage list in a centered 1200 px grid with 24 px gutters. At 1024 px shrink the schematic first. Below 760 px lead with the status and next action. Use a bottom sheet on mobile. At 390 × 844 and down to 320 px, wrap actions within 16 px margins and preserve 44 px targets. Keep text and symbols visible with reduced motion. Announce stage changes without moving keyboard focus.
 
 Phase 2.8 covers local generation and recovery. Provider quota and rejection designs also support Phase 3.4. Their presence here does not enable remote calls.
+
+## D06 Preview and D07 Export drafts
+
+On 2027-01-02 Stitch reported 20 new frames on the Studio 01 canvas. The brief pairs each state below with a **Desktop** (1440 × 1000) and **Mobile** (390 × 844) layout. These notes describe the intended interactions. The private canvas holds the editable designs.
+
+**Phase 2.9** covers playback, approval of the validated master, file verification and downloads. Translation, conversational changes and revision rendering belong to Phases 4.1–4.3. Backup management belongs to Phase 2.10.
+
+| Stitch frame | Intended behavior |
+| --- | --- |
+| D06.01 — Full preview | Jump to Scene 03 at 00:18 of 01:12. Keep the upright 9:16 player clear of the eight markers, playback, seek, sound and full screen controls. Show the timing summary, Revise and Approve for export. One approval opens D07.01. |
+| D06.02 — Draft preview | Play the low-resolution draft while the full video renders. Explain why approval is disabled. Start the validated master at 00:00 for a fresh viewing. |
+| D06.03 — Revise | Choose Entire video or Scene 03. Send proposes a change without applying it. Keep the selected scene and recent changes visible. |
+| D06.04 — Compare | Show the router label at both sizes with identical narration and timing. Keep changes opens a new preview for approval. Discard preserves the existing version. Spoken changes return to Storyboard. |
+| D06.05 — Translation | Confirm Hindi to Hinglish in Roman script. Preserve the original and its recordings. Offer manual translation, identify clips needing replacement and return to Storyboard before creating speech. Focus Cancel first. |
+| D06.06 — History | Distinguish the current draft, failed v03, approved v02 and superseded v01. Show parentage, language, time and changes. Compare or restore a child draft without overwriting history. |
+| D06.07 — Save conflict | Underline differences between local and saved phrases. Preserve both copies, confirm reload and block approval until resolved. Return focus to the affected scene. |
+| D07.01 — Approved MP4 | Download the exact reviewed v03 file with burned-in captions. Show how-the-internet-works-v03.mp4, 01:12, 1080 × 1920, 30 fps, H.264 + AAC and 14.8 MB. Repeated downloads reuse the same bytes. Back to edit creates a draft. |
+| D07.02 — Damaged export | Show v03 metadata and an unavailable player if the checksum fails. Block that download. Offer Restore backup or Rebuild and review. Only offer Download approved v02 separately if verified. |
+
+**D06 — Revision variants** covers clarification, stale proposals, changed speech, caption script, restoring a child draft, failed saves and recovery after reconnecting. **D07 — Download variants** covers checking the file, repeated downloads, missing or altered files and an unavailable earlier export.
+
+Keep the Oxblood & Vellum shell through both steps. At 1024 px narrow the scene list. Below 760 px stack the player and controls, use sheets for dialogs and keep actions above the keyboard. At 320 px wrap the filename and stack both versions of conflicting text.
 
 ## Approval checklist
 

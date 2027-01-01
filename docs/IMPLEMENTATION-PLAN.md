@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.8 implemented, untested |
-| Progress | 15 of 31 phases accepted (48.4%) |
-| Last completed | Phase 2.7 - scene recordings and manual timing |
-| Current task | D05 approved. Phase 2.8 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 2.9 after Phase 2.8 acceptance and D06 and D07 approval |
-| Blockers | Phase 2.9 awaits Phase 2.8 acceptance and approved D06 and D07 designs. |
+| Current stage | Phase 2.8 accepted |
+| Progress | 16 of 31 phases accepted (51.6%) |
+| Last completed | Phase 2.8 - story approval, generation progress and recovery |
+| Current task | [D06 Preview and D07 Export drafts](../design/README.md#d06-preview-and-d07-export-drafts) await creator approval. The creator handles manual testing. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 2.9 - player, approval and verified downloads |
+| Blockers | Phase 2.9 awaits creator approval of D06 and D07. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -76,7 +76,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.5 | Accepted | Build manual Idea step, notes, input limits, recording choice and language samples. D02–D03, T02, T06 | Clear test preferences and disable the network. | First use requires a choice. Paste English notes, choose Hindi and reopen. Verify Hindi persists and both Hinglish scripts preview correctly. |
 | 2.6 | Accepted | Add scene cards, asset picker, inline text, autosave, version conflicts and restore. D04, T03, T13 | Open the same sample in two tabs. | Duplicate and reorder a scene, edit concurrently, recover both drafts and restore an older version without changing its source. |
 | 2.7 | Accepted | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
-| 2.8 | Implemented, untested | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
+| 2.8 | Accepted | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
 | 2.9 | Planned | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
 | 2.10 | Planned | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
 
@@ -152,6 +152,14 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - D06 and D07 Stitch drafts
+
+Stitch reported 20 new frames on the existing private canvas. The [design handoff](../design/README.md#d06-preview-and-d07-export-drafts) lists nine desktop and mobile pairs plus the Revision and Download variants boards. No application changes, tests or design reviews were performed. Phase 2.9 remains planned pending creator approval.
+
+### 2027-01-02 - Phase 2.8 accepted
+
+The creator accepted [8c8b4c2](https://github.com/nzaman7878/narratoon-ai/commit/8c8b4c2d70670429e7bb33701c9235311cdc2242) and authorized D06 and D07 Stitch design work. No new manual test results were reported. Assistant testing and reviews remain paused.
 
 ### 2027-01-02 - Phase 2.8 delivery - Implemented, untested
 
