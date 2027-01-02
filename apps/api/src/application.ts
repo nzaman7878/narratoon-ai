@@ -2,7 +2,8 @@ import {storageRoutes} from './storage.js';
 import {providerRoutes} from './providers.js';
 import {count,disclosureVersion} from '../../../packages/providers/src/policy.js';
 import {exportRoutes} from './exports.js';
-import {jobRoutes} from './jobs.js';
+import {translation} from '../../../packages/contracts/src/translation.js';
+import {jobRoutes,targetSchema} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
 import {approve,readDraft} from '../../../packages/contracts/src/index.js';
@@ -107,8 +108,9 @@ export function application(storage:Store){
     const speech=task?.kind==='sample'||task?.kind==='synthesize';
     const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
     return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
+      translationJobId:task?.kind==='translate'&&(job||task.draftRef?.draftId===p.draftId)&&task.state!=='CANCELLED'?task._id:undefined,
       speechJobId:speech&&(job||task?.draftRef?.draftId===p.draftId)&&task?.state!=='CANCELLED'?task?._id:undefined,
-      planningJobId:speech?undefined:job?.draftRef?.planning?job._id:
+      planningJobId:speech||task?.kind==='translate'?undefined:job?.draftRef?.planning?job._id:
         latest?.draftRef?.planning&&latest.draftRef.draftId===p.draftId&&latest.state!=='CANCELLED'?latest._id:undefined,
       latestJobId:(job??latest)?.draftRef?.planning?undefined:job?._id??latest?._id,
       latestMatchesDraft:!latest?.draftRef?.planning&&latest?.draftRef?.draftId===p.draftId,
@@ -225,6 +227,8 @@ export function application(storage:Store){
     if(count(plan.objective??'')>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
     const {draft}=await current(key);
     const idea=body.idea;
+    if(draft.plan.scenes?.length&&(plan.language!==draft.plan.language||plan.captionScript!==draft.plan.captionScript))
+      throw new Problem(409,'TRANSLATION_REQUIRED');
     if(body.storyboard && (idea || !plan.scenes || !plan.language || !plan.title || plan.title.length>200))
       throw new Problem(422,'INVALID_DRAFT');
     if(idea){
@@ -257,12 +261,61 @@ export function application(storage:Store){
     send(res,reply);
   });
 
+  async function revisionNotes(key:string,revisionId:string,fallback:string){
+    const origin=(await library.jobs.list(key)).find(j=>j.revisionId===revisionId);
+    const original=origin?.draftRef?.draftId?await library.drafts.get(key,origin.draftRef.draftId):null;
+    return original?.notes??fallback;
+  }
+  api.get('/projects/:project/revisions/:revision/plan',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    await current(key);
+    const source=await library.revisions.get(key,id.parse(req.params.revision));
+    if(!source)return missing();
+    res.json({plan:source.plan});
+  });
+
+  api.post('/projects/:project/translations',async(req,res)=>{
+    const key=id.parse(req.params.project);
+    const body=z.strictObject({target:targetSchema,values:z.array(z.string()),previousTitle:title}).parse(req.body);
+    await post(req,res,body,async()=>{
+      const base=expected(req);
+      const {project,draft}=await current(key);
+      if(project.draftId!==base.draftId||project.draftVersion!==base.draftVersion)
+        throw new Problem(412,'STALE_DRAFT',{current:pointer(project)});
+      if(project.activeJobId)throw new Problem(409,'PROJECT_BUSY');
+      const {target,values}=body;
+      const revision=target.revisionId?await library.revisions.get(key,target.revisionId):null;
+      if(target.revisionId&&!revision)return missing();
+      const source=revision?.plan??draft.plan;
+      let change;
+      try{change=translation(source,target,values);}
+      catch{throw new Problem(422,'INVALID_TRANSLATION');}
+      const checked=readDraft(change.plan);
+      if(!checked.ok)throw new Problem(422,'INVALID_TRANSLATION',{field:checked.errors[0]?.field});
+      const plan=checked.value;
+      const notes=revision?await revisionNotes(key,revision._id,project.notes):project.notes;
+      if(change.captionsOnly&&!revision)plan.title=project.title;
+      const {recordingRefs:refs,...preset}=revision?.voice??draft.voice;
+      const recordingRefs=revision?z.array(id).parse(refs??[]):draft.recordingRefs;
+      const manualTiming=revision?.mix?.manualTiming??draft.manualTiming??{};
+      const audio=change.captionsOnly?{
+        voice:revision?preset:draft.voice,recordingRefs,manualTiming,
+        clips:revision?await recoverClips(key,source,recordingRefs,manualTiming):draft.clips,
+      }:{voice:{source:'recording',replacementRequired:!!recordingRefs.length},recordingRefs:[],manualTiming:{},clips:[]};
+      const reply=await save(key,base,{...audio,plan,notes,mode:mode.parse(draft.mode),
+        parentRevisionId:target.revisionId??draft.parentRevisionId??undefined,
+        unresolved:revision?[]:draft.unresolved},201,{from:body.previousTitle,to:title.parse(plan.title)});
+      await library.preferences.update({lastLanguage:target.language,lastCaptionScript:target.captionScript}).catch(()=>{});
+      return reply;
+    });
+  });
+
   api.get('/projects/:project/storyboards',async(req,res)=>{
     const key=id.parse(req.params.project);
     const {project}=await current(key);
     const {rows,nextCursor}=windowOf(await library.drafts.history(key),page.parse(req.query));
     res.json({items:rows.map(row=>({id:row._id,number:row.version,current:row._id===project.draftId,
-      createdAt:row.createdAt,title:row.plan?.title,count:row.plan?.scenes?.length})),nextCursor});
+      createdAt:row.createdAt,language:row.plan?.language,captionScript:row.plan?.captionScript,title:row.plan?.title,count:row.plan?.scenes?.length})),nextCursor});
   });
   api.get('/projects/:project/storyboards/:snapshot',async(req,res)=>{
     const key=id.parse(req.params.project);
@@ -296,7 +349,7 @@ export function application(storage:Store){
     const list=await library.revisions.list(key);
     const {rows,nextCursor}=windowOf(list,page.parse(req.query));
     res.json({items:rows.map(r=>({id:r._id,number:r.number,parentRevisionId:r.parentRevisionId,
-      storyApprovalId:r.storyApprovalId,approvedAt:r.approvedAt,kind:r.kind})),nextCursor});
+      storyApprovalId:r.storyApprovalId,approvedAt:r.approvedAt,kind:r.kind,language:r.language,captionScript:r.captionScript})),nextCursor});
   });
   api.post('/projects/:project/revisions/:revision/restore',async(req,res)=>{
     const project=id.parse(req.params.project),revision=id.parse(req.params.revision);
@@ -310,8 +363,9 @@ export function application(storage:Store){
       const recordingRefs=z.array(id).parse(refs??[]);
       const manualTiming=snapshot.mix?.manualTiming??{};
       const clips=await recoverClips(project,snapshot.plan,recordingRefs,manualTiming);
-      return save(project,base,{mode:mode.parse(draft.mode),notes:parent.notes,plan:snapshot.plan,
-        voice,parentRevisionId:revision,clips,manualTiming,recordingRefs},201);
+      return save(project,base,{mode:mode.parse(draft.mode),notes:await revisionNotes(project,revision,parent.notes),plan:snapshot.plan,
+        voice,parentRevisionId:revision,clips,manualTiming,recordingRefs},201,
+        {from:parent.title,to:title.parse(snapshot.plan.title)});
     });
   });
   recordings(api,storage,post);

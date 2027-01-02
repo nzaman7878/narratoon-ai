@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {Consent,Repair,FailureCode} from '../../providers/src/policy.js';
 import type {mongo} from 'mongoose';
+import type {Target} from '../../contracts/src/translation.js';
 import type {Approval} from '../../contracts/src/index.js';
 
 type Row={_id:string;[key:string]:any};
@@ -18,7 +19,7 @@ type Command={id:string;job:Job;revision?:Row;render?:Row}|{id:string;approval:R
 export type Claim={planning?:Planning;interrupted?:boolean;retries?:number;attempt?:number;projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
-type Planning={consent:Consent;selected:string[];voiceId?:string;approved?:boolean;
+type Planning={target?:Target;consent:Consent;selected:string[];voiceId?:string;approved?:boolean;
   clips?:{sceneId:string;assetId:string;durationMs:number;format:'wav';confirmed:false;reviewedPhraseFallbacks:number[];
     phrases:{id:string;startMs:number|null;endMs:number|null}[]}[];
   request?:string;repair?:Repair;pending?:boolean;completed?:number;manualRetries?:number};
@@ -391,7 +392,7 @@ export function queue(db:mongo.Db){
         draftId:job.draftRef.draftId,draftVersion:job.draftRef.draftVersion,
         retries:job.retries,attempt:job.attempt,completed:job.draftRef.planning.completed??0,
         retryInMs:job.retryAfterMs&&project.activeJobId===jobId?Math.max(0,Number(project.readyAt)-Date.now()):0,
-        simulation:job.draftRef.planning.consent.provider==='mock',result:job.resultRef,error:job.error,recovery:undefined};
+        target:job.draftRef.planning.target,simulation:job.draftRef.planning.consent.provider==='mock',result:job.resultRef,error:job.error,recovery:undefined};
       const revision=await revisions.findOne({_id:job.revisionId,projectId},{projection:{
         number:1,'plan.title':1,'plan.language':1,'plan.captionScript':1,'plan.scenes.id':1}});
       const scenes=revision?.plan?.scenes??[];

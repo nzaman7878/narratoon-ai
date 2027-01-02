@@ -10,7 +10,7 @@ Before the first remote request, including a sample, explain which content leave
 
 ## Worker eligibility
 
-Phase 3.1 installs the [adapter boundary](../packages/providers/src/policy.ts) and [worker configuration](../apps/worker/src/providers.ts). Phase 3.2 connects text planning. Speech remains disabled until Phase 3.3. No startup probe contacts Gemini.
+Phase 3.1 installs the [adapter boundary](../packages/providers/src/policy.ts) and [worker configuration](../apps/worker/src/providers.ts). Phase 3.2 connects text planning. Phase 3.3 adds separately gated narration. No startup probe contacts Gemini.
 
 1. Keep the key and model settings in the worker process environment or its private, ignored configuration. Do not put credentials in command arguments. Keep the API and browser free of provider credentials.
 2. Check the dedicated project's billing status, access to each exact model and both input and output pricing. If any of these are uncertain, omit the corresponding flags. Use the normal worker command for manual work.
@@ -44,6 +44,12 @@ Reject blank topics, context over 2,000 characters or notes over 20,000 before s
 The [text adapter](../apps/worker/src/text.ts) uses [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) through [generateContent](https://ai.google.dev/api/generate-content). Only selected paragraphs enter the storyboard request, in document order. The worker maps one-based response indexes back to the saved note IDs. Blank lines separate paragraphs. Brainstorming excludes notes. References identify supplied material and do not establish factual accuracy.
 
 The worker builds local labels, arrows and phrase anchors from a restricted scene description. It validates the full plan and installed assets before publishing a proposal. A malformed answer can trigger one repair using the invalid output and an error code. Transport failures and interrupted claims require a new action. Planning results stay in local job history. Keeping a proposal creates an editable draft and leaves recording and generation approval separate.
+
+## Translation
+
+Manual translation works offline. Assisted translation sends named text fields, labels, protected terms and the target pair. A Hinglish script conversion limits these fields to displayed captions. Neither path sends notes, clips or timing. The worker requires one response for each field key. It rejects duplicate or missing keys, malformed content and changed numeric tokens or acronyms. Names, scope and meaning require creator review. One repair is available through the usual planning queue.
+
+A reviewed language change clears speech-specific dependencies and preserves scene order, phrase IDs, visual links and note references. A script change keeps speech and timing intact. [Language drafts](API-SPECIFICATION.md#phase-41-language-drafts) require an explicit save. Speech and video generation keep their separate approval steps.
 
 ## Language and speech
 

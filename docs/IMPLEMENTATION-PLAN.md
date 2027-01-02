@@ -7,11 +7,11 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 3.4 implemented, untested |
-| Progress | 21 of 31 phases accepted (67.7%) |
-| Last completed | Phase 3.3 - voice previews, narration and alignment |
-| Current task | Phase 3.4 awaits creator acceptance. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 4.1 - translation and caption script changes |
+| Current stage | Phase 4.1 implemented, untested |
+| Progress | 22 of 31 phases accepted (71.0%) |
+| Last completed | Phase 3.4 - quota and provider recovery |
+| Current task | Phase 4.1 awaits creator acceptance. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 4.2 - scoped conversational revisions |
 | Blockers | Live eligibility is unverified. Remote access is disabled by default. |
 | Last updated | 2027-01-02 |
 
@@ -87,13 +87,13 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 3.1 | Accepted | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
 | 3.2 | Accepted | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
 | 3.3 | Accepted | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
-| 3.4 | Implemented, untested | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
+| 3.4 | Accepted | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
 
 ### 4 · Editing and revision
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 4.1 | Planned | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
+| 4.1 | Implemented, untested | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
 | 4.2 | Planned | Add scene and global proposals, ambiguity handling, diff, discard and restore. D04, D06, T09 | Select scene three and open a second editing tab. | Ask for larger labels. Only scene three changes. Reject stale proposals and require a new story approval for changed meaning. |
 | 4.3 | Planned | Connect revision invalidation, preview corrections and history to rendering. D04–D07, T05, T07, T09 | Save a reviewed master and cache report. | Compare label, caption, voice and scene-order edits. Verify expected rebuilds and zero speech calls for spelling. Approve every new export separately. |
 | 4.4 | Planned | Review Flows A–G and resolve responsive, focus and recovery issues. D01–D08, T17 | Use the approved frames, keyboard, screen reader, reduced motion, 320 px width and 200% zoom. | Compare captures, navigate without a mouse and check mixed text. Every action remains reachable and status changes are announced. |
@@ -152,6 +152,16 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 4.1 delivery - Implemented, untested
+
+Branch `phase/4.1-translation` connects [language changes](../README.md#change-language) in Storyboard and Preview. Creators can translate locally or edit an assisted proposal before saving. New language drafts require replacement audio. Hinglish caption-only drafts retain recordings and timing. History identifies language and caption script. Approved exports remain separate.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, startup, T06, T07, simulation, playback, visual review or provider call was performed. Translation quality and audio preservation remain unverified. Phase 4.2 awaits approval.
+
+### 2027-01-02 - Phase 3.4 accepted
+
+The creator accepted [54af61f](https://github.com/nzaman7878/narratoon-ai/commit/54af61ff43954c0a1f342baf92c8c48414483678), completing Milestone 3, and authorized Phase 4.1. No new manual results were reported.
 
 ### 2027-01-02 - Phase 3.4 delivery - Implemented, untested
 

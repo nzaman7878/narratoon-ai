@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Download,History,Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react';
 import {download,request,version,type Approved,type Opened} from './library';
+import {ChangeLanguage} from './language-change';
 import {Modal} from './card';
 import {duration,sequence} from './story';
 import './preview.css';
@@ -125,6 +126,8 @@ export function Preview({item,renderId,home}:Props){
     <header><div className="workWidth">
       <button className="link" onClick={home}><ArrowLeft/>Back to library</button>
       <strong>{file.title}</strong><span className="language">{file.language} · {file.script}</span>
+      <ChangeLanguage project={project.id} base={draft} revisionId={file.revisionId} pause={()=>player.current?.pause()}
+        resume={project.translationJobId} disabled={busy||!!project.activeJob}/>
       <span className="state"><Check/>Saved</span>
       <button className="outline" onClick={()=>{player.current?.pause();setHistory(true);}}><History/>Version history</button>
     </div></header>

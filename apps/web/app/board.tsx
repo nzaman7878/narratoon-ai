@@ -10,6 +10,7 @@ import {Modal} from './card';
 import {HistoryPanel} from './history';
 import {Diagram,IconArt,VisualEditor} from './visual-editor';
 import {Narrator} from './narrator';
+import {ChangeLanguage} from './language-change';
 import {Speech} from './speech';
 import {initial,createScene,cloneScene,layout,duration,sequence,keepCopy,names,templates,
   type Scene,type Template,type Art,type Plan} from './story';
@@ -160,7 +161,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         const result=await request<Pointer & {issues:Issues;timingIssues?:TimingIssue[]}>(path+'/draft','PUT',{
           clips,
           plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,
-          voice:voiceId?{source:'speech',voiceId}:{source:'recording'},
+          voice:{...(voiceId?{source:'speech',voiceId}:{source:'recording'}),
+            replacementRequired:draft.voice.replacementRequired===true&&clips.length<snapshot.scenes.length},
         },undefined,base.current);
         const rejected=(result.timingIssues??[]).filter(e=>clips.some(c=>c.sceneId===e.sceneId&&audio.current.get(e.sceneId)===c));
         for(const e of rejected){
@@ -245,6 +247,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
       }}><ArrowLeft/>Back to library</button>
       <input aria-label="Video title" id="story-title" value={plan.title} disabled={locked} onChange={e=>change({title:e.target.value})}/>
       <span className="language">{plan.language} · {plan.captionScript}</span>
+      <ChangeLanguage project={project.id} base={base.current} resume={project.translationJobId}
+        disabled={dirty||!!working||!!failure||invalid||importing||!!project.activeJob}/>
       <span className="state" role="status">{status==='Saved'&&<Check/>}{status}</span>
       <button className="outline" disabled={!!working||invalid} onClick={()=>conflict?setModal('compare'):persist('history')}><History/>Version history</button>
     </div></header>
@@ -259,7 +263,11 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         <button disabled={!project.approvedExport||!!working||invalid||conflict} onClick={()=>persist('export')}>
           Export{version(project.approvedExport?.version)}</button>
       </nav>
-      {notice&&<p role="status" className="banner">{notice}</p>}
+      {draft.voice.replacementRequired===true&&linkedClips.length<scenes.length&&<p className="banner">
+        This translation needs new audio. {draft.mode==='assisted'?'Choose a compatible narrator or import':'Import'} recordings
+        for the remaining {scenes.length-linkedClips.length} scenes. The original audio is in version history.
+      </p>}
+      {notice&&<p role="status"  className="banner">{notice}</p>}
       {assetError&&<div className="banner" role="alert">Local artwork unavailable.<button className="link" onClick={()=>setAttempt(attempt+1)}>Retry assets</button></div>}
       {invalid&&<p role="alert">Enter a title of 1–200 characters and an objective of up to 2,000 characters.</p>}
       {(failure||invalid)&&<div className="banner" role="alert">

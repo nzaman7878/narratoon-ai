@@ -8,7 +8,7 @@ The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with t
 
 This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Local maintenance routes are documented below. The catalog includes installed visuals and available language-specific presets. Samples are project-scoped. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
 
-- Use `application/json` for write bodies up to 2 MiB. Disclosure version 2 distinguishes provider and operation. A saved disclosure preference alone cannot authorize a request. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
+- Use `application/json` for write bodies up to 2 MiB. Disclosure version 3 distinguishes provider and operation. A saved disclosure preference alone cannot authorize a request. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
 - A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
 - Project lists accept a case-insensitive title filter. Pass nextCursor as cursor. Page sizes default to 25 with a maximum of 100. Revision lists use the same cursor convention.
 - POST assets as multipart fields `file` and `role` with role `recording`. The request limit is 32 MiB including multipart overhead. Audio must decode locally as non-silent WAV or MP3 up to 90 seconds. Original filenames are discarded. GET supports a single byte range. Extension effects remain deferred.
@@ -69,6 +69,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | POST P/assets | multipart file and role recording or extension effect | 201 validated asset ID, checksum, duration |
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
+
+## Phase 4.1 language drafts
+
+The source is the current draft or a project-scoped story identified by revisionId. GET P/revisions/{revision}/plan supplies a frozen preview source. The target has language, captionScript and optional revisionId. Allowed combinations are english/latin, hindi/devanagari and hinglish/roman or hinglish/mixed.
+
+- POST P/plans with kind translate, target, draftId, draftVersion, version and provider requests an optional assisted proposal. Use the current If-Match, session and operation key. Poll the job for target and result.values. Project summaries include translationJobId for resuming work.
+- POST P/translations with target, previousTitle and the reviewed values array creates a new draft using the same preconditions. The [shared field order](../packages/contracts/src/translation.ts) applies to manual and assisted input. The server rebuilds the draft from the source and validates the fields. A stale pointer returns 412. Ordinary edits cannot switch the language of a populated storyboard.
+- Changing language clears voice, recordings, timing and pronunciation hints in the new draft. A Hinglish script change preserves these and replaces displayed captions only. No conversion starts synthesis or changes export approval. Cancelling a proposal uses the normal job cancellation route.
 
 ## Phase 3.1 provider safeguards
 

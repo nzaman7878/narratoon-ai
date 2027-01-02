@@ -15,7 +15,7 @@ export const disclosure:Record<Operation,string>={
   brainstorm:'Your topic, audience and chosen language.',
   storyboard:'Your topic, selected reference notes, audience, language, caption script and available template names.',
   revise:'Your revision request and the affected scenes.',
-  translate:'The selected text, labels, protected facts and target language.',
+  translate:'The selected text, labels, protected terms, target language and caption script.',
   sample:'Only the sample sentence and selected voice.',
   synthesize:'Approved narration, pronunciation instructions, language, voice and style.',
 };
@@ -85,7 +85,7 @@ export function providerGate(read:(id:string)=>Promise<State|undefined>,adapters
       grant.projectId!==state.projectId||grant.draftId!==state.draftId||grant.draftVersion!==state.draftVersion)
       throw new Error('DISCLOSURE_REQUIRED');
     const request=minimize(payload);
-    if(repair&&(!['storyboard','brainstorm'].includes(intent.operation)||repair.invalid.length>48000||
+    if(repair&&(!['storyboard','brainstorm','translate'].includes(intent.operation)||repair.invalid.length>48000||
       !/^[A-Z_]{1,64}$/.test(repair.issue)))throw new Error('INVALID_INPUT');
     try{return await adapter.send(repair?{...request,repair:{invalid:repair.invalid,issue:repair.issue}}:request);}
     catch(error){

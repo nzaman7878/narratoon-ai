@@ -1,0 +1,12 @@
+.board dialog:has(.translation){width:min(660px,calc(100% - 32px));text-align:left}
+.board .translation{display:grid;gap:16px;margin-top:18px;overflow-wrap:anywhere;white-space:normal}
+.board .translation label{display:block;font-weight:600}
+.board .translation label small{display:block;margin:6px 0;font-weight:400;white-space:pre-wrap}
+.board .translation select,.board .translation textarea{display:block;width:100%;margin-top:6px;font-weight:400}
+.board .translation input[type=radio],.board .translation input[type=checkbox]{width:18px;height:18px;margin:6px 8px 6px 0;vertical-align:middle;accent-color:var(--copper)}
+.board .translation fieldset{padding:14px;border:1px solid var(--copper);border-radius:12px}
+.board .translation [aria-invalid=true]{border-color:var(--error)}
+.board .translation p{margin:0}
+@media(max-width:640px){
+  .board dialog:has(.translation) footer button{white-space:normal;width:100%}
+}
