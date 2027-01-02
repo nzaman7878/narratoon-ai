@@ -11,7 +11,9 @@ export function providerRoutes(api:Router,store:Store,post:ReturnType<typeof com
   const mock=process.argv.includes('--mock-providers');
   async function status(){
     const eligible=await store.providerStatus.summary().catch(()=>({text:false,speech:false}));
-    return {manual:true,mock,remotePlanning:!mock&&eligible.text,remoteSpeech:false,eligible};
+    const voices=mock?['english','hindi','hinglish'].map(language=>({language,name:'Local demo',id:'demo-'+language})):
+      await store.providerStatus.voices().catch(()=>[]);
+    return {manual:true,mock,remotePlanning:!mock&&eligible.text,remoteSpeech:!mock&&eligible.speech&&!!voices.length,eligible,voices};
   }
   api.get('/provider-status',async(_req,res)=>res.json({disclosureVersion,adapters:await status()}));
 

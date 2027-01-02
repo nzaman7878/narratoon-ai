@@ -6,7 +6,7 @@
 
 The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with the prefix `/api/v1`. The current origin is `http://127.0.0.1:4317`. Use this exact host and origin. Reads can omit Origin. All writes require it. Bootstrap returns `sessionToken` for the write header. Sessions expire after eight hours, restart or eviction beyond 256 active sessions. No cross-origin access is enabled.
 
-This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Local maintenance routes are documented below. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
+This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Local maintenance routes are documented below. The catalog includes installed visuals and available language-specific presets. Samples are project-scoped. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
 
 - Use `application/json` for write bodies up to 2 MiB. Disclosure version 2 distinguishes provider and operation. A saved disclosure preference alone cannot authorize a request. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
 - A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
@@ -72,9 +72,11 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 
 ## Phase 3.1 provider safeguards
 
-GET /provider-status and bootstrap expose the disclosure version, manual availability, local simulation flag, text and speech eligibility booleans and live adapter availability. They return no provider credential, account identifier or configured model. Remote planning requires current text eligibility and a non-simulated API. Speech stays disabled.
+GET /provider-status and bootstrap expose the disclosure version, manual availability, local simulation flag, text and speech eligibility booleans and live adapter availability. They return no provider credential, account identifier or configured model. Remote planning requires current text eligibility and a non-simulated API. Live speech requires independent eligibility and at least one listened-to preset.
 
-An Idea PUT may include mode in the idea object. The local blank-storyboard action requires manual mode. Topic and note limits count Unicode code points. Switching modes preserves the editor fields. Existing draft preconditions still apply.
+An Idea PUT may include mode in the idea object. Either mode can open an empty storyboard without contacting a provider. Topic and note limits count Unicode code points. Switching modes preserves the editor fields. Existing draft preconditions still apply.
+
+For audio, POST P/plans with kind sample or synthesize, voiceId, approved, draftId, draftVersion, provider and disclosure version. Use the same headers as text planning. Samples require approved false and use fixed text. Synthesis requires approved true, the saved voice ID and a valid assisted storyboard. The worker checks the active job and saved approval before dispatch. Poll GET P/jobs/{job} for result.sample (audition asset ID) or result.clips (unconfirmed scene timings). Accept clips through a conditional storyboard PUT. A speech job never authorizes video generation.
 
 Only an API started with `--mock-providers` accepts POST P/provider-actions. Supply the matching projectId, draftId and draftVersion, operation (storyboard or sample), provider (mock) and version (2 as a string). Use the session and idempotency headers. The server derives content from the saved assisted idea or a fixed sample. A stale pointer, disabled simulation or manual draft returns 409. The response acknowledges a simulation without persisting a real consent or producing generated content. Neither bootstrap nor the disclosure preference endpoint dispatches work.
 

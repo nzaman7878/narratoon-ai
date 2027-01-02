@@ -9,6 +9,7 @@ import {AudioEditor} from './audio-editor';
 import {Modal} from './card';
 import {HistoryPanel} from './history';
 import {Diagram,IconArt,VisualEditor} from './visual-editor';
+import {Narrator} from './narrator';
 import {Speech} from './speech';
 import {initial,createScene,cloneScene,layout,duration,sequence,keepCopy,names,templates,
   type Scene,type Template,type Art,type Plan} from './story';
@@ -32,6 +33,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const {draft,project}=item;
   const path='/projects/'+encodeURIComponent(project.id);
   const [plan,setPlan]=useState(()=>initial(item));
+  const [voiceId,setVoiceId]=useState(String(draft.voice.voiceId??''));
   const [saved,setSaved]=useState(plan);
   const [issues,setIssues]=useState<Issues>(draft.issues??[]);
   const [timingIssues,setTimingIssues]=useState<TimingIssue[]>([]);
@@ -75,7 +77,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const blocked=importing||invalid||!!failure||dirty||!!working||!scenes.length||!!issues.length||
     !!draft.unresolved?.length||!!pending||!!audioIssues.length;
   async function generate(){
-    if(blocked||inFlight.current||current.current!==saved||project.activeJob)return;
+    if(blocked||inFlight.current||current.current!==saved||(project.activeJob&&!project.speechJobId))return;
     const {draftId,draftVersion}=base.current;
     const stamp=draftId+':'+draftVersion;
     if(operation.current.draft!==stamp)operation.current={draft:stamp,key:crypto.randomUUID()};
@@ -157,7 +159,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         const clips=snapshot.scenes.flatMap(row=>audio.current.get(row.id)??[]);
         const result=await request<Pointer & {issues:Issues;timingIssues?:TimingIssue[]}>(path+'/draft','PUT',{
           clips,
-          plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,voice:draft.voice,
+          plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,
+          voice:voiceId?{source:'speech',voiceId}:{source:'recording'},
         },undefined,base.current);
         const rejected=(result.timingIssues??[]).filter(e=>clips.some(c=>c.sceneId===e.sceneId&&audio.current.get(e.sceneId)===c));
         for(const e of rejected){
@@ -338,6 +341,20 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
                   onBlur={e=>{e.currentTarget.value=String(s.estimatedDurationMs/1000);}}/></label>}
               </div>
               <Speech s={s} update={update} focus={setPhrase}/>
+              {draft.mode==='assisted'&&<Narrator project={project.id} language={plan.language} base={base.current}
+                selected={voiceId} resume={project.speechJobId} ready={!issues.length&&!draft.unresolved?.length}
+                disabled={!!working||dirty||!!failure||importing||invalid}
+                choose={id=>{
+                  if(linkedClips.length&&!confirm('Changing narrator detaches all scene audio and timing. Earlier drafts keep their clips. Continue?'))return;
+                  audio.current.clear();setVoiceId(id);setTimingIssues([]);setPending('');change({});
+                }}
+                apply={clips=>{
+                  for(const c of clips){
+                    const old=audio.current.get(c.sceneId);
+                    if(!old?.confirmed||old.assetId!==c.assetId)audio.current.set(c.sceneId,c);
+                  }
+                  setTimingIssues([]);setPending('');change({});
+                }}/>}
               <AudioEditor importing={setImporting} scene={s} clip={clip} path={path} busy={locked||conflict} clock={clock}
                 showMotion={i=>{
                   setVisual(s.animations[i]?.objectId??'');

@@ -44,19 +44,19 @@ async function main(){
   };
   if(argv.includes('--mark')) return mark();
   stage='Check the scene marks.json and confirm it belongs to this narration and recording.';
-  const measurements=()=>{
+  const measurements=async()=>{
     if(manual){
       const input=manualInput.parse(read(join(folder,'marks.json')));
       if(input.clipChecksum!==clipChecksum || input.revision!==revision) throw new Error();
       return {phrases:input.phrases,reviewedPhraseFallbacks:input.reviewedPhraseFallbacks,
         alignment:{method:'manual',confirmed:true},dependencyVersions:{timeline:'1.0'}};
     }
-    const local=align(scene,decode('16000'));
+    const local=await align(scene,decode('16000'));
     if(!local) return;
     return {phrases:local.phrases,alignment:{method:'local',confidence:local.confidence},
       dependencyVersions:{timeline:'1.0',fasterWhisper:local.version}};
   };
-  const measured=measurements();
+  const measured=await measurements();
   if(!unchanged()) throw new Error();
   if(!measured){
     console.error('NEEDS_REVIEW. Local word timing unavailable or uncertain.');

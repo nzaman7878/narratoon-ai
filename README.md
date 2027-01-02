@@ -15,9 +15,11 @@ The web server proxies requests to the local API. The empty library offers a bla
 
 ### Optional AI safeguards
 
-New projects start in Manual mode. Selecting AI-assisted preserves the current text. Live text planning requires an eligible worker and explicit consent. Speech generation remains unavailable. No API key is needed to use manual mode.
+New projects start in Manual mode. Selecting AI-assisted preserves the current text. Live text planning requires an eligible worker and explicit consent. Live narration requires separate speech eligibility, a listened-to preset and explicit approval. No API key is needed to use manual mode.
 
-For a local simulation, start the API with `npm run api -- --mock-providers` in place of the usual API command. Use a disposable idea with synthetic text. Choose AI-assisted, enter a title and topic, select a language and wait for Saved. Run the normal worker alongside the API. Choose Suggest ideas or Simulate storyboard. Separate note paragraphs with blank lines and select which ones to share. Check the proposed scenes and choose Keep changes to open the editable storyboard or Discard to retain the idea. Continue manually keeps your text. Voice samples remain acknowledgements only.
+For a local simulation, start the API with `npm run api -- --mock-providers` in place of the usual API command. Use a disposable idea with synthetic text. Choose AI-assisted, enter a title and topic, select a language and wait for Saved. Run the normal worker alongside the API. Choose Suggest ideas or Simulate storyboard. Separate note paragraphs with blank lines and select which ones to share. Check the proposed scenes and choose Keep changes to open the editable storyboard or Discard to retain the idea. Continue manually keeps your text. Choose Local demo and Preview voice to hear an eSpeak simulation. This exercises the local workflow without evaluating a Gemini voice.
+
+For narration, select AI-assisted and either write scenes yourself or keep a proposed storyboard. Choose a narrator, save any pronunciation hints and select Create narration. Approve the spoken text, then use the clips and listen to each scene. Fill in missing marks and confirm timing before approving the video. If a voice is unavailable, choose a different narrator or use your own WAV or MP3 recordings. See [speech setup](docs/AI-PIPELINE.md#speech-setup).
 
 The local simulation uses illustrative English copy. Try `science` for clarification, `conflicting` in a selected note for a source question, `[repair once]` as the topic for a corrected response or `[invalid twice]` to leave the idea editable after a failed repair. Restart the API normally to disable simulations.
 

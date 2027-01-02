@@ -1,7 +1,7 @@
 export type Approved={id:string;checksum:string;version?:number;renderId:string;availability:string};
 export type Project={
   id:string;title:string;language?:string;updatedAt:string;failed:boolean;
-  planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
+  speechJobId?:string;planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
   activeJob:{id:string;state:string;version?:number}|null;
   lastRender:{id:string;seconds?:number;availability:string}|null;
   approvedExport:Approved|null;
@@ -34,7 +34,7 @@ export function stateOf(p:Project):Filter{
 }
 export function statusText(p:Project){
   switch(stateOf(p)){
-    case 'Generating':return p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
+    case 'Generating':return p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
     case 'Ready':return p.approvedExport?.renderId===p.lastRender?.id?'Approved · Download available':'Ready for review';
     case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Needs attention · Quota':'Needs attention';
     default:return 'Draft';

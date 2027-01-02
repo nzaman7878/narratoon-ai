@@ -7,11 +7,11 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 3.2 implemented, untested |
-| Progress | 19 of 31 phases accepted (61.3%) |
-| Last completed | Phase 3.1 - provider eligibility and consent |
-| Current task | Phase 3.2 awaits creator acceptance. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 3.3 - speech, alignment and recording fallback |
+| Current stage | Phase 3.3 implemented, untested |
+| Progress | 20 of 31 phases accepted (64.5%) |
+| Last completed | Phase 3.2 - brainstorming and validated storyboards |
+| Current task | Phase 3.3 awaits creator acceptance. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 3.4 - quota and provider recovery |
 | Blockers | Live eligibility is unverified. Remote access is disabled by default. |
 | Last updated | 2027-01-02 |
 
@@ -85,8 +85,8 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 3.1 | Accepted | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
-| 3.2 | Implemented, untested | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
-| 3.3 | Planned | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
+| 3.2 | Accepted | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
+| 3.3 | Implemented, untested | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
 | 3.4 | Planned | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
 
 ### 4 · Editing and revision
@@ -152,6 +152,16 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 3.3 delivery - Implemented, untested
+
+Branch `phase/3.3-voices` adds [speech setup](AI-PIPELINE.md#speech-setup), sample playback, approval for the saved narration, pronunciation-aware scene caching, optional local alignment and recording fallback. Manual mode retains local-only recording controls. Voice selection is scoped to language and model. No live preset is enabled by default.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No builds, startup, listening sessions, T07, T08, simulation runs or live provider calls were performed. Live model eligibility, pronunciation, alignment and playback remain unverified. Phase 3.4 awaits approval.
+
+### 2027-01-02 - Phase 3.2 accepted
+
+The creator accepted [ee2139f](https://github.com/nzaman7878/narratoon-ai/commit/ee2139f0626c14d4d9ebec07ea682e69d88379da) and authorized Phase 3.3. No manual results were reported.
 
 ### 2027-01-02 - Phase 3.2 delivery - Implemented, untested
 

@@ -18,7 +18,7 @@ type Command={id:string;job:Job;revision?:Row;render?:Row}|{id:string;approval:R
 export type Claim={planning?:Planning;attempt?:number;projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
-type Planning={consent:Consent;selected:string[]};
+type Planning={consent:Consent;selected:string[];voiceId?:string;approved?:boolean};
 type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
 export type Recovery={
   code:'DURATION'|'STORAGE'|'RECORDING'|'TIMING'|'ARTWORK'|'VALIDATION'|'INTEGRITY'|'REJECTED'|'VOICE';
@@ -153,6 +153,12 @@ export function queue(db:mongo.Db){
         if(!story || !storyApprovalId || storyText(story.plan)!==storyText(plan)) reject('APPROVAL_REQUIRED');
       }
       const voice={...draft.voice,recordingRefs:draft.recordingRefs??[]};
+      const generated=await db.collection<Row>('assets').findOne({projectId,_id:{$in:voice.recordingRefs},
+        type:'recording',source:{$in:['mock','gemini']}});
+      if(generated){
+        voice.model=generated.version;
+        voice.provider=generated.source;
+      }
       const mix={manualTiming:draft.manualTiming??{}};
       const inputHash=createHash('sha256').update(JSON.stringify({plan,pins,mix,voice})).digest('hex');
       const last=await revisions.findOne({projectId},{sort:{number:-1}});

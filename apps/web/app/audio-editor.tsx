@@ -23,6 +23,7 @@ const timingMessages:Record<string,string>={
   HIDDEN_ENDPOINT:'Reveal the connected objects before starting this motion.',
   BROKEN_ANCHOR:'Reconnect the action to a phrase or object.',
   REVIEW_REQUIRED:'Confirm phrase-start timing for the linked action.',
+  STALE_SPEECH:'Narration or voice changed. Create narration again or import a matching recording.',
   INCOMPLETE_SCRIPT:'Complete narration and captions before confirming timing.',
 };
 const ms=(value:number)=>(value/1000).toFixed(3)+' s';
