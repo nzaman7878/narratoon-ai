@@ -22,9 +22,9 @@ const pacing=z.array(z.strictObject({afterMs:ms,transitionMs:ms}));
 const timeline=z.object({revision:z.string(),manifest:z.unknown(),pins:z.object({templates:z.record(z.string(),z.string()),assets:z.record(z.string(),z.string())})});
 let stage='Read recordings/plan.json and optional pacing.json.';
 
-function inputs(root:string){
+function inputs(root:string,sourceIds:string[]){
   const source=join(root,'recordings');
-  const result=approve(read(join(source,'plan.json')),catalog);
+  const result=approve(read(join(source,'plan.json')),{...catalog,sources:new Set(sourceIds)});
   if(!result.ok){
     for(const {field,code} of result.errors) console.error(field,code);
     throw new Error();
@@ -71,8 +71,8 @@ function space(dir:string,required:number){
   }
 }
 
-async function assemble(root='.',cache?:string){
-  const clips=inputs(root);
+async function assemble(root='.',cache?:string,sourceIds:string[]=[]){
+  const clips=inputs(root,sourceIds);
   const plan=schedule(clips.map(c=>c.segment),!process.argv.includes('--no-adjust'));
   if(!plan.ok){
     console.error('NEEDS_REVIEW. Measured frames',plan.original,'required change',plan.delta,
@@ -194,8 +194,8 @@ async function main(){
   await assemble();
 }
 if(process.send){
-  process.once('message',({root,cache}:{root:string;cache:string})=>{
-    assemble(root,cache).catch(error=>{
+  process.once('message',({root,cache,sourceIds}:{root:string;cache:string;sourceIds:string[]})=>{
+    assemble(root,cache,sourceIds).catch(error=>{
       if(error?.code==='ENOSPC')process.send?.({recovery:{code:'STORAGE'}});
       process.exitCode=1;
     }).finally(()=>process.disconnect());

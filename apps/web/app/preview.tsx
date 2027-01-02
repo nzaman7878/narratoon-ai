@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Download,History,Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react';
 import {download,request,version,type Approved,type Opened} from './library';
+import {Corrections,RenderReport,type PreviewScene,type Reuse} from './corrections';
 import {Revise} from './revise';
 import {ChangeLanguage} from './language-change';
 import {Modal} from './card';
@@ -14,7 +15,8 @@ type Master={
   title:string;language:string;script:string;available:boolean;canApprove:boolean;
   previewUrl:string;exportId?:string;history:Approved[];
   validation:{seconds:number;bytes:number;width:number;height:number;fps:number};
-  scenes:{id:string;title:string;start:number;seconds:number;adjustment:number}[];
+  scenes:PreviewScene[];reuse?:Reuse;
+  previews:{renderId:string;version:number;available:boolean}[];
 };
 type Props={item:Opened;renderId:string;home:()=>void};
 const time=(s:number)=>duration(Math.round(1000*s));
@@ -22,7 +24,9 @@ const unavailable='The file is missing or no longer matches the verified video.'
 const network='Could not reach the local service. Reconnect and try again.';
 
 export function Preview({item,renderId,home}:Props){
-  const {project,draft}=item;
+  const [opened,setOpened]=useState(item);
+  const {project,draft}=opened;
+  const [correcting,setCorrecting]=useState<PreviewScene>();
   const path='/projects/'+project.id;
   const [file,setFile]=useState<Master>();
   const [retry,setRetry]=useState(0);
@@ -46,9 +50,9 @@ export function Preview({item,renderId,home}:Props){
   useEffect(()=>{
     let live=true;
     setProblem('');setNotice('');setReady(false);setPlaybackError(false);setPosition(0);setPlaying(false);setFile(undefined);
-    request<Master>(path+'/renders/'+renderId).then(data=>{
+    Promise.all([request<Master>(path+'/renders/'+renderId),request<Opened>(path)]).then(([data,current])=>{
       if(!live)return;
-      setFile(data);setExporting(!!data.exportId);
+      setOpened(current);setFile(data);setExporting(!!data.exportId);
     }).catch(error=>{
       if(live)setProblem(error.message==='409'?'Only a validated full-resolution master can be approved.':
         ['410','404'].includes(error.message)?unavailable:network);
@@ -189,7 +193,7 @@ export function Preview({item,renderId,home}:Props){
               <button disabled={busy} className="outline" onClick={restore}>Back to edit</button></div>
           </section>:<>
             <div className="tools">
-              <Revise item={item} base={draft} scene={selected?.id} scenes={scenes}
+              <Revise item={opened} base={draft} scene={selected?.id} scenes={scenes}
                 revisionId={file.revisionId} disabled={busy} pause={()=>player.current?.pause()}/>
               {approved?<button className="primary" onClick={()=>setExporting(true)}>View export</button>:
                 <button className="primary" disabled={!ready||busy||!file.canApprove} onClick={approve}>Approve for export</button>}
@@ -198,17 +202,27 @@ export function Preview({item,renderId,home}:Props){
             {selected?<section>
               <h2>Scene {sequence(current)} · {selected.title}</h2>
               <p>{selected.seconds.toFixed(2)} s · {selected.adjustment?'Hold adjusted by '+selected.adjustment+' ms':'No timing adjustment'}</p>
-              <div className="jumpList" aria-label="Scene navigation">{scenes.map((s,i)=>
+              {!!selected.phrases.length&&<button className="outline" disabled={busy||!!project.activeJob} onClick={()=>{
+                player.current?.pause();setCorrecting(selected);
+              }}>Correct captions, timing or labels</button>}
+              <div className="jumpList"  aria-label="Scene navigation">{scenes.map((s,i)=>
                 <button key={s.id} disabled={!ready} aria-pressed={i===current} onClick={()=>seek(s.start)}>
                   <span>{sequence(i)}</span><span>{s.title}</span><span>{time(s.start)}</span></button>)}</div>
             </section>:available&&<p>Scene markers unavailable. Use the seek bar.</p>}
           </>}
+          {file.reuse&&<RenderReport report={file.reuse}/>}
           {others[0]&&past(others[0])}
         </div>
       </div>
     </main>
+    {correcting&&<Corrections scene={correcting} path={path} renderId={renderId} version={file.version}
+      base={draft} checksum={file.checksum} url={file.previewUrl} close={()=>setCorrecting(undefined)}/>}
     {history&&<Modal title="Version history" close={()=>setHistory(false)}>
       <h2>Version history</h2><p>Viewing{label} · {approved?'Approved':'Preview'}</p>
+      {file.previews.filter(p=>p.renderId!==renderId&&!others.some(a=>a.renderId===p.renderId)).map(row=>
+        <div className="row" key={row.renderId}><button className="outline" disabled={busy||!row.available}
+          onClick={()=>{setHistory(false);location.hash='project/'+project.id+'/render/'+row.renderId;}}>
+          View{version(row.version)}</button><small>{row.available?'Preview · Not approved':'Unavailable'}</small></div>)}
       {others.map(row=><div className="row" key={row.id}>
         <button className="outline" onClick={()=>{setHistory(false);location.hash='project/'+project.id+'/render/'+row.renderId;}}>View{version(row.version)}</button>
         {past(row)}</div>)}

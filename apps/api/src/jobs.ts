@@ -10,7 +10,7 @@ import {QueueError} from '../../../packages/storage/src/queue.js';
 import {id,Problem,type Store} from './http.js';
 
 const generation=z.strictObject({draftId:id,draftVersion:z.int().positive(),
-  approval:z.enum(['story','variant']),storyApprovalId:id.optional()});
+  approval:z.enum(['story','variant']),displayOnly:z.boolean().optional(),storyApprovalId:id.optional()});
 
 function action(req:Request,body:unknown){
   const hash=createHash('sha256').update(JSON.stringify([req.path,body])).digest('hex');

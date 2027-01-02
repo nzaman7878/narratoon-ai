@@ -36,6 +36,12 @@ Hash canonical local inputs with sorted object keys and ordered arrays. Include 
 
 Extension effects resolve against the approved timeline after alignment. Trim and fade tails within bounds, duck under speech, limit peaks and flag missing anchors. Never extend duration. Missing clips require explicit replacement or omission.
 
+## Revision reuse
+
+The [generation worker](../apps/worker/src/pipeline.ts) looks up a project-local timing checkpoint using the validated manual input, including the exact clip checksum, spoken revision, ordered phrase IDs, boundaries and reviewed fallbacks. It verifies the saved bytes, validates the manifest against the scene and checks the recorded boundaries before reuse. Current version pins are attached to the assembly input. A missing or invalid checkpoint requires fresh decoding and timing validation. The assembly child independently checks the source IDs, decoded samples, clip checksum, pins and frame coverage.
+
+The manifest stores verified timing hits and segment outcomes by current one-based scene position. Audio comparisons use scene ID and recording asset ID against the preceding available render. Reordering therefore keeps valid recordings associated with their scenes. The renderer still measures captions, assembles in final order, mixes the whole audio track and validates the complete new file. No reuse decision carries over export approval.
+
 ## Publication gate
 
 Require ffprobe stream metadata, full decode without errors, audible complete narration, matching duration and layout reports. Require H.264 video at constant 30 fps, 1080 × 1920, 1,800–2,700 frames, AAC audio and 60–90 s inclusive. Proposed delivery pixel format is yuv420p. Inspect start, scene joins and ending on phone. Report any missing media, clipping, overlap or unexplained drift.
