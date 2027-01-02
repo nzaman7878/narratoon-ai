@@ -3,7 +3,7 @@ import {request,type Clip,type Opened,type Pointer} from './library';
 import {Modal} from './card';
 import {keepCopy,type Plan} from './story';
 
-type Entry={id:string;number:number;title?:string;count?:number;createdAt:string;current?:boolean};
+type Entry={language?:string;captionScript?:string;id:string;number:number;title?:string;count?:number;createdAt:string;current?:boolean};
 type Snapshot={plan:Plan;notes:string;clips?:Clip[]};
 type Props={path:string;plan:Plan;notes:string;clips:Clip[];pointer:Pointer;conflict:boolean;close:()=>void;reload:()=>void};
 
@@ -11,10 +11,10 @@ function Summary({data,label}:{data:Snapshot;label:string}){
   const {plan}=data;
   return <details className="snapshot" open>
     <summary>{label} · {plan.title}</summary>
-    <p>{plan.language} · {plan.audience}</p><p>{plan.objective}</p>
+    <p>{plan.language} · {plan.captionScript} · {plan.audience}</p><p>{plan.objective}</p>
     {plan.scenes?.map((s,i)=><div key={i}>
       <strong>{i+1}. {s.purpose}</strong> · {s.template}
-      <p>{s.narration?.text}</p>
+      <p>{s.narration?.text}</p><p>Captions · {s.phrases?.map(p=>p.displayText).join(' ')}</p>
       <small>{s.objects?.map(o=>o.label||o.asset).join(' · ')}</small>
       {data.clips?.filter(c=>c.sceneId===s.id).map(c=><p key={c.assetId}>Recorded · {c.durationMs} ms · {c.confirmed?'Confirmed':'Review timing'}
         {c.phrases.map((mark,j)=><small key={mark.id}> · Phrase {j+1} ({mark.startMs??'—'}–{mark.endMs??'—'} ms)</small>)}</p>)}
@@ -77,10 +77,15 @@ export function HistoryPanel({path,plan,notes,clips,pointer,conflict,close,reloa
       <>{!rows.length&&!error&&<p>No versions yet.</p>}
         {rows.map(r=><button key={r.id} className="historyRow" disabled={busy||r.current} onClick={()=>action(async()=>{
           if(!revisions)setPreview(await request<Snapshot>(endpoint+'/'+r.id));
+          else{
+            const {plan}=await request<{plan:Plan}>(endpoint+'/'+r.id+'/plan');
+            setPreview({plan,notes:''});
+          }
           setChosen(r);
         })}>
           <strong>{revisions?'Approved story':'Draft'} {r.number}{r.current?' · Current':''}</strong>
-          {!revisions&&<small>{r.title} · {r.count} scenes · {new Date(r.createdAt).toLocaleString()}</small>}
+          {revisions&&<small>{r.language} · {r.captionScript}</small>}
+          {!revisions&&<small>{r.title} · {r.language} · {r.captionScript} · {r.count} scenes · {new Date(r.createdAt).toLocaleString()}</small>}
         </button>)}
         {cursor&&<button className="link" disabled={busy} onClick={()=>action(async()=>{
           const page=await request<{items:Entry[];nextCursor:string|null}>(endpoint+'?limit=20&cursor='+cursor);

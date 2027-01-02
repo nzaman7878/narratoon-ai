@@ -33,6 +33,14 @@ Edits save after a second of inactivity. Keep the page open until it says Saved.
 
 **Start manually** saves the draft, remembers the language and caption script for new projects, and opens a blank storyboard. Use Edit idea to return while it is empty. Recording is the only narrator choice in manual mode.
 
+### Change language
+
+In Storyboard, save your edits and choose **Change language**. In Preview, the same control starts from the story used to render that video. Choose English, Hindi or Hinglish. Select **Translate manually** to edit locally, or request a proposal in assisted mode with an eligible worker. Compare the text, captions and labels with the originals. Check names and quantities, then confirm **Create translated draft**. Cancel leaves your saved story unchanged.
+
+A new language needs new audio. Select a compatible narrator and approve the translated narration, or attach new recordings. Open **Version history** to restore the original as another draft with its clips and timing. Previously approved downloads remain available.
+
+For Hinglish, keep the language selected and switch **Roman** or **Mixed**. Only caption text is editable. **Save caption draft** retains the spoken text, voice, audio and phrase marks. Check the new captions before rendering another video. The mock translator recognizes a few examples such as Water, Sun and Light, plus the router sample sentence. Edit other fields manually.
+
 ### Storyboard editor
 
 Choose **Add first scene** and select Hook, Labeled diagram, Process flow or Takeaway. Enter the purpose and estimated duration. Write speech in phrases. The caption follows speech until you edit its display text separately. Pronunciation hints apply to spoken words. Open Full narration to read the whole script.

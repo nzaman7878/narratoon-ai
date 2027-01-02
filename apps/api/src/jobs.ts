@@ -2,6 +2,7 @@ import type {Router,Request} from 'express';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {approve} from '../../../packages/contracts/src/index.js';
+import {validTarget} from '../../../packages/contracts/src/translation.js';
 import {sources} from '../../../packages/contracts/src/notes.js';
 import {count,disclosureVersion} from '../../../packages/providers/src/policy.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
@@ -20,6 +21,14 @@ const speech=z.strictObject({
   kind:z.enum(['sample','synthesize']),draftId:id,draftVersion:z.int().positive(),voiceId:id,
   version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),approved:z.boolean(),
 });
+export const targetSchema=z.strictObject({
+  language:z.enum(['english','hindi','hinglish']),captionScript:z.enum(['latin','devanagari','roman','mixed']),
+  revisionId:id.optional(),
+});
+const translate=z.strictObject({
+  kind:z.literal('translate'),draftId:id,draftVersion:z.int().positive(),target:targetSchema,
+  version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),
+});
 const planning=z.strictObject({
   kind:z.enum(['brainstorm','storyboard']),draftId:id,draftVersion:z.int().positive(),
   version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),selected:z.array(id),
@@ -28,7 +37,7 @@ const planning=z.strictObject({
 export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolean;remotePlanning:boolean;voices:{language:string;id:string}[]}>){
   const {jobs}=store;
   api.post('/projects/:project/plans',async(req,res)=>{
-    const body=z.union([planning,speech]).parse(req.body);
+    const body=z.union([planning,speech,translate]).parse(req.body);
     const command=action(req,body);
     const {projectId}=command;
     const {draftId,draftVersion,kind,provider,version}=body;
@@ -41,6 +50,14 @@ export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolea
     if(draft.mode!=='assisted')throw new Problem(409,'MANUAL_ONLY');
     const {objective,audience,language,captionScript,scenes,title}=draft.plan;
     const available=await status();
+    if(body.kind==='translate'){
+      const {target}=body;
+      const source=target.revisionId?(await store.library.revisions.get(projectId,target.revisionId))?.plan:draft.plan;
+      if(!source||!validTarget(source,target))throw new Problem(422,'INVALID_TARGET');
+      if(provider==='mock'?!available.mock:!available.remotePlanning)throw new Problem(409,'PROVIDER_DISABLED');
+      const consent={projectId,draftId,draftVersion,operation:body.kind,provider,version};
+      return res.status(202).json(await jobs.plan(command,{consent,selected:[],target}));
+    }
     if('voiceId' in body){
       if((provider==='mock')!==available.mock||!available.voices.some(v=>v.id===body.voiceId&&v.language===language))
         throw new Problem(409,'VOICE_UNAVAILABLE');

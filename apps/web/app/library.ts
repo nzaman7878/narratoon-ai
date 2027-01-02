@@ -1,7 +1,7 @@
 export type Approved={id:string;checksum:string;version?:number;renderId:string;availability:string};
 export type Project={
   id:string;title:string;language?:string;updatedAt:string;failed:boolean;
-  speechJobId?:string;planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
+  translationJobId?:string;speechJobId?:string;planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
   activeJob:{id:string;state:string;version?:number}|null;
   lastRender:{id:string;seconds?:number;availability:string}|null;
   approvedExport:Approved|null;
@@ -34,10 +34,10 @@ export function stateOf(p:Project):Filter{
 }
 export function statusText(p:Project){
   switch(stateOf(p)){
-    case 'Generating':return p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
+    case 'Generating':return p.translationJobId?'Translating':p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
     case 'Ready':return p.approvedExport?.renderId===p.lastRender?.id?'Approved · Download available':'Ready for review';
     case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Paused · Quota':
-      (p.speechJobId||p.planningJobId)&&p.activeJob?.state==='NEEDS_REVIEW'?'Paused · Retry available':'Needs attention';
+      (p.translationJobId||p.speechJobId||p.planningJobId)&&p.activeJob?.state==='NEEDS_REVIEW'?'Paused · Retry available':'Needs attention';
     default:return 'Draft';
   }
 }

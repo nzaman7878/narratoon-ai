@@ -103,9 +103,9 @@ export function repositories(t:Tables,media:ReturnType<typeof privateMedia>){
       get:drafts.get,
       history(projectId:string){
         return t.drafts.find({projectId:opaque(projectId),'plan.scenes':{$exists:true}},
-          {_id:1,version:1,createdAt:1,'plan.title':1,'plan.scenes.id':1})
+          {_id:1,version:1,createdAt:1,'plan.title':1,'plan.language':1,'plan.captionScript':1,'plan.scenes.id':1})
           .sort({createdAt:-1,_id:-1})
-          .lean<Array<{_id:string;version:number;createdAt:Date;plan:{title?:string;scenes?:unknown[]}}>>().exec();
+          .lean<Array<{_id:string;version:number;createdAt:Date;plan:{title?:string;language?:string;captionScript?:string;scenes?:unknown[]}}>>().exec();
       },
     },
     revisions:{

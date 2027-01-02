@@ -22,7 +22,7 @@ function select(group:keyof typeof fields,row:Row){
   }
   if(out.voice){
     out.voice=Object.fromEntries(Object.entries(out.voice).filter(([key])=>
-      ['voiceId','provider','model','rate','pitch','recordingRefs'].includes(key)));
+      ['voiceId','provider','model','rate','pitch','recordingRefs','replacementRequired'].includes(key)));
   }
   return out;
 }
