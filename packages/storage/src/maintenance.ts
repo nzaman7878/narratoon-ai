@@ -10,7 +10,7 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
 const fields={
   project:'title notes draftId draftVersion language captionScript approvedRevisionId lastGoodRenderId latestApprovedExportId revisionCounter',
   drafts:'version notes parentRevisionId mode plan voice recordingRefs clips manualTiming unresolved',
-  revisions:'number parentRevisionId plan language captionScript voice mix pins inputHash storyApprovalId approvedAt kind',
+  revisions:'number sourceIds parentRevisionId plan language captionScript voice mix pins inputHash storyApprovalId approvedAt kind',
   renders:'revisionId manifestId assetId checksum profile validation availability',
   assets:'revisionId sceneId type source rights version inputHash checksum bytes durationMs sampleCount format retention',
   exports:'renderId checksum approvedAt availability',

@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Check,ChevronRight,HardDrive,History,Mic,Router,Ser
 import {request,type CaptionScript,type Language,type Opened,type Pointer} from './library';
 import {count,disclosure,disclosureVersion} from '../../../packages/providers/src/policy';
 import {noteBlocks} from '../../../packages/contracts/src/notes';
+import {Narrator} from './narrator';
 import {Proposal} from './proposal';
 import {Modal} from './card';
 import './idea.css';
@@ -39,7 +40,7 @@ type Props={item:Opened;start:(item:Opened)=>void;home:()=>void;unsaved:RefObjec
 export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const {plan}=draft;
   const [provider,setProvider]=useState<{mock:boolean;remotePlanning:boolean;eligible:{text:boolean;speech:boolean}}>();
-  const [action,setAction]=useState<'brainstorm'|'storyboard'|'sample'>();
+  const [action,setAction]=useState<'brainstorm'|'storyboard'>();
   const [job,setJob]=useState(project.planningJobId);
   const [selected,setSelected]=useState<string[]>([]);
   const [target,setTarget]=useState<'mock'|'gemini'>();
@@ -53,13 +54,13 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
     setSelected([]);
     setAction(kind);
   }
-  const allowed=target==='mock'?provider?.mock:provider?.remotePlanning&&action!=='sample';
+  const allowed=target==='mock'?provider?.mock:provider?.remotePlanning;
   const [sending,setSending]=useState(false);
   const [feedback,setFeedback]=useState('');
   const submitting=useRef(false);
   const trigger=useRef<HTMLButtonElement|null>(null);
   const [fields,setFields]=useState({
-    mode:draft.mode,
+    mode:draft.mode,voiceId:String(draft.voice.voiceId??''),
     title:project.title==='Untitled video' && !plan.title?'':project.title,
     objective:plan.objective??'',audience:plan.audience??'',notes:draft.notes,
     language:plan.language,captionScript:plan.captionScript,
@@ -75,6 +76,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const writing=useRef(false);
   const {title,objective,audience,notes,language,captionScript}=fields;
   const assisted=fields.mode==='assisted';
+  const narrator=assisted&&fields.voiceId?{source:'speech',voiceId:fields.voiceId}:{source:'recording'};
   useEffect(()=>{
     if(!assisted)return;
     let live=true;
@@ -107,14 +109,9 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
     try{
       const {draftId,draftVersion}=base.current;
       const pointer={draftId,draftVersion,version:disclosureVersion,provider:target};
-      if(action==='sample'){
-        await request('/projects/'+project.id+'/provider-actions','POST',{...pointer,projectId:project.id,operation:action});
-        setFeedback('Local simulation complete. No audio was generated.');
-      }else{
-        const reply=await request<{jobId:string}>('/projects/'+project.id+'/plans','POST',
-          {...pointer,kind:action,selected},undefined,base.current);
-        setJob(reply.jobId);
-      }
+      const reply=await request<{jobId:string}>('/projects/'+project.id+'/plans','POST',
+        {...pointer,kind:action,selected},undefined,base.current);
+      setJob(reply.jobId);
     }catch{
       setFeedback('The action could not continue. Reopen the latest saved draft or continue manually.');
     }finally{submitting.current=false;setSending(false);closeDisclosure();}
@@ -127,10 +124,10 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   }
   function choose(value:Language){
     setRemembered(false);
-    change({language:value,captionScript:value==='english'?'latin':value==='hindi'?'devanagari':'roman'});
+    change({voiceId:'',language:value,captionScript:value==='english'?'latin':value==='hindi'?'devanagari':'roman'});
   }
   async function persist(action:'save'|'start'|'leave'){
-    if(writing.current || (action==='start'&&assisted) || invalid || conflict || (action==='start' && blocked))return;
+    if(writing.current || invalid || conflict || (action==='start' && blocked))return;
     writing.current=true;
     setSaving(true);setFailure('');setLeaving(action!=='save');
     const start=action==='start';
@@ -139,7 +136,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       const result=await request<Pointer & {preferenceSaved?:boolean}>(path,'PUT',{
         plan:{...plan,title:videoTitle,objective,audience,language,captionScript,
           scenes:start?[]:undefined},
-        notes,voice:{...draft.voice,source:'recording'},
+        notes,voice:narrator,
         idea:{previousTitle:previousTitle.current,start,mode:fields.mode},
       },undefined,base.current);
       base.current=result;
@@ -148,7 +145,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       unsaved.current=latest.current!==fields;
       if(result.preferenceSaved===false)setWarning('Project saved. Couldn’t remember this language for new videos.');
       if(start)openBoard({project:{...project,title:videoTitle,language},draft:{
-        ...draft,...result,mode:fields.mode,notes,voice:{...draft.voice,source:'recording'},issues:[],
+        ...draft,...result,mode:fields.mode,notes,voice:narrator,issues:[],
         plan:{...plan,title:videoTitle,objective,audience,language,captionScript,scenes:[]}
       }});
       if(action==='leave' && !unsaved.current)home();
@@ -215,7 +212,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
                 <label><input type="radio" name="mode" checked={!assisted} onChange={()=>change({mode:'manual'})}/>
                   <span>Manual<small>Keep everything on this device.</small></span></label>
                 <label><input type="radio" name="mode" checked={assisted} onChange={()=>change({mode:'assisted'})}/>
-                  <span>AI-assisted<small>{provider?.mock?'Local simulation only':available?'Plan with Gemini':'Remote actions unavailable'}</small></span></label>
+                  <span>AI-assisted<small>{provider?.mock?'Local simulation only':available?'Plan with Gemini':'Write your own scenes'}</small></span></label>
               </div>
             </fieldset>
             <label>Video title<input id="video-title" value={title} required placeholder="Give your video a title"
@@ -257,18 +254,13 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
               <small>Caption sample</small>
               <p>{captionScript?sample[captionScript]:'Choose a language to see a sample.'}</p>
             </div>
-            <fieldset>
-              <legend>Narrator</legend>
-              <div className="choices"><label>
-                <input type="radio" name="narrator" checked readOnly/><Mic aria-hidden="true"/>
-                <span>Use my recording<small>Write your script, import a recording for each scene and set caption timing in Storyboard.</small></span>
-              </label></div>
-            </fieldset>
+            {assisted&&language?<Narrator project={project.id} base={base.current} language={language}
+              selected={fields.voiceId} choose={voiceId=>change({voiceId})} resume={project.speechJobId}
+              disabled={dirty||saving||!!failure||!!job}/>:
+              <fieldset><legend>Narrator</legend><p><Mic/> Use my recording · Import WAV or MP3 in Storyboard.</p></fieldset>}
             {assisted&&<div className="providerInfo">
-              <p>{provider?.mock?'Local simulation uses illustrative English copy and no Gemini quota.':available?'Gemini can suggest ideas and scenes. Narration uses your recordings.':'Planning is unavailable. Continue manually with the same text.'}</p>
+              <p>{provider?.mock?'Local simulation uses illustrative English copy and no Gemini quota.':available?'Gemini can suggest ideas and scenes. Choose a narrator or import recordings.':'Planning is unavailable. You can write your own scenes.'}</p>
               {provider&&<small>Worker eligibility · Text {provider.eligible.text?'confirmed':'unconfirmed'} · Speech {provider.eligible.speech?'confirmed':'unconfirmed'}</small>}
-              <button className="link" disabled={dirty||saving||!!failure} onClick={e=>{disclose(e.currentTarget,'sample');}}>
-                {provider?.mock?'Simulate voice sample':'What would a voice sample share?'}</button>
               {!available&&<button className="link" onClick={e=>{disclose(e.currentTarget,'storyboard');}}>What would planning share?</button>}
               {feedback&&<p role="status">{feedback}</p>}
             </div>}
@@ -284,6 +276,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
                   onClick={e=>disclose(e.currentTarget,'brainstorm')}>Suggest ideas</button>}
                 {available&&<button className="primary" disabled={blocked||dirty||saving||!!failure||!objective.trim()}
                   onClick={e=>{disclose(e.currentTarget,'storyboard');}}>{provider?.mock?'Simulate storyboard':'Propose storyboard'}</button>}
+                <button className="outline" disabled={blocked||saving||conflict} onClick={()=>persist('start')}>Write my own scenes</button>
                 <button className="outline" onClick={()=>change({mode:'manual'})}>Continue manually</button>
               </div>:<button className="primary" disabled={blocked||saving||conflict} onClick={()=>persist('start')}>Start manually<ArrowRight/></button>}
             </div>
@@ -296,17 +289,16 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       useIdea={value=>{setJob(undefined);change({objective:value});}}
       keep={async proposal=>{
         const result=await request<Pointer & {issues:Opened['draft']['issues']}>(path,'PUT',{
-          plan:proposal,notes,voice:{...draft.voice,source:'recording'},clips:[],
+          plan:proposal,notes,voice:narrator,clips:[],
           storyboard:{previousTitle:previousTitle.current},
         },undefined,base.current);
         openBoard({project:{...project,title:proposal.title,activeJob:null,planningJobId:undefined,failed:false},
-          draft:{...draft,...result,mode:'assisted',notes,plan:proposal,clips:[],voice:{...draft.voice,source:'recording'}}});
+          draft:{...draft,...result,mode:'assisted',notes,plan:proposal,clips:[],voice:narrator}});
       }}/>}
     {action&&<Modal title="Before using Gemini" locked={sending} close={closeDisclosure}>
       <h2>Before using Gemini</h2>
-      <p>A live {action==='sample'?'voice sample':action==='brainstorm'?'brainstorming request':'storyboard request'} would send the following to Google Gemini.</p>
+      <p>A live {action==='brainstorm'?'brainstorming request':'storyboard request'} would send the following to Google Gemini.</p>
       <p><strong>{disclosure[action]}</strong></p>
-      {action==='sample'&&<p>“Your router sends the request to a server.” · Mock A</p>}
       {action==='storyboard'&&notes.trim()&&<fieldset className="noteSelection">
         <legend>Select paragraphs to include</legend>
         {noteBlocks(notes).map(block=><label key={block.id}>
@@ -315,7 +307,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
           <strong>{block.id}</strong> {block.text}
         </label>)}
       </fieldset>}
-      {action!=='sample'&&<p>One repair request may send the invalid response and validation error back to the same provider.</p>}
+      <p>One repair request may send the invalid response and validation error back to the same provider.</p>
       <p>Google may use free-tier requests and responses to improve its products. Leave out sensitive information.</p>
       <p>{target==='mock'?'This simulation runs locally and grants no permission for future live requests.':allowed?'Continue to authorize this request and its optional repair.':'Live requests are disabled. Nothing will be sent.'}</p>
       <footer>

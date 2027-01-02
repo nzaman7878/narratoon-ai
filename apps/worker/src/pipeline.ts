@@ -10,7 +10,8 @@ import type {Artifact,Claim,Recovery} from '../../../packages/storage/src/queue.
 import {catalog} from '../../../packages/visuals/src/registry.js';
 import {schedule} from './pacing.js';
 import {manualInput} from './marks.js';
-import {openSpeech,spokenRevision} from './speech.js';
+import {spokenPhrases} from '../../../packages/contracts/src/narration.js';
+import {audioKey,openSpeech,spokenRevision} from './speech.js';
 
 type Store=Awaited<ReturnType<typeof openStorage>>;
 const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
@@ -110,6 +111,12 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
     const asset=await library.assets.get(projectId,id);
     const invalid=new PipelineError('INVALID_INPUT',0,{code:'RECORDING',sceneId:plan.scenes[i]!.id});
     if(!asset || asset.type!=='recording') throw invalid;
+    if(['gemini','mock'].includes(asset.source)){
+      const scene=plan.scenes[i]!;
+      if(asset.version!==revision.voice.model||asset.source!==revision.voice.provider||
+        asset.inputHash!==audioKey('synthesize',asset.source,asset.version,revision.voice.voiceId,
+          scene.language,spokenPhrases(scene)))throw invalid;
+    }
     const ref={id,checksum:asset.checksum};
     const clip=await load(ref).catch(()=>{throw invalid;});
     const folder=join(source,String(i+1));

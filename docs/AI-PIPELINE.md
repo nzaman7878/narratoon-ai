@@ -53,6 +53,14 @@ Select tested combinations by listening to pace, intelligibility, accent, acrony
 
 Cache text by operation, normalized inputs, language pair, registry, model, prompt and schema versions. Cache speech by approved normalized spoken sequence, pronunciation, language, voice, style, model and audio settings. Exclude display spelling. Cache alignment by clean clip hash, spoken tokens, language, aligner version and phrase mapping. Validate all hits. Never log cache inputs.
 
+### Speech setup
+
+[Speech generation](https://aistudio.google.com/docs/speech-generation) uses a separate worker adapter. After verifying the exact model and free access, listen to each candidate in the target language. Only attest combinations that pass the listening criteria above. Start the worker with `--verified-unbilled --verified-free-speech` and one `--listened=LANGUAGE:VOICE` flag per approved combination. Replace LANGUAGE with english, hindi or hinglish and VOICE with the exact prebuilt name. Attestations apply to the configured model for this run. Restart without the corresponding flag to withdraw a preset. No live presets are bundled or pre-approved.
+
+The sample uses fixed copy. Synthesis requires approval for the saved draft and selected voice. The worker applies pronunciation substitutions to speech only. It stores clean mono WAV clips with project-scoped input hashes and verifies bytes before reuse. The input hash covers operation, provider, model, voice, language, style, normalized spoken phrases and audio format version. The generation snapshot records the resolved model and voice ID. A missing preset never selects a replacement.
+
+Generated audio can use the optional offline faster-whisper model in `private/model`. Uncertain alignment leaves editable timing fields. Listen and confirm each scene even when the worker supplies timings. Imported recordings retain manual timing. Changing narrator detaches current clips after confirmation. Earlier drafts remain available.
+
 ## Alignment and recovery
 
 Use a local aligner with a tested language model where available. Map normalized tokens back to phrase IDs. For uncertain coverage or missing models preserve the clip and present tap-to-mark plus numeric editing. Require manual review for unmatched names, repeated words, missing endings and invalid spans. Never estimate timings from Roman or Devanagari character counts.

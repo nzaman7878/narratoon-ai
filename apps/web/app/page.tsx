@@ -140,12 +140,12 @@ export default function Library(){
     if(project.planningJobId&&project.activeJob?.id===project.planningJobId)
       return <Idea key={route} item={selected} home={home} unsaved={unsaved}
         start={item=>{setSelected(item);setEditingIdea(false);}}/>;
-    if(job&&job!==project.planningJobId)return <Progress key={job} item={selected} id={job} home={home}
+    if(job&&job!==project.planningJobId&&job!==project.speechJobId)return <Progress key={job} item={selected} id={job} home={home}
       edit={scene=>{location.hash='project/'+route+'/draft'+(scene?'/'+scene:'');void refresh();}}/>;
     if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
       return <Board key={address} showJob={showJob} focusScene={target} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
         editIdea={item=>{setSelected(item);setEditingIdea(true);}}/>;
-    if(!project.activeJob && !draft.plan.scenes?.length)
+    if((!project.activeJob||project.speechJobId) && !draft.plan.scenes?.length)
       return <Idea key={route} item={selected} home={home} unsaved={unsaved}
         start={item=>{setSelected(item);setEditingIdea(false);}}/>;
   }

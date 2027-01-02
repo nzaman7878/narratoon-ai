@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {openStorage,StartupError} from '../../../packages/storage/src/index.js';
 import {QueueError,type Claim} from '../../../packages/storage/src/queue.js';
+import {geminiSpeech,narrate} from './narration.js';
 import {geminiText} from './text.js';
 import {planJob} from './planning.js';
 import {workerProviders} from './providers.js';
@@ -28,7 +29,8 @@ async function processClaim(store:Store,claim:Claim,providers:Awaited<ReturnType
   },10000);
   try{
     if(claim.planning){
-      await planJob(store,claim,providers,controller.signal);
+      if(claim.planning.voiceId)await narrate(store,claim,providers,controller.signal);
+      else await planJob(store,claim,providers,controller.signal);
       return;
     }
     await execute(store,claim,controller.signal,stage=>{
@@ -58,7 +60,7 @@ async function main(){
   const store=await openStorage();
   let providers:Awaited<ReturnType<typeof workerProviders>>|undefined;
   try{
-    providers=await workerProviders(store,workerId,{text:geminiText});
+    providers=await workerProviders(store,workerId,{text:geminiText,speech:geminiSpeech});
     console.log('Local generation worker ready.');
     while(!stopping){
       try{

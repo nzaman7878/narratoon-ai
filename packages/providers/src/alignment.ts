@@ -1,4 +1,4 @@
-import {execFileSync} from 'node:child_process';
+import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {z} from 'zod';
@@ -26,15 +26,19 @@ const response=z.strictObject({
 });
 const normalize=(word:string)=>word.normalize('NFC').trim().toLowerCase().replace(/^\p{P}+|\p{P}+$/gu,'');
 
-export function align(scene:Scene,pcm16k:Buffer) {
+export async function align(scene:Scene,pcm16k:Buffer) {
   const model=resolve('private/model');
   if (!existsSync(model) || scene.narration.pronunciations.length) return;
   try {
     const language={english:'en',hindi:'hi',hinglish:''}[scene.language];
-    const raw=execFileSync('python',['-I','-c',transcribe,model,language],{
-      windowsHide:true,input:pcm16k,timeout:180000,stdio:['pipe','pipe','pipe'],
+    const raw=await new Promise<string>((resolve,reject)=>{
+      const child=execFile('python',['-I','-c',transcribe,model,language],{
+        windowsHide:true,timeout:180000,encoding:'utf8',
+      },(error,stdout)=>error?reject(error):resolve(stdout));
+      child.stdin?.on('error',reject);
+      child.stdin?.end(pcm16k);
     });
-    const {words,version}=response.parse(JSON.parse(raw.toString('utf8')));
+    const {words,version}=response.parse(JSON.parse(raw));
     let index=0, confidence=1, previous='';
     const phrases=scene.phrases.map(p=>{
       const bounds=p.spokenText.trim().split(/\s+/u).map(token=>{

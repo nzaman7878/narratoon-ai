@@ -2,9 +2,13 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,statSync} from 'node:fs';
 import {resolve} from 'node:path';
 import type {Scene} from '../../../packages/contracts/src/index.js';
+import {style} from '../../../packages/contracts/src/narration.js';
 import {ff} from './pcm.js';
 
 const hash=(input:Buffer|string)=>createHash('sha256').update(input).digest('hex');
+export function audioKey(operation:string,provider:string,model:string,voiceId:string,language:string,phrases:string[]){
+  return hash(JSON.stringify(['mono48-v1',operation,provider,model,voiceId,language,style,phrases]));
+}
 export function spokenRevision(scene:Scene){
   return hash(JSON.stringify([scene.id,scene.language,scene.narration,
     scene.phrases.map(p=>[p.id,p.spokenText]),scene.animations]));

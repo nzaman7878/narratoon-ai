@@ -103,9 +103,12 @@ export function application(storage:Store){
     const exported=approved?await library.renders.get(key,approved.renderId):null;
     const revision=async(ref?:string|null)=>ref?(await library.revisions.get(key,ref))?.number:undefined;
     const latest=job?null:(await library.jobs.list(key)).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
+    const task=job??latest;
+    const speech=task?.kind==='sample'||task?.kind==='synthesize';
     const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
     return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
-      planningJobId:job?.draftRef?.planning?job._id:
+      speechJobId:speech&&(job||task?.draftRef?.draftId===p.draftId)&&task?.state!=='CANCELLED'?task?._id:undefined,
+      planningJobId:speech?undefined:job?.draftRef?.planning?job._id:
         latest?.draftRef?.planning&&latest.draftRef.draftId===p.draftId&&latest.state!=='CANCELLED'?latest._id:undefined,
       latestJobId:(job??latest)?.draftRef?.planning?undefined:job?._id??latest?._id,
       latestMatchesDraft:!latest?.draftRef?.planning&&latest?.draftRef?.draftId===p.draftId,
@@ -122,7 +125,7 @@ export function application(storage:Store){
       disclosureVersion,acceptedDisclosure:prefs?.disclosureVersion===disclosureVersion,
       adapters:await providerStatus(),registryVersion});
   });
-  api.get('/catalog',(req,res)=>{
+  api.get('/catalog',async(req,res)=>{
     const q=z.strictObject({language:language.optional(),
       template:z.enum(['hook','labeled_diagram','process_flow','takeaway']).optional()}).parse(req.query);
     const templates=Object.entries(templateRules).filter(([name])=>!q.template || name===q.template)
@@ -130,7 +133,8 @@ export function application(storage:Store){
     const assets=[...installed.values()].filter(a=>!q.template || a.templates.includes(q.template))
       .map(({key,glyph,type,tags,slots,sizes,templates,version,viewBox,ports})=>
         ({key,glyph,type,tags,slots,sizes,templates,version,viewBox,ports}));
-    res.json({registryVersion,templates,assets,voices:[],samples:[]});
+    const voices=(await providerStatus()).voices.filter(v=>!q.language||v.language===q.language);
+    res.json({registryVersion,templates,assets,voices,samples:[]});
   });
   api.post('/preferences/disclosure',async(req,res)=>{
     const body=z.strictObject({version:z.literal(disclosureVersion)}).parse(req.body);
@@ -168,9 +172,12 @@ export function application(storage:Store){
       const {title,mode,language,captionScript}=body;
       checkPair(language,captionScript);
       const plan={schemaVersion:1,language,captionScript,objective:body.topic};
-      const created=await projects.create(title,{mode,plan});
+      const previous=(await library.preferences.get())?.lastVoiceId;
+      const voice=previous&&language&&(await providerStatus()).voices.some(v=>v.language===language&&v.id===previous)?
+        {voiceId:previous,source:'recording'}:{};
+      const created=await projects.create(title,{mode,plan,voice});
       return {status:201,etag:tag(created),body:{project:{...created,title,language,captionScript},
-        draft:{...pointer(created),mode,plan,notes:'',voice:{},recordingRefs:[],manualTiming:{},unresolved:[]}}};
+        draft:{...pointer(created),mode,plan,notes:'',voice,recordingRefs:[],manualTiming:{},unresolved:[]}}};
     });
   });
   api.get('/projects/:project',async(req,res)=>{
@@ -223,21 +230,23 @@ export function application(storage:Store){
     if(idea){
       const existing=readDraft(draft.plan);
       if(!existing.ok || existing.value.scenes?.length || plan.scenes?.length ||
-        (plan.title?.length??0)>200 || body.voice.source!=='recording')
+        (plan.title?.length??0)>200 || (body.voice.source!=='recording'&&
+          !((idea.mode??draft.mode)==='assisted'&&body.voice.source==='speech'&&typeof body.voice.voiceId==='string')))
         throw new Problem(422,'INVALID_DRAFT');
-      if(idea.start && (idea.mode??draft.mode)!=='manual')throw new Problem(409,'MANUAL_ONLY');
       if(idea.start && !plan.title) throw new Problem(422,'INVALID_DRAFT',{field:'title'});
       if(idea.start && !plan.language) throw new Problem(422,'LANGUAGE_REQUIRED');
       if(idea.start) plan.scenes=[];
     }
     if(body.clips && (!body.storyboard||body.manualTiming||body.recordingRefs))
       throw new Problem(422,'INVALID_RECORDING');
-    const audio=body.clips?await sceneAudio(library,key,plan.scenes as Parameters<typeof sceneAudio>[2],body.clips):undefined;
+    const audio=body.clips?await sceneAudio(library,key,plan.scenes as Parameters<typeof sceneAudio>[2],body.clips,body.voice.voiceId):undefined;
     const reply=await save(key,base,{plan,mode:idea?.mode??mode.parse(draft.mode),notes:body.notes,voice:body.voice,
       parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:audio?.recordingRefs??body.recordingRefs??draft.recordingRefs,
       clips:audio?.clips??draft.clips,manualTiming:audio?.manualTiming??body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
       idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:
       body.storyboard?{from:body.storyboard.previousTitle,to:plan.title!}:undefined);
+    if(typeof body.voice.voiceId==='string'&&(idea?.mode??draft.mode)==='assisted')
+      await library.preferences.update({lastVoiceId:body.voice.voiceId}).catch(()=>{});
     if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan,body.notes),timingIssues:audio?.timingIssues}});
     if(idea?.start){
       // A preference write must never turn an accepted draft into a failed save.

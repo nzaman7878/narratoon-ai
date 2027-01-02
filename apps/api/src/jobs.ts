@@ -16,18 +16,22 @@ function action(req:Request,body:unknown){
   return {projectId:id.parse(req.params.project),key:req.get('Idempotency-Key')!,hash};
 }
 
+const speech=z.strictObject({
+  kind:z.enum(['sample','synthesize']),draftId:id,draftVersion:z.int().positive(),voiceId:id,
+  version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),approved:z.boolean(),
+});
 const planning=z.strictObject({
   kind:z.enum(['brainstorm','storyboard']),draftId:id,draftVersion:z.int().positive(),
   version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),selected:z.array(id),
 });
 
-export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolean;remotePlanning:boolean}>){
+export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolean;remotePlanning:boolean;voices:{language:string;id:string}[]}>){
   const {jobs}=store;
   api.post('/projects/:project/plans',async(req,res)=>{
-    const body=planning.parse(req.body);
+    const body=z.union([planning,speech]).parse(req.body);
     const command=action(req,body);
     const {projectId}=command;
-    const {draftId,draftVersion,kind,provider,version,selected}=body;
+    const {draftId,draftVersion,kind,provider,version}=body;
     if(!req.get('If-Match'))throw new Problem(428,'PRECONDITION_REQUIRED');
     if(req.get('If-Match')!=='"'+draftId+':'+draftVersion+'"')throw new Problem(400,'INVALID_ETAG');
     const opened=await store.library.projects.open(projectId);
@@ -36,12 +40,24 @@ export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolea
     if(project.draftId!==draftId||project.draftVersion!==draftVersion)throw new Problem(412,'STALE_DRAFT',{current:{draftId:project.draftId,draftVersion:project.draftVersion}});
     if(draft.mode!=='assisted')throw new Problem(409,'MANUAL_ONLY');
     const {objective,audience,language,captionScript,scenes,title}=draft.plan;
+    const available=await status();
+    if('voiceId' in body){
+      if((provider==='mock')!==available.mock||!available.voices.some(v=>v.id===body.voiceId&&v.language===language))
+        throw new Problem(409,'VOICE_UNAVAILABLE');
+      if(kind==='synthesize'){
+        const checked=approve(draft.plan,{...catalog,sources:sources(draft.notes)});
+        if(draft.voice?.voiceId!==body.voiceId||!body.approved||!checked.ok||draft.unresolved?.length)throw new Problem(422,'APPROVAL_REQUIRED');
+      }else if(body.approved)throw new Problem(422,'INVALID_INPUT');
+      const consent={projectId,draftId,draftVersion,operation:body.kind,provider,version};
+      const reply=await jobs.plan(command,{consent,selected:[],voiceId:body.voiceId,approved:body.approved});
+      return res.status(202).json(reply);
+    }
+    const {selected}=body;
     const ids=sources(draft.notes??undefined);
     if(!language||!captionScript||!objective?.trim()||scenes?.length||count(objective)>2000||
        count(audience??'')>2000||count(draft.notes??'')>20000||new Set(selected).size!==selected.length||
        selected.some(key=>!ids.has(key))||(kind==='brainstorm'?selected.length:!title?.trim()))
       throw new Problem(422,'INVALID_INPUT');
-    const available=await status();
     if(provider==='mock'?!available.mock:!available.remotePlanning)throw new Problem(409,'PROVIDER_DISABLED');
     const consent={projectId,draftId,draftVersion,operation:kind,provider,version};
     res.status(202).json(await jobs.plan(command,{consent,selected}));

@@ -45,7 +45,7 @@ async function operation<T>(path:string,body:unknown,update:(s:string)=>void){
   }
 }
 function Setup({down}:{down:boolean}){
-  const [access,setAccess]=useState<{mock:boolean;remotePlanning:boolean;eligible:{text:boolean;speech:boolean}}>();
+  const [access,setAccess]=useState<{mock:boolean;remotePlanning:boolean;remoteSpeech:boolean;eligible:{text:boolean;speech:boolean}}>();
   const [states,setStates]=useState<Record<string,string>>({});
   async function check(key:string){
     setStates(old=>({...old,[key]:'Checking…'}));
@@ -73,7 +73,7 @@ function Setup({down}:{down:boolean}){
     </div>)}
     <div className="utilityLine"><strong>Automatic alignment</strong>Optional · Use manual timing</div>
     <div className="utilityLine"><div><strong>AI features · Optional</strong>
-      <p>{access?.mock?'Local simulation only.':access?.remotePlanning?'Live planning available.':'Live requests disabled.'} Manual mode available.</p>
+      <p>{access?.mock?'Local simulation only.':[access?.remotePlanning?'Planning available.':'Planning disabled.',access?.remoteSpeech?'Speech available.':'Speech disabled.'].join(' ')} Manual mode available.</p>
       <p>Worker eligibility · Text {access?.eligible.text?'confirmed':'unconfirmed'} · Speech {access?.eligible.speech?'confirmed':'unconfirmed'}</p>
     </div></div>
   </section>;

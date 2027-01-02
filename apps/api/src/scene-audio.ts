@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {id as sceneKey,type Scene} from '../../../packages/contracts/src/scene.js';
 import {roundFrame,validateTiming} from '../../../packages/contracts/src/timing.js';
-import {spokenRevision} from '../../worker/src/speech.js';
+import {spokenPhrases} from '../../../packages/contracts/src/narration.js';
+import {audioKey,spokenRevision} from '../../worker/src/speech.js';
 import {id,Problem,type Store} from './http.js';
 
 const boundary=z.int().nullable();
@@ -13,7 +14,7 @@ export const clipList=z.array(z.strictObject({
 
 // Drafts may contain incomplete marks. Only confirmed intervals reach the worker.
 export async function sceneAudio(library:Store['library'],project:string,scenes:Partial<Scene>[],
-  input:z.infer<typeof clipList>){
+  input:z.infer<typeof clipList>,voiceId:unknown){
   const links=new Map(input.map(c=>[c.sceneId,c]));
   const clips:z.infer<typeof clipList>=[];
   const manualTiming:Record<string,unknown>=Object.create(null);
@@ -34,6 +35,12 @@ export async function sceneAudio(library:Store['library'],project:string,scenes:
     if(!scene.narration?.text || !scene.animations || !scene.phrases?.length ||
       scene.phrases.some(p=>!p.spokenText||!p.displayText||p.displayText.split(/\r\n?|[\n\u2028\u2029]/).length>2)){
       reject('narration','INCOMPLETE_SCRIPT');continue;
+    }
+    if(['gemini','mock'].includes(recording.source)){
+      try{
+        if(typeof voiceId!=='string'||!scene.language||recording.inputHash!==audioKey('synthesize',recording.source,
+          recording.version,voiceId,scene.language,spokenPhrases(scene as Scene)))throw new Error();
+      }catch{reject('narration','STALE_SPEECH');continue;}
     }
     const sampleCount=recording.sampleCount??recording.durationMs*48;
     const timing=validateTiming(scene as Scene,{

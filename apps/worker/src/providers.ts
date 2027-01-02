@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import type {Preset} from '../../../packages/storage/src/provider-status.js';
 import {existsSync,readFileSync} from 'node:fs';
 import {parseEnv} from 'node:util';
 import {eligible,providerGate,type Channel,type Decision,type Consent} from '../../../packages/providers/src/policy.js';
@@ -14,6 +16,8 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
   const flags=new Set(process.argv.slice(2));
   const channels={text:false,speech:false};
   const adapters:Adapters={};
+  const voices:Preset[]=[];
+  let speechModel='';
   if(flags.has('--verified-unbilled')){
     const local:ReturnType<typeof parseEnv>=existsSync('.env')?parseEnv(readFileSync('.env','utf8')):{};
     const setting=(name:string)=>(process.env[name]??local[name]??'').trim();
@@ -29,6 +33,15 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
       channels[channel]=eligible(model,decision);
       const factory=factories[channel];
       if(!channels[channel]||!factory)continue;
+      if(channel==='speech'){
+        speechModel=model;
+        for(const flag of flags){
+          const match=/^--listened=(english|hindi|hinglish):([A-Za-z]{2,32})$/.exec(flag);
+          if(!match||match[2]===credential||match[2]===model)continue;
+          const id=createHash('sha256').update(model+'|'+flag).digest('hex');
+          voices.push({id,language:match[1]!,name:match[2]!});
+        }
+      }
       const send=factory(model,credential);
       adapters[channel]={kind:'gemini',enabled:()=>channels[channel]&&eligible(model,decision),
         async send(input){
@@ -38,19 +51,23 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
               channels[channel]=false;
               decision.access=false;
               await store.providerStatus.record(channel,decision);
-              await store.providerStatus.announce(owner,channels);
+              await store.providerStatus.announce(owner,channels,voices);
             }
             throw error;
           }
         }};
     }
   }
-  const publish=()=>store.providerStatus.announce(owner,channels);
+  const publish=()=>store.providerStatus.announce(owner,channels,voices);
   await publish().catch(()=>{});
   const heartbeat=setInterval(()=>void publish().catch(()=>{}),10000);
   return {
+    voice(id:string){
+      const preset=voices.find(v=>v.id===id);
+      return channels.speech&&preset?{...preset,model:speechModel}:undefined;
+    },
     // Construct one dispatcher per accepted action. Reload the persisted mode at the send boundary.
-    action(consent:Consent,approvedRevisionId?:string,localText?:Send){
+    action(consent:Consent,approvedRevisionId?:string,simulation?:Send,speechJob?:string){
       let used=false;
       return providerGate(async projectId=>{
         if(used)return;
@@ -58,11 +75,14 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
         const opened=await store.library.projects.open(projectId);
         if(!opened)return;
         const {project,draft}=opened;
+        if(speechJob&&project.activeJobId!==speechJob)return;
+        const approval=speechJob?(await store.library.jobs.get(projectId,speechJob))?.draftRef?.planning:undefined;
         return {projectId,draftId:project.draftId,draftVersion:project.draftVersion,
           mode:draft.mode==='assisted'?'assisted':'manual',consent,
-          approvedSpeech:!!approvedRevisionId&&project.approvedRevisionId===approvedRevisionId};
-      },localText&&consent.provider==='mock'?
-        {text:{kind:'mock',enabled:()=>true,send:localText}}:adapters);
+          approvedSpeech:approval?.approved===true&&approval.consent.draftId===project.draftId&&
+            approval.consent.operation==='synthesize'||!!approvedRevisionId&&project.approvedRevisionId===approvedRevisionId};
+      },simulation&&consent.provider==='mock'?
+        {[speechJob?'speech':'text']:{kind:'mock',enabled:()=>true,send:simulation}}:adapters);
     },
     async stop(){
       clearInterval(heartbeat);
