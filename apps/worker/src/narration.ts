@@ -3,6 +3,7 @@ import {approve,type Scene} from '../../../packages/contracts/src/index.js';
 import {sources} from '../../../packages/contracts/src/notes.js';
 import {audition,spokenPhrases,style} from '../../../packages/contracts/src/narration.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
+import {beginRequest} from './recovery.js';
 import {align} from '../../../packages/providers/src/alignment.js';
 import type {Claim} from '../../../packages/storage/src/queue.js';
 import type {openStorage} from '../../../packages/storage/src/index.js';
@@ -19,7 +20,7 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
   const {assets,projects}=store.library;
   const opened=await projects.open(projectId);
   if(!opened||opened.project.draftId!==consent.draftId||opened.draft.mode!=='assisted'||
-    claim.attempt!==1||!voiceId)throw new Error('STALE_DRAFT');
+    !voiceId)throw new Error('STALE_DRAFT');
   const {draft}=opened;
   const language=draft.plan.language as Scene['language'];
   const demo=consent.provider==='mock';
@@ -40,7 +41,7 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
     if(now?.project.draftId!==consent.draftId||now.draft.mode!=='assisted')throw new Error('STALE_DRAFT');
   };
   const cached=await assets.list(projectId);
-  const clips=[];
+  const clips:NonNullable<NonNullable<Claim['planning']>['clips']>=[];
   for(const scene of scenes){
     await active();
     const phrases=scene?spokenPhrases(scene):[audition[language]];
@@ -54,18 +55,28 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
       assetId=asset._id;durationMs=asset.durationMs;break;
     }
     if(!bytes){
+      await beginRequest(store,claim,scene?'scene-'+scene.order:'sample',signal);
       const dispatch=providers.action(consent,undefined,demoSpeech,jobId);
       const wave=await dispatch(consent,scene?{operation:'synthesize',content:{
         phrases,pronunciation:[],language,voice:voice.name,style,
       }}:{operation:'sample',content:{sentence:audition[language],voice:voice.name}}) as ReturnType<typeof cleanWave>;
       await active();
       bytes=wave.bytes;durationMs=wave.durationMs;assetId=randomUUID();
-      await assets.store(projectId,'originals/'+assetId,bytes,{
+      const stored=await assets.store(projectId,'originals/'+assetId,bytes,{
         _id:assetId,type:'recording',source:consent.provider,rights:'generated',version:voice.model,
         inputHash,durationMs,sampleCount:wave.sampleCount,format:'wav',retention:'original',
       });
+      await active();
+      bytes=await assets.read(projectId,assetId);
+      cached.push(stored);
     }
     if(!scene)return store.jobs.finishPlan(claim,{sample:assetId,voiceId});
+    const saved=claim.planning?.clips?.[clips.length];
+    if(saved?.sceneId===scene.id&&saved.assetId===assetId&&saved.phrases.length===scene.phrases.length&&
+      saved.phrases.every((p,i)=>scene.phrases[i]?.id===p.id)){
+      clips.push(saved);
+      continue;
+    }
     await store.jobs.verified(claim,'ALIGNING',clips.length);
     const normalized={...scene,narration:{...scene.narration,pronunciations:[]},
       phrases:scene.phrases.map((p,i)=>({...p,spokenText:phrases[i]!}))};
@@ -74,7 +85,7 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
     const valid=marks?.every((m,i)=>m.startMs>=(marks[i-1]?.endMs??0)&&m.endMs>m.startMs&&m.endMs<=durationMs);
     clips.push({sceneId:scene.id,assetId,durationMs,format:'wav',confirmed:false,reviewedPhraseFallbacks:[],
       phrases:scene.phrases.map(({id},i)=>({id,startMs:valid?marks![i]!.startMs:null,endMs:valid?marks![i]!.endMs:null}))});
-    await store.jobs.verified(claim,'CREATING_NARRATION',clips.length);
+    await store.jobs.saveSpeech(claim,clips);
   }
   await active();
   await store.jobs.finishPlan(claim,{clips,voiceId,provider:consent.provider});

@@ -79,6 +79,12 @@ Archives contain private text and recordings and are unencrypted. Protect them l
 
 Use disposable projects for manual deletion. Confirming Delete project revokes active work and schedules permanent removal of that project's records and private folder. A worker lease can delay removal by up to 60 seconds. The API resumes pending cleanup on restart. Retry a blocked cleanup after restoring access to the media folder. Copies downloaded outside the project folder stay on disk.
 
+### Local recovery simulations
+
+With the mock API running, start the worker with `npm run worker -- --simulate-speech=daily`. Use a disposable assisted storyboard with at least three distinct, uncached scenes and the Local demo narrator. The simulation pauses before synthesizing scene three. Use **Leave paused** to return to the library, then reopen the project and choose **Retry now**. Use **Cancel** to release the project and edit instead.
+
+Replace `daily` with `rate` for a five-second delay, `outage` for two automatic retries followed by a manual pause, `unknown` for an uncertain result, `rejected` for a terminal refusal or `late` for a ten-second window to cancel. Use `--simulate-provider=` with the same values to include text and samples. These flags affect mock operations only. Restart the worker without the flags to disable simulation.
+
 ## Check a clean checkout
 
 Use Node.js 22.19.0 and npm 11.6.0 (tested versions). Run from the repository root. On Windows PowerShell, use `npm.cmd` if script execution is restricted.

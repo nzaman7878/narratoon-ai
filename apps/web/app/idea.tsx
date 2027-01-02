@@ -307,7 +307,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
           <strong>{block.id}</strong> {block.text}
         </label>)}
       </fieldset>}
-      <p>One repair request may send the invalid response and validation error back to the same provider.</p>
+      <p>One repair request may send the invalid response and validation error back to the same provider. Temporary failures can trigger up to two automatic retries per request.</p>
       <p>Google may use free-tier requests and responses to improve its products. Leave out sensitive information.</p>
       <p>{target==='mock'?'This simulation runs locally and grants no permission for future live requests.':allowed?'Continue to authorize this request and its optional repair.':'Live requests are disabled. Nothing will be sent.'}</p>
       <footer>

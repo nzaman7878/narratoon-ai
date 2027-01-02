@@ -1,5 +1,5 @@
 // These names describe the data boundary. A client never supplies a provider URL or model.
-export const disclosureVersion='2';
+export const disclosureVersion='3';
 export const operations=['brainstorm','storyboard','revise','translate','sample','synthesize'] as const;
 export type Operation=typeof operations[number];
 export type Channel='text'|'speech';
@@ -59,6 +59,10 @@ function minimize(input:Payload){
   }
   return {operation:input.operation,content};
 }
+export type FailureCode='DAILY_QUOTA'|'TRANSIENT'|'UNKNOWN_RESULT'|'REJECTED'|'ACCESS_DENIED'|'INVALID_INPUT';
+export class ProviderFailure extends Error{
+  constructor(readonly code:FailureCode,readonly delayMs=0){super(code);}
+}
 export type Repair={invalid:string;issue:string};
 type Adapter={
   kind:ProviderKind;
@@ -84,7 +88,10 @@ export function providerGate(read:(id:string)=>Promise<State|undefined>,adapters
     if(repair&&(!['storyboard','brainstorm'].includes(intent.operation)||repair.invalid.length>48000||
       !/^[A-Z_]{1,64}$/.test(repair.issue)))throw new Error('INVALID_INPUT');
     try{return await adapter.send(repair?{...request,repair:{invalid:repair.invalid,issue:repair.issue}}:request);}
-    catch{throw new Error('PROVIDER_UNAVAILABLE');}
+    catch(error){
+      if(error instanceof ProviderFailure)throw error;
+      throw new Error('PROVIDER_UNAVAILABLE');
+    }
   };
 }
 

@@ -1,3 +1,4 @@
+import {providerResponse} from './provider-response.js';
 import {execFileSync} from 'node:child_process';
 import synth from 'espeak-ng';
 import type {Send} from './providers.js';
@@ -37,7 +38,7 @@ export function geminiSpeech(model:string,credential:string):Send{
     const headers=new Headers({'Content-Type':'application/json'});
     headers.set('x-goog-api-key',credential);
     const direction=content.language?'Read in '+content.language+'. '+content.style:'Read the following sentence naturally.';
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+    const payload=await providerResponse('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
       method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(60000),
       body:JSON.stringify({
         contents:[{role:'user',parts:[{text:direction+'\nRead only this transcript verbatim:\n'+transcript(content)}]}],
@@ -46,11 +47,9 @@ export function geminiSpeech(model:string,credential:string):Send{
         }}},
       }),
     });
-    if([401,403,404].includes(res.status))throw new Error('ACCESS_DENIED');
-    if(!res.ok)throw new Error('SPEECH_UNAVAILABLE');
     type Part={inlineData?:{mimeType:string;data:string}};
-    const payload=await res.json() as {candidates?:{finishReason:string;content?:{parts:Part[]}}[]};
-    const candidate=payload.candidates?.[0];
+    const response=payload as {candidates?:{finishReason:string;content?:{parts:Part[]}}[]};
+    const candidate=response.candidates?.[0];
     const audio=candidate?.content?.parts.flatMap(p=>p.inlineData??[])??[];
     if(candidate?.finishReason!=='STOP'||!audio.length)throw new Error('INCOMPLETE_AUDIO');
     const chunks=audio.map(a=>{
