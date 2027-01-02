@@ -108,3 +108,7 @@
 .board .revisionForm section{border-left:3px solid var(--copper);padding:10px 14px;background:var(--recess)}
 .board .revisionForm p{margin:4px 0}
 .board .revisionForm section small{display:inline-block;min-width:52px}
+
+.board .displayApproval{flex:1 1 320px;font-size:14px}
+.board .displayApproval input{width:18px;height:18px;margin-right:8px;vertical-align:middle;accent-color:var(--copper)}
+.board .displayApproval small{display:block;margin-top:6px}

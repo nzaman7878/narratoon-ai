@@ -7,7 +7,7 @@ import {translation} from '../../../packages/contracts/src/translation.js';
 import {jobRoutes,targetSchema} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
-import {approve,readDraft} from '../../../packages/contracts/src/index.js';
+import {approve,readDraft,type Plan} from '../../../packages/contracts/src/index.js';
 import {sources} from '../../../packages/contracts/src/notes.js';
 import {templateRules} from '../../../packages/contracts/src/templates.js';
 import {catalog,installed} from '../../../packages/visuals/src/registry.js';
@@ -185,16 +185,23 @@ export function application(storage:Store){
         draft:{...pointer(created),mode,plan,notes:'',voice,recordingRefs:[],manualTiming:{},unresolved:[]}}};
     });
   });
+  async function renderImpact(key:string,parentId:string|null|undefined,input:unknown,notes:string,refs:string[]){
+    const parent=parentId?await library.revisions.get(key,parentId):null;
+    const valid=approve(input,{...catalog,sources:sources(notes)});
+    if(!parent||!valid.ok)return {};
+    const story=parent.kind==='variant'?await library.revisions.get(key,parent.storyApprovalId):parent;
+    const {plan}=valid.value;
+    const reusable=story&&storyContent(story.plan,true)===storyContent(plan,true)&&
+      JSON.stringify(story.voice.recordingRefs)===JSON.stringify(refs);
+    return {storyApprovalId:reusable?story?._id:undefined,
+      confirmDisplay:!!(reusable&&story&&storyContent(story.plan)!==storyContent(plan))};
+  }
   api.get('/projects/:project',async(req,res)=>{
     const {project,draft}=await current(id.parse(req.params.project));
     const parentId=draft.parentRevisionId??project.approvedRevisionId;
-    const parent=parentId?await library.revisions.get(key,parentId):null;
-    const story=parent?.kind==='variant'?await library.revisions.get(key,parent.storyApprovalId):parent;
-    const valid=approve(draft.plan,{...catalog,sources:sources(project.notes)});
-    const reusable=story&&valid.ok&&storyContent(story.plan)===storyContent(valid.value.plan)&&
-      JSON.stringify(story.voice.recordingRefs)===JSON.stringify(draft.recordingRefs);
+    const impact=await renderImpact(key,parentId,draft.plan,project.notes,draft.recordingRefs);
     res.set('ETag',tag(project)).json({project:await summary(project),
-      draft:{...pointer(project),storyApprovalId:reusable?story?._id:undefined,plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
+      draft:{...pointer(project),...impact,plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
         unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId,
         clips:draft.clips??await recoverClips(project._id,draft.plan,draft.recordingRefs,draft.manualTiming),
@@ -234,7 +241,7 @@ export function application(storage:Store){
     plan.captionScript=body.captionScript??plan.captionScript;
     checkPair(plan.language,plan.captionScript);
     if(count(plan.objective??'')>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
-    const {draft}=await current(key);
+    const {draft,project:editing}=await current(key);
     const idea=body.idea;
     if(draft.plan.scenes?.length&&(plan.language!==draft.plan.language||plan.captionScript!==draft.plan.captionScript))
       throw new Problem(409,'TRANSLATION_REQUIRED');
@@ -260,7 +267,11 @@ export function application(storage:Store){
       body.storyboard?{from:body.storyboard.previousTitle,to:plan.title!}:undefined);
     if(typeof body.voice.voiceId==='string'&&(idea?.mode??draft.mode)==='assisted')
       await library.preferences.update({lastVoiceId:body.voice.voiceId}).catch(()=>{});
-    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan,body.notes),timingIssues:audio?.timingIssues}});
+    if(body.storyboard){
+      const impact=await renderImpact(key,draft.parentRevisionId??editing.approvedRevisionId,
+        plan,body.notes,audio?.recordingRefs??body.recordingRefs??draft.recordingRefs).catch(()=>({}));
+      return send(res,{...reply,body:{...reply.body,...impact,issues:storyIssues(plan,body.notes),timingIssues:audio?.timingIssues}});
+    }
     if(idea?.start){
       // A preference write must never turn an accepted draft into a failed save.
       try{
@@ -328,6 +339,74 @@ export function application(storage:Store){
         recordingRefs:audio.recordingRefs,manualTiming:audio.manualTiming,unresolved:frozen?[]:draft.unresolved,
         parentRevisionId:frozen?._id??draft.parentRevisionId??project.approvedRevisionId??undefined},201,
         {from:scope.previousTitle,to:plan.title});
+    });
+  });
+
+  const correction=z.strictObject({
+    sceneId:z.string().min(1),checksum:z.string().regex(/^[a-f0-9]{64}$/),
+    labels:z.array(z.strictObject({id:z.string(),label:z.string().trim()})),
+    phrases:z.array(z.strictObject({id:z.string(),displayText:z.string().trim().min(1),
+      spokenText:z.string().trim().min(1),startMs:z.int().nonnegative(),endMs:z.int().positive()})),
+    confirmedTiming:z.boolean(),replaceSpeech:z.boolean(),
+  });
+  api.post('/projects/:project/renders/:render/corrections',async(req,res)=>{
+    const key=id.parse(req.params.project),renderId=id.parse(req.params.render);
+    const body=correction.parse(req.body);
+    await post(req,res,body,async()=>{
+      const base=expected(req);
+      const {project,draft}=await current(key);
+      if(project.draftId!==base.draftId||project.draftVersion!==base.draftVersion)
+        throw new Problem(412,'STALE_DRAFT',{current:pointer(project)});
+      if(project.activeJobId)throw new Problem(409,'PROJECT_BUSY');
+      const render=await library.renders.get(key,renderId);
+      if(!render||render.checksum!==body.checksum||render.availability!=='AVAILABLE')
+        throw new Problem(409,'STALE_RENDER');
+      const revision=await library.revisions.get(key,render.revisionId);
+      if(!revision)return missing();
+      const plan:Plan=structuredClone(revision.plan);
+      const scene=plan.scenes.find(s=>s.id===body.sceneId);
+      if(!scene)return missing();
+      const labels=scene.objects.filter(o=>o.slot!=='path');
+      if(labels.length!==body.labels.length||scene.phrases.length!==body.phrases.length)
+        throw new Problem(422,'INVALID_SCOPE');
+      const {recordingRefs,...voice}=revision.voice;
+      const clips=clipList.parse(await recoverClips(key,plan,recordingRefs,revision.mix.manualTiming));
+      const clip=clips.find(c=>c.sceneId===scene.id);
+      if(!clip?.confirmed)throw new Problem(422,'INVALID_RECORDING');
+      let spoken=false,timing=false,visual=false;
+      labels.forEach((obj,i)=>{
+        const next=body.labels[i]!;
+        if(obj.id!==next.id)throw new Problem(422,'INVALID_SCOPE');
+        if(next.label!==obj.label)visual=true;
+        obj.label=next.label;
+      });
+      scene.phrases.forEach((p,i)=>{
+        const next=body.phrases[i]!,mark=clip.phrases[i];
+        if(!mark||mark.id!==next.id||p.id!==next.id)throw new Problem(422,'INVALID_SCOPE');
+        if(mark.startMs!==next.startMs||mark.endMs!==next.endMs)timing=true;
+        if(next.spokenText!==p.spokenText){
+          spoken=true;
+          scene.narration.pronunciations=scene.narration.pronunciations.filter(h=>h.phraseId!==p.id);
+        }
+        if(next.displayText!==p.displayText)visual=true;
+        p.displayText=next.displayText;p.spokenText=next.spokenText;
+        mark.startMs=next.startMs;mark.endMs=next.endMs;
+      });
+      if(!visual&&!spoken&&!timing)throw new Problem(422,'NO_CHANGES');
+      if(spoken!==body.replaceSpeech||timing&&(!body.confirmedTiming||spoken))
+        throw new Problem(422,'CONFIRM_CHANGES');
+      if(spoken){
+        scene.narration.text=scene.phrases.map(p=>p.spokenText).join(' ');
+        voice.replacementRequired=true;
+      }
+      const notes=await revisionNotes(key,revision._id,project.notes);
+      const checked=approve(plan,{...catalog,sources:sources(notes)});
+      if(!checked.ok)throw new Problem(422,'INVALID_STORY');
+      const audio=await sceneAudio(library,key,plan.scenes,clips.filter(c=>!spoken||c.sceneId!==scene.id),voice.voiceId);
+      if(audio.timingIssues.length)throw new Problem(422,'INVALID_TIMING');
+      return save(key,base,{plan:checked.value.plan,mode:mode.parse(draft.mode),notes,voice,
+        parentRevisionId:revision._id,recordingRefs:audio.recordingRefs,manualTiming:audio.manualTiming,
+        clips:audio.clips,unresolved:[]},201,{from:project.title,to:plan.title});
     });
   });
 
@@ -404,8 +483,10 @@ export function application(storage:Store){
     const key=id.parse(req.params.project);
     await current(key);
     const list=await library.revisions.list(key);
+    const previews=new Map((await library.renders.list(key)).filter(r=>r.availability==='AVAILABLE')
+      .map(r=>[r.revisionId,r._id]));
     const {rows,nextCursor}=windowOf(list,page.parse(req.query));
-    res.json({items:rows.map(r=>({id:r._id,number:r.number,parentRevisionId:r.parentRevisionId,
+    res.json({items:rows.map(r=>({id:r._id,renderId:previews.get(r._id),number:r.number,parentRevisionId:r.parentRevisionId,
       storyApprovalId:r.storyApprovalId,approvedAt:r.approvedAt,kind:r.kind,language:r.language,captionScript:r.captionScript})),nextCursor});
   });
   api.post('/projects/:project/revisions/:revision/restore',async(req,res)=>{

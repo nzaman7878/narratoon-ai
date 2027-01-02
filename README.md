@@ -41,6 +41,14 @@ A new language needs new audio. Select a compatible narrator and approve the tra
 
 For Hinglish, keep the language selected and switch **Roman** or **Mixed**. Only caption text is editable. **Save caption draft** retains the spoken text, voice, audio and phrase marks. Check the new captions before rendering another video. The mock translator recognizes a few examples such as Water, Sun and Light, plus the router sample sentence. Edit other fields manually.
 
+### Correct a preview and regenerate
+
+In Preview, select a scene and choose **Correct captions, timing or labels**. Listen to a phrase, edit the displayed caption or label, or adjust the phrase start and end in milliseconds from the start of the scene. Confirm changed timing after listening. For a meaning change, choose **Use these words for narration** and replace the scene audio before rendering. Timing for the replacement is set separately.
+
+**Save corrected draft** starts from the video being viewed. The current draft remains in version history. Return to Storyboard to check the result. Confirm that display-only edits preserve meaning before using the existing approval. Changes to spoken content require new approval. No correction or rendering action requests speech automatically.
+
+Use **Generate updated preview** or **Approve & generate video**. Expand **Render report** to see which scene videos and timings were reused. Audio comparisons refer to the preceding available render. Cache cleanup or a version change can cause more rebuilding. Open **Version history** to compare renders. Each new master needs its own export approval. The earlier approved download stays available.
+
 ### Conversational revisions
 
 Open a structurally complete storyboard, or pause a preview on the scene you want to change. Choose **Revise**. Select one scene or **Whole story**. The request text stays in this browser tab while you work. If generation is active, wait for it to finish before submitting.

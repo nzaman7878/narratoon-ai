@@ -8,7 +8,8 @@ import {align} from '../../../packages/providers/src/alignment.js';
 import type {Claim} from '../../../packages/storage/src/queue.js';
 import type {openStorage} from '../../../packages/storage/src/index.js';
 import type {workerProviders} from './providers.js';
-import {audioKey} from './speech.js';
+import {manualInput} from './marks.js';
+import {audioKey,spokenRevision} from './speech.js';
 import {convert,demoSpeech,type cleanWave} from './synthesis.js';
 export {geminiSpeech} from './synthesis.js';
 
@@ -46,6 +47,23 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
     await active();
     const phrases=scene?spokenPhrases(scene):[audition[language]];
     const inputHash=audioKey(consent.operation,consent.provider,voice.model,voiceId,language,phrases);
+    // Preserve confirmed user recordings in mixed projects. Only missing or
+    // invalidated scenes should reach the speech adapter.
+    if(scene){
+      const prior=manualInput.safeParse(draft.manualTiming?.[scene.id]);
+      const attached=Array.isArray(draft.clips)?draft.clips.find(c=>c.sceneId===scene.id&&c.confirmed):undefined;
+      const asset=cached.find(a=>a._id===attached?.assetId&&a.type==='recording');
+      if(asset?.durationMs&&prior.success&&prior.data.revision===spokenRevision(scene)&&
+        prior.data.clipChecksum===asset.checksum&&
+        (asset.source==='local'||asset.source===consent.provider&&asset.inputHash===inputHash)){
+        await assets.read(projectId,asset._id);
+        clips.push({sceneId:scene.id,assetId:asset._id,durationMs:asset.durationMs,
+          format:asset.format==='mp3'?'mp3':'wav',confirmed:true,
+          reviewedPhraseFallbacks:prior.data.reviewedPhraseFallbacks??[],phrases:prior.data.phrases});
+        await store.jobs.saveSpeech(claim,clips);
+        continue;
+      }
+    }
     let assetId='',durationMs=0,bytes:Buffer|undefined;
     for(const asset of cached){
       if(asset.type!=='recording'||asset.inputHash!==inputHash||asset.source!==consent.provider||
@@ -71,6 +89,15 @@ export async function narrate(store:Store,claim:Claim,providers:Awaited<ReturnTy
       cached.push(stored);
     }
     if(!scene)return store.jobs.finishPlan(claim,{sample:assetId,voiceId});
+    // A confirmed mark set belongs to the exact verified asset and spoken revision.
+    const prior=draft.manualTiming?.[scene.id];
+    if(prior?.confirmed&&prior.revision===spokenRevision(scene)&&
+      cached.some(a=>a._id===assetId&&a.checksum===prior.clipChecksum)){
+      clips.push({sceneId:scene.id,assetId,durationMs,format:'wav',confirmed:false,
+        reviewedPhraseFallbacks:prior.reviewedPhraseFallbacks??[],phrases:prior.phrases});
+      await store.jobs.saveSpeech(claim,clips);
+      continue;
+    }
     const saved=claim.planning?.clips?.[clips.length];
     if(saved?.sceneId===scene.id&&saved.assetId===assetId&&saved.phrases.length===scene.phrases.length&&
       saved.phrases.every((p,i)=>scene.phrases[i]?.id===p.id)){

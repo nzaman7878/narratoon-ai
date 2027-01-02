@@ -16,7 +16,7 @@ export type Clip={sceneId:string;assetId:string;durationMs:number;format:'wav'|'
   confirmed:boolean;phrases:Mark[];reviewedPhraseFallbacks:number[]};
 export type TimingIssue={sceneId:string;field:string;code:string};
 export type Opened={project:Project;draft:Pointer & {
-  storyApprovalId?:string;clips?:Clip[];
+  storyApprovalId?:string;confirmDisplay?:boolean;clips?:Clip[];
   mode:'manual'|'assisted';notes:string;voice:Record<string,unknown>;
   issues?:{field:string;code:string}[];unresolved?:string[];
   plan:{title?:string;objective?:string;audience?:string;language?:Language;captionScript?:CaptionScript;scenes?:unknown[]}

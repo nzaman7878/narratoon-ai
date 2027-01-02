@@ -125,6 +125,10 @@ export function repositories(t:Tables,media:ReturnType<typeof privateMedia>){
     exports:scoped(t.exports),
     assets:{
       get:assets.get,list:assets.list,
+      async timeline(projectId:string,inputHash:string){
+        return t.assets.findOne({projectId:opaque(projectId),inputHash,type:'checkpoint',version:'timing-1'})
+          .sort({createdAt:-1}).lean().exec();
+      },
       async store(projectId:string,path:string,bytes:Buffer,metadata:Record<string,unknown>){
         if(!await t.projects.exists({_id:opaque(projectId),...live})) throw new Error('PROJECT_UNAVAILABLE');
         const info=media.put(projectId,path,bytes);

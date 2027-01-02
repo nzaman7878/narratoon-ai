@@ -45,3 +45,13 @@
  .reviewSide .tools,.reviewSide .tools button{width:100%}
  .jumpList{max-height:none}
 }
+
+.playback .renderReport{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}
+.playback .renderReport p{font-size:14px;line-height:1.6}
+.playback dialog:has(.corrections){width:min(650px,calc(100% - 32px))}
+.playback .corrections{display:grid;gap:14px;margin-top:16px;min-width:0}
+.playback .corrections section{background:var(--recess);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.playback .corrections label{display:block;font-weight:600}
+.playback .corrections textarea,.playback .corrections input:not([type=checkbox]){display:block;width:100%;font-weight:400;margin-top:6px}
+.playback .corrections input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--copper)}
+.playback .corrections p{margin:8px 0}

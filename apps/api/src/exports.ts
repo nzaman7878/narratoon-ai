@@ -1,10 +1,13 @@
 import type {Router} from 'express';
 import {z} from 'zod';
+import {manualInput} from '../../worker/src/marks.js';
 import {readPlan} from '../../../packages/contracts/src/index.js';
 import {commands,id,missing,Problem,type Store} from './http.js';
 import {stream} from './recordings.js';
 
 const approval=z.strictObject({renderId:id,checksum:z.string().regex(/^[a-f0-9]{64}$/)});
+const pieces=z.array(z.object({kind:z.enum(['scene','hold','transition']),position:z.int().positive(),
+  status:z.enum(['hit','miss','rebuilt'])}));
 const schedule=z.object({total:z.int(),segments:z.array(z.object({
   globalStartFrame:z.int().nonnegative(),frames:z.int().positive(),changeFrames:z.int(),
 }))});
@@ -37,12 +40,12 @@ export function exportRoutes(api:Router,store:Store,post:ReturnType<typeof comma
         asset.bytes!==v.bytes)return unavailable();
       return library.assets.read(projectId,assetId);
     }
-    return {project:opened.project,render,plan,version:revision.number,filename,read};
+    return {project:opened.project,render,plan,marks:revision.mix.manualTiming,version:revision.number,filename,read};
   }
   const base='/projects/:project';
   api.get(base+'/renders/:render',async(req,res)=>{
     const projectId=id.parse(req.params.project),renderId=id.parse(req.params.render);
-    const {project,render,plan,version,filename,read}=await master(projectId,renderId);
+    const {project,render,plan,marks,version,filename,read}=await master(projectId,renderId);
     const {validation,profile,checksum,revisionId}=render;
     const exports=await library.exports.list(projectId);
     const approved=exports.find(row=>row.renderId===renderId);
@@ -53,7 +56,10 @@ export function exportRoutes(api:Router,store:Store,post:ReturnType<typeof comma
       available=false;
     }
     // A missing scene index must never cause a different file to be substituted.
-    const scenes:{id:string;title:string;start:number;seconds:number;adjustment:number}[]=[];
+    const scenes:{id:string;title:string;start:number;seconds:number;adjustment:number;
+      labels:{id:string;label:string}[];phrases:{id:string;displayText:string;spokenText:string;startMs:number;endMs:number}[]}[]=[];
+    let reuse;
+
     if(available){
       try{
         const bytes=await library.assets.read(projectId,render.manifestId);
@@ -62,9 +68,21 @@ export function exportRoutes(api:Router,store:Store,post:ReturnType<typeof comma
         if(data.report.sha256===checksum&&total===validation.frames&&segments.length===plan.scenes.length){
           segments.forEach((s,i)=>{
             const scene=plan.scenes[i]!;
-            scenes.push({id:scene.id,title:scene.purpose,start:s.globalStartFrame/30,
+            const timing=manualInput.safeParse(marks?.[scene.id]);
+            const phrases=timing.success?scene.phrases.flatMap((p,j)=>{
+              const mark=timing.data.phrases[j];
+              return mark?.id===p.id?[{...p,startMs:mark.startMs,endMs:mark.endMs}]:[];
+            }):[];
+            const labels=scene.objects.filter(o=>o.slot!=='path').map(({id,label})=>({id,label}));
+            scenes.push({id:scene.id,labels,phrases:phrases.length===scene.phrases.length?phrases:[],title:scene.purpose,start:s.globalStartFrame/30,
               seconds:s.frames/30,adjustment:Math.round(s.changeFrames*1000/30)});
           });
+          const entries=pieces.safeParse(data.cache?.entries);
+          if(entries.success){
+            const positions=z.array(z.int().positive());
+            reuse={entries:entries.data,timingHits:positions.safeParse(data.timingHits).data,
+              sharedAudio:positions.safeParse(data.sharedAudio).data,previousVersion:z.int().positive().safeParse(data.previousVersion).data};
+          }
         }
       }catch{/* The validated master can still play without scene jumps. */}
     }
@@ -73,7 +91,10 @@ export function exportRoutes(api:Router,store:Store,post:ReturnType<typeof comma
       const revision=prior&&await library.revisions.get(projectId,prior.revisionId);
       return {id:row._id,renderId:row.renderId,checksum:row.checksum,version:revision?.number,availability:row.availability};
     }));
-    res.json({renderId,revisionId,profile,validation,checksum,filename,version,available,
+    const versions=new Map((await library.revisions.list(projectId)).map(r=>[r._id,r.number]));
+    const previews=(await library.renders.list(projectId)).map(row=>({renderId:row._id,
+      version:versions.get(row.revisionId),available:row.availability==='AVAILABLE'}));
+    res.json({renderId,revisionId,profile,validation,checksum,filename,version,available,reuse,previews,
       title:plan.title,language:plan.language,script:plan.captionScript,scenes,history,
       exportId:approved?._id,canApprove:available&&!approved&&!project.activeJobId&&
         project.lastGoodRenderId===renderId&&project.approvedRevisionId===revisionId,

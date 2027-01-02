@@ -21,10 +21,10 @@ export type Claim={planning?:Planning;interrupted?:boolean;retries?:number;attem
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
 type Planning={scope?:Scope;target?:Target;consent:Consent;selected:string[];voiceId?:string;approved?:boolean;
-  clips?:{sceneId:string;assetId:string;durationMs:number;format:'wav';confirmed:false;reviewedPhraseFallbacks:number[];
+  clips?:{sceneId:string;assetId:string;durationMs:number;format:'wav'|'mp3';confirmed:boolean;reviewedPhraseFallbacks:number[];
     phrases:{id:string;startMs:number|null;endMs:number|null}[]}[];
   request?:string;repair?:Repair;pending?:boolean;completed?:number;manualRetries?:number};
-type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
+type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';displayOnly?:boolean;storyApprovalId?:string};
 export type Recovery={
   code:'DURATION'|'STORAGE'|'RECORDING'|'TIMING'|'ARTWORK'|'VALIDATION'|'INTEGRITY'|'REJECTED'|'VOICE';
   requiredBytes?:number;availableBytes?:number;sceneId?:string;frames?:number;longest?:{id:string;frames:number}[];
@@ -152,7 +152,7 @@ export function queue(db:mongo.Db){
       const storyApprovalId=approval==='story'?revisionId:action.storyApprovalId;
       if(approval==='variant'){
         const story=await revisions.findOne({projectId,_id:storyApprovalId,kind:'story'});
-        if(!story||!storyApprovalId||storyContent(story.plan)!==storyContent(plan)||
+        if(!story||!storyApprovalId||storyContent(story.plan,action.displayOnly)!==storyContent(plan,action.displayOnly)||
           JSON.stringify(story.voice.recordingRefs)!==JSON.stringify(draft.recordingRefs))reject('APPROVAL_REQUIRED');
       }
       const voice={...draft.voice,recordingRefs:draft.recordingRefs??[]};
@@ -162,12 +162,12 @@ export function queue(db:mongo.Db){
         voice.model=generated.version;
         voice.provider=generated.source;
       }
-      const mix={manualTiming:draft.manualTiming??{}};
+      const mix={manualTiming:draft.manualTiming??{},...(approval==='variant'&&action.displayOnly?{displayOnly:true}:{})};
       const inputHash=createHash('sha256').update(JSON.stringify({plan,pins,mix,voice})).digest('hex');
       const last=await revisions.findOne({projectId},{sort:{number:-1}});
       const common={projectId,schemaVersion:1,createdAt:now,updatedAt:now,inputHash};
       const revision={...common,_id:revisionId,number:Math.max(p.revisionCounter??0,last?.number??0)+1,
-        plan,pins,voice,mix,sourceIds:plan.scenes.flatMap(s=>s.sourceRefs??[]),kind:approval,storyApprovalId,approvedAt:now,parentRevisionId:draft.parentRevisionId,
+        plan,pins,voice,mix,sourceIds:plan.scenes.flatMap(s=>s.sourceRefs??[]),kind:approval,storyApprovalId,approvedAt:now,parentRevisionId:draft.parentRevisionId??p.approvedRevisionId,
         language:plan.language,captionScript:plan.captionScript};
       const job:Job={...common,_id:id,revisionId,kind:'generation',operationKey:action.key,
         requestHash:action.hash,draftRef:{draftId,draftVersion},state:'QUEUED',stage:'QUEUED',

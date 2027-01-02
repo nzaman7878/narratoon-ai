@@ -3,7 +3,7 @@ import {request,type Clip,type Opened,type Pointer} from './library';
 import {Modal} from './card';
 import {keepCopy,type Plan} from './story';
 
-type Entry={language?:string;captionScript?:string;id:string;number:number;title?:string;count?:number;createdAt:string;current?:boolean};
+type Entry={renderId?:string;language?:string;captionScript?:string;id:string;number:number;title?:string;count?:number;createdAt:string;current?:boolean};
 type Snapshot={plan:Plan;notes:string;clips?:Clip[]};
 type Props={path:string;plan:Plan;notes:string;clips:Clip[];pointer:Pointer;conflict:boolean;close:()=>void;reload:()=>void};
 
@@ -68,6 +68,9 @@ export function HistoryPanel({path,plan,notes,clips,pointer,conflict,close,reloa
       <button className="outline" onClick={()=>{if(confirm('Replace the open editor with the latest saved version?'))reload();}}>Reload saved version</button>
     </>:chosen?<><h3>{revisions?'Approved story':'Draft'} {chosen.number}</h3>
       {preview&&<Summary label="Selected" data={preview}/>}
+      {chosen.renderId&&<button className="outline" disabled={busy} onClick={()=>{
+        location.hash='project/'+path.split('/').at(-1)+'/render/'+chosen.renderId;
+      }}>View rendered version</button>}
       <p>Restore as a new draft? Existing versions and approved files will stay available.</p>
       <footer><button disabled={busy} className="outline" onClick={()=>{setChosen(undefined);setPreview(undefined);}}>Back</button>
         <button disabled={busy} className="primary" onClick={()=>action(async()=>{

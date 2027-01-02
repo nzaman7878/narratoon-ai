@@ -70,6 +70,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
 
+## Phase 4.3 preview corrections and regeneration
+
+GET P/renders/{render} includes scene phrase text, local millisecond marks and non-path labels, preview history and a sanitized reuse report when available. Status hit means verified scene footage was reused, miss means it was rendered and rebuilt means a cache entry failed verification. Per-scene timing and audio comparisons may be absent on older masters. GET P/revisions supplies renderId for available previews.
+
+POST P/renders/{render}/corrections takes the current draft If-Match, idempotency key and session header. Submit the render checksum, sceneId, ordered labels (id and label), ordered phrases (id, spokenText, displayText, startMs and endMs), confirmedTiming and replaceSpeech. The server checks IDs against the frozen source and validates the resulting story and timing. Timing edits require confirmation. A speech edit detaches that scene’s clip and cannot also set timing for the replacement. The response is a new draft pointer. No provider request or export approval is made.
+
+GET P and storyboard PUT return storyApprovalId when a saved version is eligible for reuse. If confirmDisplay is true the creator must confirm the same meaning before submitting a variant with displayOnly true. The queue compares the frozen story and recording references again. Structural and spoken changes require story approval.
+
 ## Phase 4.2 conversational revisions
 
 POST P/plans accepts kind revise, provider local or gemini, current disclosure version, draftId, draftVersion, instruction (1–2,000 Unicode code points), optional sceneId and optional revisionId. Use If-Match and a fresh operation key. A preview revision must belong to this project. The local command interpreter runs in the worker without an adapter. Gemini requires an assisted draft and eligible text access.

@@ -12,10 +12,10 @@ export type Difference=Edit & {sceneId:string;before:string;category:string};
 export type Review={question?:string;changes:Difference[];spoken:string[];storyChanged:boolean;summary:string};
 
 const normalized=(text:string)=>text.normalize('NFC').replace(/[\s.,!?।]+/gu,' ').trim();
-export function storyContent(plan:Plan){
+export function storyContent(plan:Plan,displayOnly=false){
   return JSON.stringify({...plan,scenes:plan.scenes.map(({objects,animations,template,phrases,...s})=>({
-    ...s,phrases:phrases.map(p=>({...p,displayText:normalized(p.displayText)})),
-    labels:objects.map(o=>normalized(o.label)).filter(Boolean),
+    ...s,phrases:phrases.map(p=>({...p,displayText:displayOnly?protectedTerms(p.displayText):normalized(p.displayText)})),
+    labels:displayOnly?objects.flatMap(o=>protectedTerms(o.label)):objects.map(o=>normalized(o.label)).filter(Boolean),
   }))});
 }
 

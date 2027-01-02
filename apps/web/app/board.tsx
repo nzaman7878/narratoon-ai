@@ -78,16 +78,18 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const [importing,setImporting]=useState(false);
   const blocked=importing||invalid||!!failure||dirty||!!working||!scenes.length||!!issues.length||
     !!draft.unresolved?.length||!!pending||!!audioIssues.length;
-  const reuse=base.current.draftId===draft.draftId?draft.storyApprovalId:undefined;
+  const [impact,setImpact]=useState<Pick<Opened['draft'],'storyApprovalId'|'confirmDisplay'>>(draft);
+  const [displayOnly,setDisplayOnly]=useState(false);
+  const reuse=impact.storyApprovalId;
   async function generate(){
-    if(blocked||inFlight.current||current.current!==saved||(project.activeJob&&!project.speechJobId))return;
+    if((impact.confirmDisplay&&!displayOnly)||blocked||inFlight.current||current.current!==saved||(project.activeJob&&!project.speechJobId))return;
     const {draftId,draftVersion}=base.current;
     const stamp=draftId+':'+draftVersion;
     if(operation.current.draft!==stamp)operation.current={draft:stamp,key:crypto.randomUUID()};
     inFlight.current=true;setWorking('generate');setSubmission('');
     try{
       const reply=await request<{jobId:string}>(path+'/generations','POST',
-        {draftId,draftVersion,approval:reuse?'variant':'story',storyApprovalId:reuse},operation.current.key,base.current);
+        {draftId,draftVersion,approval:reuse?'variant':'story',storyApprovalId:reuse,displayOnly:!!impact.confirmDisplay&&displayOnly},operation.current.key,base.current);
       if(current.current===saved)showJob(reply.jobId);
       else setSubmission('Generation started. Save your later edits before returning to the library.');
     }catch(error){
@@ -106,7 +108,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
     setActive(id);setVisual('');setPhrase('');
   }
   function change(patch:Partial<Plan>){
-    destination.current='';setSubmission('');
+    destination.current='';setSubmission('');setDisplayOnly(false);
     const next={...current.current,...patch};
     current.current=next;setPlan(next);unsaved.current=true;
     if(!conflict)setFailure('');
@@ -127,7 +129,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
     if(clip){
       const next={...s,...patch};
       const spoken=(row:Scene)=>JSON.stringify([row.narration,row.phrases.map(p=>[p.id,p.spokenText])]);
-      if(spoken(next)!==spoken(s)||patch.animations){
+      if(spoken(next)!==spoken(s)||JSON.stringify(next.animations)!==JSON.stringify(s.animations)){
         const phrases=next.phrases.map(p=>clip.phrases.find(m=>m.id===p.id)??{id:p.id,startMs:null,endMs:null});
         audio.current.set(active,{...clip,confirmed:false,phrases,reviewedPhraseFallbacks:[]});
         setTimingIssues(old=>old.filter(e=>e.sceneId!==active));
@@ -160,7 +162,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
     try{
       if(snapshot!==saved){
         const clips=snapshot.scenes.flatMap(row=>audio.current.get(row.id)??[]);
-        const result=await request<Pointer & {issues:Issues;timingIssues?:TimingIssue[]}>(path+'/draft','PUT',{
+        const result=await request<Pointer & {storyApprovalId?:string;confirmDisplay?:boolean;issues:Issues;timingIssues?:TimingIssue[]}>(path+'/draft','PUT',{
           clips,
           plan:snapshot,storyboard:{previousTitle:saved.title.trim()},notes:draft.notes,
           voice:{...(voiceId?{source:'speech',voiceId}:{source:'recording'}),
@@ -173,7 +175,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         }
         setTimingIssues(old=>[...old.filter(e=>!rejected.some(x=>x.sceneId===e.sceneId)),...rejected]);
         if(current.current===snapshot)setPending('');
-        base.current=result;setSaved(snapshot);setIssues(result.issues);
+        setImpact(result);base.current=result;setSaved(snapshot);setIssues(result.issues);
       }
       unsaved.current=current.current!==snapshot;
       if(unsaved.current)return;
@@ -398,7 +400,12 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
           <small>{importing||dirty||pending?'Wait for changes to save.':blocked?'Resolve story issues and confirm timing for every scene.':
             (reuse?'Approved story · Draft ':'Approve saved draft ')+base.current.draftVersion+' · '+scenes.length+' scenes · '+
             duration(linkedClips.reduce((sum,c)=>sum+c.durationMs,0))+' recorded · Later edits stay separate.'}</small>
-          <button className="primary" disabled={blocked} onClick={generate}>{reuse?'Generate updated preview':'Approve & generate video'}</button>
+          {impact.confirmDisplay&&!dirty&&<label className="displayApproval">
+            <input type="checkbox" checked={displayOnly} onChange={e=>setDisplayOnly(e.target.checked)}/>
+            Only spelling or presentation changed. The meaning matches the approved narration.
+            <small>For a meaning change, update spoken narration and replace the affected audio.</small>
+          </label>}
+          <button className="primary" disabled={blocked||!!impact.confirmDisplay&&!displayOnly} onClick={generate}>{reuse?'Generate updated preview':'Approve & generate video'}</button>
         </>}
       </div>
     </main>

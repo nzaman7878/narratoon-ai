@@ -116,7 +116,7 @@ export function Narrator({project,language,base,disabled,resume,selected,choose,
         <p>Temporary failures can trigger up to two automatic retries per request. Quota exhaustion waits for your decision.</p>
       </>:!finished?paused(progress)||progress?.retryInMs?null:<p role="status">{stage==='ALIGNING'?'Checking phrase timing locally…':'Waiting for audio…'}</p>:
         result?.sample?<audio controls src={'/api/v1'+path+'/assets/'+result.sample+'/audition'}/>:
-        result?.clips?<p>Replace the current clips with {result.clips.length} scene recordings? Listen and confirm each scene. Enter missing times manually.</p>:null}
+        result?.clips?<p>{result.clips.filter(c=>c.confirmed).length} of {result.clips.length} confirmed recordings kept. Listen and confirm any new clips. Enter missing times manually.</p>:null}
       <footer>
         <button className="outline" data-initial disabled={busy} onClick={close}>{finished?'Close':'Cancel'}</button>
         {!job&&<button className="primary" disabled={busy||disabled||!voice} onClick={submit}>
