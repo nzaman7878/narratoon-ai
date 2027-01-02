@@ -2,6 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {openStorage,StartupError} from '../../../packages/storage/src/index.js';
 import {QueueError,type Claim} from '../../../packages/storage/src/queue.js';
+import {geminiText} from './text.js';
+import {planJob} from './planning.js';
 import {workerProviders} from './providers.js';
 import {execute,PipelineError} from './pipeline.js';
 
@@ -16,7 +18,7 @@ function stop(){
 process.once('SIGINT',stop);
 process.once('SIGTERM',stop);
 
-async function processClaim(store:Store,claim:Claim,stopAfter?:string){
+async function processClaim(store:Store,claim:Claim,providers:Awaited<ReturnType<typeof workerProviders>>,stopAfter?:string){
   const controller=new AbortController();
   running=controller;
   const beat=setInterval(async()=>{
@@ -25,6 +27,10 @@ async function processClaim(store:Store,claim:Claim,stopAfter?:string){
     }catch{controller.abort();}
   },10000);
   try{
+    if(claim.planning){
+      await planJob(store,claim,providers,controller.signal);
+      return;
+    }
     await execute(store,claim,controller.signal,stage=>{
       console.log('Checkpoint saved',stage);
       if(stage===stopAfter) stop();
@@ -33,7 +39,7 @@ async function processClaim(store:Store,claim:Claim,stopAfter?:string){
     console.log('Validated render published to the local project.');
   }catch(error){
     if(controller.signal.aborted || error instanceof QueueError) return;
-    const transient=['ECONNRESET','ETIMEDOUT','EAI_AGAIN'].includes((error as NodeJS.ErrnoException)?.code??'');
+    const transient=!claim.planning&&['ECONNRESET','ETIMEDOUT','EAI_AGAIN'].includes((error as NodeJS.ErrnoException)?.code??'');
     const failure=error instanceof PipelineError?error:new PipelineError(transient?'TRANSIENT':'FAILED');
     const recovery=(error as NodeJS.ErrnoException)?.code==='ENOSPC'?{code:'STORAGE' as const}:failure.recovery;
     await store.jobs.pause(claim,failure.reason,failure.delay,recovery);
@@ -52,12 +58,12 @@ async function main(){
   const store=await openStorage();
   let providers:Awaited<ReturnType<typeof workerProviders>>|undefined;
   try{
-    providers=await workerProviders(store,workerId);
+    providers=await workerProviders(store,workerId,{text:geminiText});
     console.log('Local generation worker ready.');
     while(!stopping){
       try{
         const claim=await store.jobs.claim(workerId);
-        if(claim && !stopping) await processClaim(store,claim,stage);
+        if(claim && !stopping) await processClaim(store,claim,providers,stage);
         if(once) break;
         if(!claim) await wait(1500);
       }catch{

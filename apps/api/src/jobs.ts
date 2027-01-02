@@ -2,6 +2,8 @@ import type {Router,Request} from 'express';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {approve} from '../../../packages/contracts/src/index.js';
+import {sources} from '../../../packages/contracts/src/notes.js';
+import {count,disclosureVersion} from '../../../packages/providers/src/policy.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
 import {QueueError} from '../../../packages/storage/src/queue.js';
 import {id,Problem,type Store} from './http.js';
@@ -14,8 +16,36 @@ function action(req:Request,body:unknown){
   return {projectId:id.parse(req.params.project),key:req.get('Idempotency-Key')!,hash};
 }
 
-export function jobRoutes(api:Router,store:Store){
+const planning=z.strictObject({
+  kind:z.enum(['brainstorm','storyboard']),draftId:id,draftVersion:z.int().positive(),
+  version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),selected:z.array(id),
+});
+
+export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolean;remotePlanning:boolean}>){
   const {jobs}=store;
+  api.post('/projects/:project/plans',async(req,res)=>{
+    const body=planning.parse(req.body);
+    const command=action(req,body);
+    const {projectId}=command;
+    const {draftId,draftVersion,kind,provider,version,selected}=body;
+    if(!req.get('If-Match'))throw new Problem(428,'PRECONDITION_REQUIRED');
+    if(req.get('If-Match')!=='"'+draftId+':'+draftVersion+'"')throw new Problem(400,'INVALID_ETAG');
+    const opened=await store.library.projects.open(projectId);
+    if(!opened)throw new Problem(404,'UNKNOWN_RESOURCE');
+    const {project,draft}=opened;
+    if(project.draftId!==draftId||project.draftVersion!==draftVersion)throw new Problem(412,'STALE_DRAFT',{current:{draftId:project.draftId,draftVersion:project.draftVersion}});
+    if(draft.mode!=='assisted')throw new Problem(409,'MANUAL_ONLY');
+    const {objective,audience,language,captionScript,scenes,title}=draft.plan;
+    const ids=sources(draft.notes??undefined);
+    if(!language||!captionScript||!objective?.trim()||scenes?.length||count(objective)>2000||
+       count(audience??'')>2000||count(draft.notes??'')>20000||new Set(selected).size!==selected.length||
+       selected.some(key=>!ids.has(key))||(kind==='brainstorm'?selected.length:!title?.trim()))
+      throw new Problem(422,'INVALID_INPUT');
+    const available=await status();
+    if(provider==='mock'?!available.mock:!available.remotePlanning)throw new Problem(409,'PROVIDER_DISABLED');
+    const consent={projectId,draftId,draftVersion,operation:kind,provider,version};
+    res.status(202).json(await jobs.plan(command,{consent,selected}));
+  });
   api.post('/projects/:project/generations',async(req,res)=>{
     const body=generation.parse(req.body);
     const request=action(req,body);
@@ -24,7 +54,7 @@ export function jobRoutes(api:Router,store:Store){
     if(tag!=='"'+body.draftId+':'+body.draftVersion+'"') throw new Problem(400,'INVALID_ETAG');
     try{
       const reply=await jobs.admit({...request,...body},(plan,draft)=>{
-        const result=approve(plan,catalog);
+        const result=approve(plan,{...catalog,sources:sources(draft.notes)});
         if(!result.ok) throw new Problem(422,result.errors[0]!.code,{field:result.errors[0]!.field});
         const scenes=result.value.plan.scenes;
         if(draft.unresolved?.length || draft.recordingRefs?.length!==scenes.length ||

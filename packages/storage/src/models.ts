@@ -29,7 +29,7 @@ export function models(db:Connection){
   const revisions=new Schema({...scoped,number:count,parentRevisionId:String,plan:data,
     language:{...language,required:true},captionScript:{...captionScript,required:true},
     voice:data,mix:data,pins:data,inputHash:checksum,storyApprovalId:text,
-    approvedAt:{type:Date,required:true},kind:text},options);
+    sourceIds:[String],approvedAt:{type:Date,required:true},kind:text},options);
   revisions.index({projectId:1,number:1},{unique:true});
   const jobs=new Schema({...scoped,operationKey:text,requestHash:checksum,kind:text,revisionId:String,
     draftRef:Schema.Types.Mixed,serial:integer,receipts:[Schema.Types.Mixed],retries:integer,retryAfterMs:integer,

@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import type {Consent} from '../../providers/src/policy.js';
 import type {mongo} from 'mongoose';
 import type {Approval} from '../../contracts/src/index.js';
 
@@ -14,9 +15,10 @@ type Job=Row & {
 };
 type Project=Row & {command?:Command;serial?:number};
 type Command={id:string;job:Job;revision?:Row;render?:Row}|{id:string;approval:Row};
-export type Claim={projectId:string;jobId:string;owner:string;revisionId:string;
+export type Claim={planning?:Planning;attempt?:number;projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
+type Planning={consent:Consent;selected:string[]};
 type Generation=Action & {draftId:string;draftVersion:number;approval:'story'|'variant';storyApprovalId?:string};
 export type Recovery={
   code:'DURATION'|'STORAGE'|'RECORDING'|'TIMING'|'ARTWORK'|'VALIDATION'|'INTEGRITY'|'REJECTED'|'VOICE';
@@ -112,6 +114,24 @@ export function queue(db:mongo.Db){
     return reply;
   }
 
+  async function plan(action:Action,planning:Planning){
+    const {projectId}=action;
+    const {draftId,draftVersion,operation}=planning.consent;
+    for(;;){
+      const p=await current(projectId);
+      const previous=await replay(action);
+      if(previous)return previous;
+      if(p.draftId!==draftId||p.draftVersion!==draftVersion)reject('STALE_DRAFT');
+      if(p.activeJobId)reject('PROJECT_BUSY');
+      const job:Job={_id:randomUUID(),projectId,kind:operation,schemaVersion:1,createdAt:new Date(),
+        operationKey:action.key,requestHash:action.hash,inputHash:action.hash,revisionId:'',
+        draftRef:{draftId,draftVersion,planning},attempt:0,retries:0,receipts:[],checkpoints:[],
+        state:'QUEUED',stage:'QUEUED'};
+      const reply=remember(job,action);
+      if(await commit(p,job,{draftId,draftVersion,activeJobId:{$exists:false}},{release:true}))return reply;
+    }
+  }
+
   async function admit(action:Generation,freeze:(plan:unknown,draft:Row)=>Approval){
     const {projectId,draftId,draftVersion,approval}=action;
     for(;;){
@@ -138,7 +158,7 @@ export function queue(db:mongo.Db){
       const last=await revisions.findOne({projectId},{sort:{number:-1}});
       const common={projectId,schemaVersion:1,createdAt:now,updatedAt:now,inputHash};
       const revision={...common,_id:revisionId,number:Math.max(p.revisionCounter??0,last?.number??0)+1,
-        plan,pins,voice,mix,kind:approval,storyApprovalId,approvedAt:now,parentRevisionId:draft.parentRevisionId,
+        plan,pins,voice,mix,sourceIds:plan.scenes.flatMap(s=>s.sourceRefs??[]),kind:approval,storyApprovalId,approvedAt:now,parentRevisionId:draft.parentRevisionId,
         language:plan.language,captionScript:plan.captionScript};
       const job:Job={...common,_id:id,revisionId,kind:'generation',operationKey:action.key,
         requestHash:action.hash,draftRef:{draftId,draftVersion},state:'QUEUED',stage:'QUEUED',
@@ -165,7 +185,7 @@ export function queue(db:mongo.Db){
       if(p.activeJobId && p.activeJobId!==jobId) reject('PROJECT_BUSY');
       if(kind==='retry' && !['WAITING_FOR_QUOTA','FAILED','NEEDS_REVIEW'].includes(job.state))
         reject('NOT_RETRYABLE');
-      if(kind==='retry' && job.error==='INVALID_INPUT') reject('NOT_RETRYABLE');
+      if(kind==='retry' && (job.draftRef?.planning||job.error==='INVALID_INPUT')) reject('NOT_RETRYABLE');
       delete job.token;
       delete job.workerId;
       if(kind==='cancel'){
@@ -193,7 +213,7 @@ export function queue(db:mongo.Db){
     delete job.error;delete job.recovery;
     delete job.retryAfterMs;
     if(!await commit(p,job,{...eligible,activeJobId:job._id},{claim:true})) return null;
-    return {owner,jobId:job._id,projectId:p._id,revisionId:job.revisionId,
+    return {owner,planning:job.draftRef?.planning,attempt:job.attempt,jobId:job._id,projectId:p._id,revisionId:job.revisionId,
       inputHash:job.inputHash,checkpoints:job.checkpoints};
   }
 
@@ -259,7 +279,15 @@ export function queue(db:mongo.Db){
       return {release:true,render};
     });
   }
-  return {recover,admit,control,claim,heartbeat,checkpoint,pause,publish,
+  return {recover,plan,admit,
+    finishPlan(c:Claim,result:unknown){
+      return change(c,job=>{
+        if(!job.draftRef?.planning)reject('INVALID_INPUT');
+        job.state=job.stage='COMPLETED';
+        job.resultRef=result;
+        return {release:true};
+      });
+    },control,claim,heartbeat,checkpoint,pause,publish,
     async approveExport(projectId:string,renderId:string,revisionId:string,checksum:string){
       for(;;){
         const p=await current(projectId);
@@ -293,6 +321,9 @@ export function queue(db:mongo.Db){
     async status(projectId:string,jobId:string){
       const project=await current(projectId);
       const job=await lookup(projectId,jobId);
+      if(job.draftRef?.planning)return {jobId,state:job.state,stage:job.stage,kind:job.kind,
+        draftId:job.draftRef.draftId,draftVersion:job.draftRef.draftVersion,
+        simulation:job.draftRef.planning.consent.provider==='mock',result:job.resultRef,error:job.error,recovery:undefined};
       const revision=await revisions.findOne({_id:job.revisionId,projectId},{projection:{
         number:1,'plan.title':1,'plan.language':1,'plan.captionScript':1,'plan.scenes.id':1}});
       const scenes=revision?.plan?.scenes??[];

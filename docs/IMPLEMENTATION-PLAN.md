@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 3.1 implemented, untested |
-| Progress | 18 of 31 phases accepted (58.1%) |
-| Last completed | Phase 2.10 - storage, cleanup, backup and restore |
-| Current task | Phase 3.1 awaits creator acceptance. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 3.2 - brainstorming, planning and validation |
-| Blockers | Live eligibility is unverified. Remote access remains disabled. |
+| Current stage | Phase 3.2 implemented, untested |
+| Progress | 19 of 31 phases accepted (61.3%) |
+| Last completed | Phase 3.1 - provider eligibility and consent |
+| Current task | Phase 3.2 awaits creator acceptance. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 3.3 - speech, alignment and recording fallback |
+| Blockers | Live eligibility is unverified. Remote access is disabled by default. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -84,8 +84,8 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 3.1 | Implemented, untested | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
-| 3.2 | Planned | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
+| 3.1 | Accepted | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
+| 3.2 | Implemented, untested | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
 | 3.3 | Planned | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
 | 3.4 | Planned | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
 
@@ -152,6 +152,16 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 3.2 delivery - Implemented, untested
+
+Branch `phase/3.2-planning` connects assisted brainstorming, selected reference notes, clarification and validated scene proposals. The worker permits one structured repair. Keep changes saves against the original draft pointer. Discard and failed requests leave the idea intact. The [local simulation](../README.md#optional-ai-safeguards) uses synthetic English examples.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, app startup, T02, T18, mock run or Gemini request was performed. Live eligibility and provider behavior remain unverified. Phase 3.3 awaits separate approval.
+
+### 2027-01-02 - Phase 3.1 accepted
+
+The creator accepted [d182448](https://github.com/nzaman7878/narratoon-ai/commit/d1824481dea4070d0a91b6de7836ec2ed65917cc) and authorized Phase 3.2. No manual results were reported.
 
 ### 2027-01-02 - Phase 3.1 delivery - Implemented, untested
 

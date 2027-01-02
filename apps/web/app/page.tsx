@@ -137,12 +137,15 @@ export default function Library(){
     const job=view==='job'?target:view==='draft'?undefined:
       project.activeJob?.id??(project.latestMatchesDraft?project.latestJobId:undefined);
     if(view==='render'&&target)return <Preview key={target} item={selected} renderId={target} home={home}/>;
-    if(job)return <Progress key={job} item={selected} id={job} home={home}
+    if(project.planningJobId&&project.activeJob?.id===project.planningJobId)
+      return <Idea key={route} item={selected} home={home} unsaved={unsaved}
+        start={item=>{setSelected(item);setEditingIdea(false);}}/>;
+    if(job&&job!==project.planningJobId)return <Progress key={job} item={selected} id={job} home={home}
       edit={scene=>{location.hash='project/'+route+'/draft'+(scene?'/'+scene:'');void refresh();}}/>;
     if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
       return <Board key={address} showJob={showJob} focusScene={target} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
         editIdea={item=>{setSelected(item);setEditingIdea(true);}}/>;
-    if(!selected.project.activeJob && !draft.plan.scenes?.length)
+    if(!project.activeJob && !draft.plan.scenes?.length)
       return <Idea key={route} item={selected} home={home} unsaved={unsaved}
         start={item=>{setSelected(item);setEditingIdea(false);}}/>;
   }

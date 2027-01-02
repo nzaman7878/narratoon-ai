@@ -15,9 +15,11 @@ The web server proxies requests to the local API. The empty library offers a bla
 
 ### Optional AI safeguards
 
-New projects start in Manual mode. Selecting AI-assisted preserves the current text. Live storyboard planning and speech remain unavailable until their respective implementation phases. No API key is needed to use manual mode.
+New projects start in Manual mode. Selecting AI-assisted preserves the current text. Live text planning requires an eligible worker and explicit consent. Speech generation remains unavailable. No API key is needed to use manual mode.
 
-For a local simulation, start the API with `npm run api -- --mock-providers` in place of the usual API command. Use a disposable idea with synthetic text. Choose AI-assisted, enter a title and topic, select a language and wait for Saved. Simulate a storyboard request or sample. Cancel returns to the trigger. Continue manually keeps the text and hides provider actions. Continue simulation acknowledges only that action and produces no storyboard or audio. Restart the API normally to disable simulations.
+For a local simulation, start the API with `npm run api -- --mock-providers` in place of the usual API command. Use a disposable idea with synthetic text. Choose AI-assisted, enter a title and topic, select a language and wait for Saved. Run the normal worker alongside the API. Choose Suggest ideas or Simulate storyboard. Separate note paragraphs with blank lines and select which ones to share. Check the proposed scenes and choose Keep changes to open the editable storyboard or Discard to retain the idea. Continue manually keeps your text. Voice samples remain acknowledgements only.
+
+The local simulation uses illustrative English copy. Try `science` for clarification, `conflicting` in a selected note for a source question, `[repair once]` as the topic for a corrected response or `[invalid twice]` to leave the idea editable after a failed repair. Restart the API normally to disable simulations.
 
 [Worker eligibility](docs/AI-PIPELINE.md#worker-eligibility) explains the separate text and speech flags. Keep credentials private to the worker. Setup displays eligibility independently from live availability.
 

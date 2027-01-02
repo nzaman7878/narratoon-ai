@@ -50,7 +50,7 @@ export async function execute(store:Store,c:Claim,signal:AbortSignal,onSaved:(st
   }
   const revision=await library.revisions.get(projectId,revisionId);
   if(!revision || revision.inputHash!==inputHash) throw new PipelineError('INVALID_INPUT');
-  const result=approve(revision.plan,catalog);
+  const result=approve(revision.plan,{...catalog,sources:new Set<string>(revision.sourceIds??[])});
   if(!result.ok || !isDeepStrictEqual(result.value.pins,revision.pins)) throw new PipelineError('INVALID_INPUT',0,{code:'ARTWORK'});
   const {plan,pins}=result.value;
   const refs=revision.voice.recordingRefs as string[];
