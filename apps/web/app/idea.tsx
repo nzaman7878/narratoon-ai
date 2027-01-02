@@ -4,6 +4,8 @@ import {useEffect,useRef,useState,type RefObject} from 'react';
 import {ArrowLeft,ArrowRight,Check,ChevronRight,HardDrive,History,Mic,Router,Server} from 'lucide-react';
 import {request,type CaptionScript,type Language,type Opened,type Pointer} from './library';
 import {count,disclosure,disclosureVersion} from '../../../packages/providers/src/policy';
+import {noteBlocks} from '../../../packages/contracts/src/notes';
+import {Proposal} from './proposal';
 import {Modal} from './card';
 import './idea.css';
 
@@ -36,8 +38,22 @@ function Portrait({script}:{script?:CaptionScript}){
 type Props={item:Opened;start:(item:Opened)=>void;home:()=>void;unsaved:RefObject<boolean>};
 export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const {plan}=draft;
-  const [provider,setProvider]=useState<{mock:boolean;eligible:{text:boolean;speech:boolean}}>();
-  const [action,setAction]=useState<'storyboard'|'sample'>();
+  const [provider,setProvider]=useState<{mock:boolean;remotePlanning:boolean;eligible:{text:boolean;speech:boolean}}>();
+  const [action,setAction]=useState<'brainstorm'|'storyboard'|'sample'>();
+  const [job,setJob]=useState(project.planningJobId);
+  const [selected,setSelected]=useState<string[]>([]);
+  const [target,setTarget]=useState<'mock'|'gemini'>();
+  useEffect(()=>{
+    try{if(!project.activeJob&&localStorage.getItem('discarded-plan-'+project.id)===project.planningJobId)setJob(undefined);}catch{}
+  },[project]);
+  const available=provider?.mock||provider?.remotePlanning;
+  function disclose(button:HTMLButtonElement,kind:NonNullable<typeof action>){
+    trigger.current=button;
+    setTarget(provider?.mock?'mock':'gemini');
+    setSelected([]);
+    setAction(kind);
+  }
+  const allowed=target==='mock'?provider?.mock:provider?.remotePlanning&&action!=='sample';
   const [sending,setSending]=useState(false);
   const [feedback,setFeedback]=useState('');
   const submitting=useRef(false);
@@ -74,8 +90,9 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
     !title.trim()?'Enter a video title.':title.trim().length>200?'Shorten the title to 200 characters.':'',
     count(objective)>2000?'Shorten the topic to 2,000 characters.':'',
     count(notes)>20000?'Shorten the notes to 20,000 characters.':'',
+    count(audience)>2000?'Shorten the audience to 2,000 characters.':'',
   ];
-  const invalid=title.trim().length>200||!!errors[1]||!!errors[2];
+  const invalid=title.trim().length>200||!!errors[1]||!!errors[2]||!!errors[3];
   const blocked=invalid||!title.trim()||!language||!captionScript;
   const path='/projects/'+encodeURIComponent(project.id)+'/draft';
   const [leaving,setLeaving]=useState(false);
@@ -85,14 +102,19 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
     requestAnimationFrame(()=>trigger.current?.focus());
   }
   async function proceed(){
-    if(!provider?.mock||!action||dirty||saving||failure||!assisted||submitting.current)return;
+    if(!allowed||!action||dirty||saving||failure||!assisted||submitting.current)return;
     submitting.current=true;setSending(true);
     try{
       const {draftId,draftVersion}=base.current;
-      await request('/projects/'+project.id+'/provider-actions','POST',{
-        projectId:project.id,draftId,draftVersion,version:disclosureVersion,provider:'mock',operation:action,
-      });
-      setFeedback('Simulation complete. Nothing left this device. No storyboard or audio was generated.');
+      const pointer={draftId,draftVersion,version:disclosureVersion,provider:target};
+      if(action==='sample'){
+        await request('/projects/'+project.id+'/provider-actions','POST',{...pointer,projectId:project.id,operation:action});
+        setFeedback('Local simulation complete. No audio was generated.');
+      }else{
+        const reply=await request<{jobId:string}>('/projects/'+project.id+'/plans','POST',
+          {...pointer,kind:action,selected},undefined,base.current);
+        setJob(reply.jobId);
+      }
     }catch{
       setFeedback('The action could not continue. Reopen the latest saved draft or continue manually.');
     }finally{submitting.current=false;setSending(false);closeDisclosure();}
@@ -184,22 +206,22 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       </div>}
       <div className="ideaGrid">
         <section>
-          <div className="local"><HardDrive/>{assisted?'AI-assisted · '+(provider?.mock?'Local simulation':'Unavailable'):'Manual · Local only'}</div>
+          <div className="local"><HardDrive/>{assisted?'AI-assisted · '+(provider?.mock?'Local simulation':available?'Gemini available':'Unavailable'):'Manual · Local only'}</div>
           <h1 id="idea-heading" tabIndex={-1}>What would you like to explain?</h1>
-          <div className="ideaFields" inert={leaving}>
+          <div className="ideaFields" inert={leaving||!!job||sending}>
             <fieldset>
               <legend>How would you like to start?</legend>
               <div className="choices">
                 <label><input type="radio" name="mode" checked={!assisted} onChange={()=>change({mode:'manual'})}/>
                   <span>Manual<small>Keep everything on this device.</small></span></label>
                 <label><input type="radio" name="mode" checked={assisted} onChange={()=>change({mode:'assisted'})}/>
-                  <span>AI-assisted<small>{provider?.mock?'Local simulation only':'Remote actions unavailable'}</small></span></label>
+                  <span>AI-assisted<small>{provider?.mock?'Local simulation only':available?'Plan with Gemini':'Remote actions unavailable'}</small></span></label>
               </div>
             </fieldset>
             <label>Video title<input id="video-title" value={title} required placeholder="Give your video a title"
               onChange={e=>change({title:e.target.value})} aria-invalid={dirty&&!!errors[0]}/></label>
             <label>Topic or context <small>{assisted?'Required for planning':'Optional'}</small>
-              <textarea rows={3} placeholder="What should viewers understand?" value={objective}
+              <textarea rows={3} placeholder="For example, explain photosynthesis to beginners" value={objective}
                 aria-invalid={!!errors[1]} onChange={e=>change({objective:e.target.value})}/>
               <small className="counter">{count(objective).toLocaleString('en')} / 2,000</small>
             </label>
@@ -210,7 +232,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
               <small className="counter">{count(notes).toLocaleString('en')} / 20,000</small>
             </details>
             <label>Audience <small>Optional</small>
-              <input value={audience} placeholder="For example, beginners aged 12+" onChange={e=>change({audience:e.target.value})}/>
+              <input value={audience} aria-invalid={!!errors[3]} placeholder="For example, beginners aged 12+" onChange={e=>change({audience:e.target.value})}/>
             </label>
             <fieldset>
               <legend>Which language should your video use?</legend>
@@ -243,11 +265,11 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
               </label></div>
             </fieldset>
             {assisted&&<div className="providerInfo">
-              <p>{provider?.mock?'Local simulation uses no Gemini quota.':'Live planning and narration are unavailable. You can continue manually with the same text.'}</p>
+              <p>{provider?.mock?'Local simulation uses illustrative English copy and no Gemini quota.':available?'Gemini can suggest ideas and scenes. Narration uses your recordings.':'Planning is unavailable. Continue manually with the same text.'}</p>
               {provider&&<small>Worker eligibility · Text {provider.eligible.text?'confirmed':'unconfirmed'} · Speech {provider.eligible.speech?'confirmed':'unconfirmed'}</small>}
-              <button className="link" disabled={dirty||saving||!!failure} onClick={e=>{trigger.current=e.currentTarget;setAction('sample');}}>
+              <button className="link" disabled={dirty||saving||!!failure} onClick={e=>{disclose(e.currentTarget,'sample');}}>
                 {provider?.mock?'Simulate voice sample':'What would a voice sample share?'}</button>
-              {!provider?.mock&&<button className="link" onClick={e=>{trigger.current=e.currentTarget;setAction('storyboard');}}>What would planning share?</button>}
+              {!available&&<button className="link" onClick={e=>{disclose(e.currentTarget,'storyboard');}}>What would planning share?</button>}
               {feedback&&<p role="status">{feedback}</p>}
             </div>}
             <div className="start">
@@ -258,8 +280,10 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
                 {assisted&&dirty&&<p>Wait for your changes to save.</p>}
               </div>
               {assisted?<div className="providerActions">
-                {provider?.mock&&<button className="primary" disabled={blocked||dirty||saving||!!failure||!objective.trim()}
-                  onClick={e=>{trigger.current=e.currentTarget;setAction('storyboard');}}>Simulate storyboard request</button>}
+                {available&&<button className="outline" disabled={invalid||dirty||saving||!!failure||!objective.trim()||!language}
+                  onClick={e=>disclose(e.currentTarget,'brainstorm')}>Suggest ideas</button>}
+                {available&&<button className="primary" disabled={blocked||dirty||saving||!!failure||!objective.trim()}
+                  onClick={e=>{disclose(e.currentTarget,'storyboard');}}>{provider?.mock?'Simulate storyboard':'Propose storyboard'}</button>}
                 <button className="outline" onClick={()=>change({mode:'manual'})}>Continue manually</button>
               </div>:<button className="primary" disabled={blocked||saving||conflict} onClick={()=>persist('start')}>Start manually<ArrowRight/></button>}
             </div>
@@ -268,21 +292,40 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
         <Portrait script={captionScript}/>
       </div>
     </main>
+    {job&&<Proposal job={job} project={project.id} base={base.current} close={()=>setJob(undefined)}
+      useIdea={value=>{setJob(undefined);change({objective:value});}}
+      keep={async proposal=>{
+        const result=await request<Pointer & {issues:Opened['draft']['issues']}>(path,'PUT',{
+          plan:proposal,notes,voice:{...draft.voice,source:'recording'},clips:[],
+          storyboard:{previousTitle:previousTitle.current},
+        },undefined,base.current);
+        openBoard({project:{...project,title:proposal.title,activeJob:null,planningJobId:undefined,failed:false},
+          draft:{...draft,...result,mode:'assisted',notes,plan:proposal,clips:[],voice:{...draft.voice,source:'recording'}}});
+      }}/>}
     {action&&<Modal title="Before using Gemini" locked={sending} close={closeDisclosure}>
       <h2>Before using Gemini</h2>
-      <p>A live {action==='sample'?'voice sample':'storyboard request'} would send the following to Google Gemini.</p>
+      <p>A live {action==='sample'?'voice sample':action==='brainstorm'?'brainstorming request':'storyboard request'} would send the following to Google Gemini.</p>
       <p><strong>{disclosure[action]}</strong></p>
       {action==='sample'&&<p>“Your router sends the request to a server.” · Mock A</p>}
+      {action==='storyboard'&&notes.trim()&&<fieldset className="noteSelection">
+        <legend>Select paragraphs to include</legend>
+        {noteBlocks(notes).map(block=><label key={block.id}>
+          <input type="checkbox" checked={selected.includes(block.id)} onChange={e=>setSelected(e.target.checked?
+            [...selected,block.id]:selected.filter(id=>id!==block.id))}/>
+          <strong>{block.id}</strong> {block.text}
+        </label>)}
+      </fieldset>}
+      {action!=='sample'&&<p>One repair request may send the invalid response and validation error back to the same provider.</p>}
       <p>Google may use free-tier requests and responses to improve its products. Leave out sensitive information.</p>
-      <p>{provider?.mock?'This simulation runs locally and grants no permission for future live requests.':'Live requests are disabled. Nothing will be sent.'}</p>
+      <p>{target==='mock'?'This simulation runs locally and grants no permission for future live requests.':allowed?'Continue to authorize this request and its optional repair.':'Live requests are disabled. Nothing will be sent.'}</p>
       <footer>
         <button className="outline" data-initial disabled={sending} onClick={closeDisclosure}>Cancel</button>
         <button className="link" disabled={sending} onClick={()=>{
           setAction(undefined);change({mode:'manual'});
           requestAnimationFrame(()=>document.getElementById('video-title')?.focus());
         }}>Continue manually</button>
-        <button className="primary" disabled={!provider?.mock||sending} onClick={proceed}>
-          {sending?'Continuing…':provider?.mock?'Continue simulation':'Continue with Gemini'}</button>
+        <button className="primary" disabled={!allowed||sending} onClick={proceed}>
+          {sending?'Continuing…':target==='mock'?'Continue simulation':'Continue with Gemini'}</button>
       </footer>
     </Modal>}
   </div>;

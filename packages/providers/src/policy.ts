@@ -59,14 +59,15 @@ function minimize(input:Payload){
   }
   return {operation:input.operation,content};
 }
+export type Repair={invalid:string;issue:string};
 type Adapter={
   kind:ProviderKind;
   enabled:()=>boolean;
-  send:(input:ReturnType<typeof minimize>)=>Promise<unknown>;
+  send:(input:ReturnType<typeof minimize>&{repair?:Repair})=>Promise<unknown>;
 };
 type State=Pointer & {mode:Mode;consent?:Consent;approvedSpeech?:boolean};
 export function providerGate(read:(id:string)=>Promise<State|undefined>,adapters:Partial<Record<Channel,Adapter>>){
-  return async(intent:Intent,payload:Payload)=>{
+  return async(intent:Intent,payload:Payload,repair?:Repair)=>{
     if(!operations.includes(intent.operation)||intent.operation!==payload.operation)throw new Error('INVALID_INPUT');
     const state=await read(intent.projectId);
     if(state?.mode!=='assisted')throw new Error('MANUAL_ONLY');
@@ -80,7 +81,9 @@ export function providerGate(read:(id:string)=>Promise<State|undefined>,adapters
       grant.projectId!==state.projectId||grant.draftId!==state.draftId||grant.draftVersion!==state.draftVersion)
       throw new Error('DISCLOSURE_REQUIRED');
     const request=minimize(payload);
-    try{return await adapter.send(request);}
+    if(repair&&(!['storyboard','brainstorm'].includes(intent.operation)||repair.invalid.length>48000||
+      !/^[A-Z_]{1,64}$/.test(repair.issue)))throw new Error('INVALID_INPUT');
+    try{return await adapter.send(repair?{...request,repair:{invalid:repair.invalid,issue:repair.issue}}:request);}
     catch{throw new Error('PROVIDER_UNAVAILABLE');}
   };
 }

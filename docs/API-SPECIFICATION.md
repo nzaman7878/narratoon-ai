@@ -72,7 +72,7 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 
 ## Phase 3.1 provider safeguards
 
-GET /provider-status and bootstrap expose the disclosure version, manual availability, local simulation flag, text and speech eligibility booleans and live adapter availability. They return no provider credential, account identifier or configured model. Both live capabilities remain false in Phase 3.1.
+GET /provider-status and bootstrap expose the disclosure version, manual availability, local simulation flag, text and speech eligibility booleans and live adapter availability. They return no provider credential, account identifier or configured model. Remote planning requires current text eligibility and a non-simulated API. Speech stays disabled.
 
 An Idea PUT may include mode in the idea object. The local blank-storyboard action requires manual mode. Topic and note limits count Unicode code points. Switching modes preserves the editor fields. Existing draft preconditions still apply.
 
@@ -106,7 +106,9 @@ The generation, job status, cancel and retry routes below are implemented for lo
 
 The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and keep its nonvisual plan content identical. A changed caption or narration currently requires story approval. A later draft save leaves the running revision unchanged.
 
-Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Provider planning remains deferred.
+Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Planning jobs use the same status and cancellation endpoints. Request a new plan with fresh consent to try again.
+
+POST P/plans accepts kind (brainstorm or storyboard), draftId, draftVersion, provider (mock or gemini), version (disclosure version string) and selected (array of note IDs, empty for brainstorming). Include If-Match, session and idempotency headers. The API requires a saved assisted idea and derives project content from the matching snapshot. Poll the returned jobId. A completed result contains suggestions, question or plan. Keep changes uses the existing conditional storyboard PUT with the original draft pointer. Discard leaves the pointer unchanged.
 
 ## Operations
 

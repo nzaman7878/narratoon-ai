@@ -5,7 +5,7 @@ import type {openStorage} from '../../../packages/storage/src/index.js';
 
 type Store=Awaited<ReturnType<typeof openStorage>>;
 type Adapters=Parameters<typeof providerGate>[1];
-type Send=NonNullable<Adapters[Channel]>['send'];
+export type Send=NonNullable<Adapters[Channel]>['send'];
 type Factory=(model:string,credential:string)=>Send;
 
 // Only the worker can bind a configured model. Decisions from a previous run are history,
@@ -50,7 +50,7 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
   const heartbeat=setInterval(()=>void publish().catch(()=>{}),10000);
   return {
     // Construct one dispatcher per accepted action. Reload the persisted mode at the send boundary.
-    action(consent:Consent,approvedRevisionId?:string){
+    action(consent:Consent,approvedRevisionId?:string,localText?:Send){
       let used=false;
       return providerGate(async projectId=>{
         if(used)return;
@@ -61,7 +61,8 @@ export async function workerProviders(store:Store,owner:string,factories:Partial
         return {projectId,draftId:project.draftId,draftVersion:project.draftVersion,
           mode:draft.mode==='assisted'?'assisted':'manual',consent,
           approvedSpeech:!!approvedRevisionId&&project.approvedRevisionId===approvedRevisionId};
-      },adapters);
+      },localText&&consent.provider==='mock'?
+        {text:{kind:'mock',enabled:()=>true,send:localText}}:adapters);
     },
     async stop(){
       clearInterval(heartbeat);

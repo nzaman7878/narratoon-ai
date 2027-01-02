@@ -6,6 +6,7 @@ import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
 import {z} from 'zod';
 import {approve,readDraft} from '../../../packages/contracts/src/index.js';
+import {sources} from '../../../packages/contracts/src/notes.js';
 import {templateRules} from '../../../packages/contracts/src/templates.js';
 import {catalog,installed} from '../../../packages/visuals/src/registry.js';
 import {commands,errors,id,missing,Problem,send,transport,type Store} from './http.js';
@@ -32,8 +33,8 @@ const page=z.strictObject({cursor:id.optional(),limit:z.coerce.number().int().mi
 
 const registryVersion='1.2';
 
-function storyIssues(plan:unknown){
-  const validation=approve(plan,catalog);
+function storyIssues(plan:unknown,notes?:string){
+  const validation=approve(plan,{...catalog,sources:sources(notes)});
   return validation.ok?[]:validation.errors;
 }
 function checkPair(lang?:string,caption?:string){
@@ -104,7 +105,10 @@ export function application(storage:Store){
     const latest=job?null:(await library.jobs.list(key)).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
     const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
     return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
-      latestJobId:job?._id??latest?._id,latestMatchesDraft:latest?.draftRef?.draftId===p.draftId,
+      planningJobId:job?.draftRef?.planning?job._id:
+        latest?.draftRef?.planning&&latest.draftRef.draftId===p.draftId&&latest.state!=='CANCELLED'?latest._id:undefined,
+      latestJobId:(job??latest)?.draftRef?.planning?undefined:job?._id??latest?._id,
+      latestMatchesDraft:!latest?.draftRef?.planning&&latest?.draftRef?.draftId===p.draftId,
       draft:pointer(p),activeJob:job?{id:job._id,state:job.state,stage:job.stage,version:await revision(job.revisionId)}:null,
       lastRender:render?{id:render._id,availability:render.availability,seconds:render.validation?.seconds}:null,
       approvedExport:approved?{id:approved._id,checksum:approved.checksum,availability:approved.availability,renderId:approved.renderId,version:await revision(exported?.revisionId)}:null};
@@ -176,7 +180,7 @@ export function application(storage:Store){
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
         unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId,
         clips:draft.clips??await recoverClips(project._id,draft.plan,draft.recordingRefs,draft.manualTiming),
-        issues:storyIssues(draft.plan)}});
+        issues:storyIssues(draft.plan,draft.notes??undefined)}});
   });
   api.patch('/projects/:project',async(req,res)=>{
     const key=id.parse(req.params.project);
@@ -234,7 +238,7 @@ export function application(storage:Store){
       clips:audio?.clips??draft.clips,manualTiming:audio?.manualTiming??body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
       idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:
       body.storyboard?{from:body.storyboard.previousTitle,to:plan.title!}:undefined);
-    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan),timingIssues:audio?.timingIssues}});
+    if(body.storyboard)return send(res,{...reply,body:{...reply.body,issues:storyIssues(plan,body.notes),timingIssues:audio?.timingIssues}});
     if(idea?.start){
       // A preference write must never turn an accepted draft into a failed save.
       try{
@@ -302,7 +306,7 @@ export function application(storage:Store){
     });
   });
   recordings(api,storage,post);
-  jobRoutes(api,storage);
+  jobRoutes(api,storage,providerStatus);
   app.use('/api/v1',api);
   app.use(()=>missing());
   app.use(errors);

@@ -10,7 +10,7 @@ Before the first remote request, including a sample, explain which content leave
 
 ## Worker eligibility
 
-Phase 3.1 installs the [adapter boundary](../packages/providers/src/policy.ts) and [worker configuration](../apps/worker/src/providers.ts). Live transports are absent. Text planning belongs to Phase 3.2 and speech to Phase 3.3. No startup probe contacts Gemini.
+Phase 3.1 installs the [adapter boundary](../packages/providers/src/policy.ts) and [worker configuration](../apps/worker/src/providers.ts). Phase 3.2 connects text planning. Speech remains disabled until Phase 3.3. No startup probe contacts Gemini.
 
 1. Keep the key and model settings in the worker process environment or its private, ignored configuration. Do not put credentials in command arguments. Keep the API and browser free of provider credentials.
 2. Check the dedicated project's billing status, access to each exact model and both input and output pricing. If any of these are uncertain, omit the corresponding flags. Use the normal worker command for manual work.
@@ -38,6 +38,12 @@ Reject blank topics, context over 2,000 characters or notes over 20,000 before s
 2. Parse with strict schemas, validate references and preview the actual registry layout. Allow one repair request with only relevant errors and invalid content. If it fails, preserve the original and show editable fields. Do not execute returned code.
 3. Compare against the base, including protected names, numbers, units and scope. Reject unrelated edits. A changed base requires a new review. Present a summary and **Keep changes** or **Discard**. Direct label edits use no text calls.
 4. Determine invalidation from the actual diff. A meaning change requires new narration approval. A display correction retains clean audio. An ambiguous request produces one focused question. Preserve the prior export in every case.
+
+### Phase 3.2 implementation
+
+The [text adapter](../apps/worker/src/text.ts) uses [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) through [generateContent](https://ai.google.dev/api/generate-content). Only selected paragraphs enter the storyboard request, in document order. The worker maps one-based response indexes back to the saved note IDs. Blank lines separate paragraphs. Brainstorming excludes notes. References identify supplied material and do not establish factual accuracy.
+
+The worker builds local labels, arrows and phrase anchors from a restricted scene description. It validates the full plan and installed assets before publishing a proposal. A malformed answer can trigger one repair using the invalid output and an error code. Transport failures and interrupted claims require a new action. Planning results stay in local job history. Keeping a proposal creates an editable draft and leaves recording and generation approval separate.
 
 ## Language and speech
 

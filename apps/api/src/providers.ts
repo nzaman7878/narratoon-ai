@@ -10,8 +10,8 @@ const action=z.strictObject({
 export function providerRoutes(api:Router,store:Store,post:ReturnType<typeof commands>){
   const mock=process.argv.includes('--mock-providers');
   async function status(){
-    return {manual:true,mock,remotePlanning:false,remoteSpeech:false,
-      eligible:await store.providerStatus.summary().catch(()=>({text:false,speech:false}))};
+    const eligible=await store.providerStatus.summary().catch(()=>({text:false,speech:false}));
+    return {manual:true,mock,remotePlanning:!mock&&eligible.text,remoteSpeech:false,eligible};
   }
   api.get('/provider-status',async(_req,res)=>res.json({disclosureVersion,adapters:await status()}));
 

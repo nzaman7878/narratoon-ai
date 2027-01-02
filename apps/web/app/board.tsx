@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {ArrowLeft,ArrowDown,ArrowUp,Check,Copy,GripVertical,History,Plus,Trash2} from 'lucide-react';
 import {request,download,version,type Opened,type Pointer,type Clip,type TimingIssue} from './library';
+import {noteBlocks} from '../../../packages/contracts/src/notes';
 import {count} from '../../../packages/providers/src/policy';
 import {AudioEditor} from './audio-editor';
 import {Modal} from './card';
@@ -278,7 +279,8 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         </div>
         <div className="tools references">
           <details><summary>Full narration</summary>{scenes.map(row=><p key={row.id}>{row.order}. {row.narration.text||'No narration yet'}</p>)}</details>
-          {!!draft.notes&&<details><summary>Reference notes</summary><p>{draft.notes}</p></details>}
+          {!!draft.notes&&<details><summary>Reference notes</summary>{noteBlocks(draft.notes).map(b=>
+            <p key={b.id}><strong>{b.id}</strong> {b.text}</p>)}</details>}
           <details><summary>Review issues {dirty?'· pending':'· '+(issues.length+(draft.unresolved?.length??0)+audioIssues.length)}</summary>
             {audioIssues.map(row=><button key={row.id} className="link" onClick={()=>{
               select(row.id);requestAnimationFrame(()=>document.getElementById('scene-audio')?.focus());
@@ -322,6 +324,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
                   <button aria-label="Remove scene" title="Remove scene" onClick={remove}><Trash2/></button>
                 </div>
               </div>
+              {!!s.sourceRefs?.length&&<p>Sources · {s.sourceRefs.join(', ')}</p>}
               <label>Scene purpose<input id="purpose" value={s.purpose} onChange={e=>update({purpose:e.target.value})} placeholder="What should viewers learn?"/></label>
               <div className="pair">
                 <label>Template<select value={s.template} onChange={e=>{
