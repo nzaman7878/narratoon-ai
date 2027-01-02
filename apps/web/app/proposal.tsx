@@ -3,17 +3,19 @@
 import {useEffect,useState} from 'react';
 import {request,type Pointer} from './library';
 import {names,type Plan} from './story';
+import {ProviderRecovery,paused,failureMessage,type ProviderStatus} from './provider-recovery';
 import {Modal} from './card';
 
 type Suggestion={topic:string;angle:string;takeaway:string};
 type Result={question?:string;suggestions?:Suggestion[];plan?:Plan};
-type Status=Pointer & {state:string;result?:Result;simulation:boolean};
+type Status=Pointer & ProviderStatus & {state:string;result?:Result;simulation:boolean};
 type Props={project:string;job:string;base:Pointer;close:()=>void;useIdea:(value:string)=>void;
   keep:(plan:Plan)=>Promise<void>};
 
 export function Proposal({project,job,base,close,useIdea,keep}:Props){
   const path='/projects/'+project+'/jobs/'+job;
   const [result,setResult]=useState<Result>();
+  const [progress,setProgress]=useState<Status>();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [mock,setMock]=useState(false);
@@ -24,13 +26,14 @@ export function Proposal({project,job,base,close,useIdea,keep}:Props){
       try{
         const status=await request<Status>(path);
         if(!active)return;
+        setProgress(status);
         if(['COMPLETED','FAILED','CANCELLED'].includes(status.state)){
           setEnded(true);
           setMock(status.simulation);
           if(status.draftId!==base.draftId||status.draftVersion!==base.draftVersion)
             setError('This proposal belongs to an earlier draft. Request a new one.');
           else if(status.result)setResult(status.result);
-          else setError(status.state==='FAILED'?'Planning failed. Your idea is unchanged. Edit it or continue manually.':'Planning cancelled.');
+          else setError(status.state==='FAILED'?(failureMessage(status.error)||'Planning failed. Your idea is unchanged. Edit it or continue manually.'):'Planning cancelled.');
           return;
         }
         setError('');
@@ -60,7 +63,8 @@ export function Proposal({project,job,base,close,useIdea,keep}:Props){
     <h2>{heading}</h2>
     {mock&&<p>Local simulation · Illustrative English copy only</p>}
     {error&&<p role="alert">{error}</p>}
-    {!ended&&<p role="status">Waiting for the worker. Cancelling cannot recall content already sent.</p>}
+    {progress&&!ended&&<ProviderRecovery key={progress.attempt} row={progress} path={path} disabled={busy}/>}
+    {!ended&&!paused(progress)&&!progress?.retryInMs&&<p role="status">Waiting for the worker. Cancelling cannot recall content already sent.</p>}
     {result?.question&&<p>{result.question} Update your topic or notes before requesting a new plan.</p>}
     {result?.suggestions?.map(({topic,angle,takeaway},i)=><section key={i}>
       <h3>{topic}</h3><p>{angle} · {takeaway}</p>

@@ -5,6 +5,7 @@ import {noteBlocks} from '../../../packages/contracts/src/notes.js';
 import {templateRules} from '../../../packages/contracts/src/templates.js';
 import type {Scene} from '../../../packages/contracts/src/scene.js';
 import {catalog} from '../../../packages/visuals/src/registry.js';
+import {beginRequest} from './recovery.js';
 import type {Repair} from '../../../packages/providers/src/policy.js';
 import type {Claim} from '../../../packages/storage/src/queue.js';
 import type {openStorage} from '../../../packages/storage/src/index.js';
@@ -36,8 +37,6 @@ function build(input:z.infer<typeof scene>,index:number,refs:string[],language:S
 
 export async function planJob(store:Awaited<ReturnType<typeof openStorage>>,claim:Claim,
   providers:Awaited<ReturnType<typeof workerProviders>>,signal:AbortSignal){
-  // An expired claim may already have used quota. Never replay it automatically.
-  if(claim.attempt!==1)throw new Error('INTERRUPTED');
   const {consent,selected}=claim.planning!;
   const {operation}=consent;
   const opened=await store.library.projects.open(claim.projectId);
@@ -50,10 +49,10 @@ export async function planJob(store:Awaited<ReturnType<typeof openStorage>>,clai
   const refs=blocks.map(b=>b.id);
   const content={...common,script:captionScript,templates:[...catalog.templates.keys()],
     notes:blocks.map(b=>b.text).join('\n\n')};
-  let repair:Repair|undefined;
-  for(let pass=0;pass<2;pass++){
+  let repair:Repair|undefined=claim.planning!.repair;
+  for(let pass=repair?1:0;pass<2;pass++){
     signal.throwIfAborted();
-    if(!await store.jobs.heartbeat(claim))return;
+    await beginRequest(store,claim,repair?'repair':'plan',signal,repair);
     const send=providers.action(consent,undefined,simulate);
     const raw=await (operation==='brainstorm'?send(consent,{operation,content:common},repair):
       send(consent,{operation:'storyboard',content},repair));

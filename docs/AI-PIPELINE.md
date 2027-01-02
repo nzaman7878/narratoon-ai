@@ -63,6 +63,10 @@ Generated audio can use the optional offline faster-whisper model in `private/mo
 
 ## Alignment and recovery
 
+The worker [classifies responses](../apps/worker/src/provider-response.ts) before passing safe codes to the queue. See [Gemini troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting). For a short limit or temporary service error, the worker waits at least one second, then at least two seconds, taking the longer of backoff, Retry-After and structured retry delay. Explicit daily limits take precedence. An unspecified quota limit without a delay or short window also pauses for manual retry. Access and policy errors stop automatic work. A lost response after dispatch may have consumed quota and requires confirmation before replay.
+
+The queue persists the retry count and next eligible time. Each scene and the optional structured repair have separate request identities. The local job retains the bounded repair input only while needed. A retry uses the frozen pointer, consent and selected provider. Each recovered clip must match the current speech key and pass local checksum verification before its draft timing can be reused. Cancelling revokes the worker lease. Late responses cannot publish a result. No recovery path selects a paid provider.
+
 Use a local aligner with a tested language model where available. Map normalized tokens back to phrase IDs. For uncertain coverage or missing models preserve the clip and present tap-to-mark plus numeric editing. Require manual review for unmatched names, repeated words, missing endings and invalid spans. Never estimate timings from Roman or Devanagari character counts.
 
 | Failure | Worker action |

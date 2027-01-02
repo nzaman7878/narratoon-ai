@@ -36,7 +36,8 @@ export function statusText(p:Project){
   switch(stateOf(p)){
     case 'Generating':return p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
     case 'Ready':return p.approvedExport?.renderId===p.lastRender?.id?'Approved · Download available':'Ready for review';
-    case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Needs attention · Quota':'Needs attention';
+    case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Paused · Quota':
+      (p.speechJobId||p.planningJobId)&&p.activeJob?.state==='NEEDS_REVIEW'?'Paused · Retry available':'Needs attention';
     default:return 'Draft';
   }
 }

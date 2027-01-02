@@ -1,3 +1,4 @@
+import {providerResponse} from './provider-response.js';
 import {z} from 'zod';
 import type {Send} from './providers.js';
 
@@ -26,7 +27,7 @@ export function geminiText(model:string,credential:string):Send{
     delete schema.$schema;
     const headers=new Headers({'Content-Type':'application/json'});
     headers.set('x-goog-api-key',credential);
-    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+    const data=await providerResponse('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
       method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(45000),
       body:JSON.stringify({
         systemInstruction:{parts:[{text:rules+(operation==='brainstorm'?'Suggest 3–5 distinct short video ideas.':brief)+
@@ -35,12 +36,9 @@ export function geminiText(model:string,credential:string):Send{
         generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema},
       }),
     });
-    if([401,403,404].includes(response.status))throw new Error('ACCESS_DENIED');
-    if(!response.ok)throw new Error('PROVIDER_UNAVAILABLE');
-    const data=await response.json() as {candidates?:{finishReason:string;content?:{parts:{text?:string;thought?:boolean}[]}}[]};
     const candidate=data.candidates?.[0];
     if(candidate?.finishReason!=='STOP')throw new Error('PROVIDER_UNAVAILABLE');
-    return candidate.content?.parts.filter(p=>!p.thought).map(p=>p.text).join('')??'';
+    return candidate.content?.parts.filter((p:{thought?:boolean})=>!p.thought).map((p:{text?:string})=>p.text).join('')??'';
   };
 }
 

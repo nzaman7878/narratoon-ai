@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {openStorage,StartupError} from '../../../packages/storage/src/index.js';
 import {QueueError,type Claim} from '../../../packages/storage/src/queue.js';
+import {ProviderFailure} from '../../../packages/providers/src/policy.js';
 import {geminiSpeech,narrate} from './narration.js';
 import {geminiText} from './text.js';
 import {planJob} from './planning.js';
@@ -41,6 +42,10 @@ async function processClaim(store:Store,claim:Claim,providers:Awaited<ReturnType
     console.log('Validated render published to the local project.');
   }catch(error){
     if(controller.signal.aborted || error instanceof QueueError) return;
+    if(claim.planning&&error instanceof ProviderFailure){
+      await store.jobs.providerFailure(claim,error.code,error.delayMs);
+      return;
+    }
     const transient=!claim.planning&&['ECONNRESET','ETIMEDOUT','EAI_AGAIN'].includes((error as NodeJS.ErrnoException)?.code??'');
     const failure=error instanceof PipelineError?error:new PipelineError(transient?'TRANSIENT':'FAILED');
     const recovery=(error as NodeJS.ErrnoException)?.code==='ENOSPC'?{code:'STORAGE' as const}:failure.recovery;

@@ -4,13 +4,14 @@ import {useEffect,useState} from 'react';
 import {audition,style} from '../../../packages/contracts/src/narration';
 import {disclosure,disclosureVersion} from '../../../packages/providers/src/policy';
 import {request,type Clip,type Language,type Pointer} from './library';
+import {ProviderRecovery,paused,failureMessage,type ProviderStatus} from './provider-recovery';
 import {Modal} from './card';
 
 type Voice={id:string;language:string;name:string};
 type Options={mock:boolean;voices:Voice[]};
 type Action='sample'|'synthesize';
 type Result={voiceId:string;sample?:string;clips?:Clip[]};
-type Status=Pointer & {state:string;stage:string;result?:Result};
+type Status=Pointer & ProviderStatus & {state:string;stage:string;result?:Result};
 type Props={project:string;language:Language;base:Pointer;disabled:boolean;resume?:string;
   selected:string;choose:(id:string)=>void;apply?:(clips:Clip[])=>void;ready?:boolean};
 
@@ -19,6 +20,7 @@ export function Narrator({project,language,base,disabled,resume,selected,choose,
   const [options,setOptions]=useState<Options>();
   const [action,setAction]=useState<Action>();
   const [job,setJob]=useState(resume);
+  const [progress,setProgress]=useState<Status>();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [stage,setStage]=useState('');
@@ -42,13 +44,13 @@ export function Narrator({project,language,base,disabled,resume,selected,choose,
       try{
         const row=await request<Status>(path+'/jobs/'+job);
         if(!live)return;
-        setStage(row.stage);setError('');
+        setProgress(row);setStage(row.stage);setError('');
         if(['COMPLETED','CANCELLED','FAILED'].includes(row.state)){
           setFinished(true);
           if(row.draftId!==base.draftId||row.draftVersion!==base.draftVersion)
             setError('The draft changed. Request narration again from the current draft.');
           else if(!row.result||row.result.voiceId!==selected)
-            setError('No matching audio available. Choose another narrator or import a recording.');
+            setError(failureMessage(row.error)||'No matching audio available. Choose another narrator or import a recording.');
           else setResult(row.result);
           return;
         }
@@ -79,7 +81,7 @@ export function Narrator({project,language,base,disabled,resume,selected,choose,
       finally{setBusy(false);}
     }
     if(job)try{localStorage.setItem('closed-speech-'+project,job);}catch{}
-    setAction(undefined);setJob(undefined);setResult(undefined);setStage('');setFinished(false);setError('');
+    setProgress(undefined);setAction(undefined);setJob(undefined);setResult(undefined);setStage('');setFinished(false);setError('');
   }
   useEffect(()=>{
     try{if(resume&&localStorage.getItem('closed-speech-'+project)===resume)setJob(undefined);}catch{}
@@ -105,11 +107,14 @@ export function Narrator({project,language,base,disabled,resume,selected,choose,
     {(action||job)&&<Modal title="Narration" locked={busy} close={()=>void close()}>
       <h2>{job?'Narration':kind==='sample'?'Preview voice':'Approve narration'}</h2>
       {error&&<p role="alert">{error}</p>}
+      {job&&progress&&!finished&&<ProviderRecovery key={progress.attempt} row={progress}
+        path={path+'/jobs/'+job} disabled={busy}/>}
       {!job?<><p>{voice?.name} · {language}</p>
         {kind==='sample'?<p>“{audition[language]}”</p>:<p>Approve the saved spoken text and pronunciation hints for all scenes. You will confirm timing before rendering.</p>}
         <p>{options?.mock?'This simulation stays on this device.':
           'For uncached audio, Google Gemini receives the following and may use it to improve products. '+disclosure[kind]}</p>
-      </>:!finished?<p role="status">{stage==='ALIGNING'?'Checking phrase timing locally…':'Waiting for audio…'}</p>:
+        <p>Temporary failures can trigger up to two automatic retries per request. Quota exhaustion waits for your decision.</p>
+      </>:!finished?paused(progress)||progress?.retryInMs?null:<p role="status">{stage==='ALIGNING'?'Checking phrase timing locally…':'Waiting for audio…'}</p>:
         result?.sample?<audio controls src={'/api/v1'+path+'/assets/'+result.sample+'/audition'}/>:
         result?.clips?<p>Replace the current clips with {result.clips.length} scene recordings? Listen and confirm each scene. Enter missing times manually.</p>:null}
       <footer>
