@@ -1,7 +1,7 @@
 export type Approved={id:string;checksum:string;version?:number;renderId:string;availability:string};
 export type Project={
   id:string;title:string;language?:string;updatedAt:string;failed:boolean;
-  translationJobId?:string;speechJobId?:string;planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
+  revisionJobId?:string;translationJobId?:string;speechJobId?:string;planningJobId?:string;latestJobId?:string;latestMatchesDraft?:boolean;
   activeJob:{id:string;state:string;version?:number}|null;
   lastRender:{id:string;seconds?:number;availability:string}|null;
   approvedExport:Approved|null;
@@ -16,7 +16,7 @@ export type Clip={sceneId:string;assetId:string;durationMs:number;format:'wav'|'
   confirmed:boolean;phrases:Mark[];reviewedPhraseFallbacks:number[]};
 export type TimingIssue={sceneId:string;field:string;code:string};
 export type Opened={project:Project;draft:Pointer & {
-  clips?:Clip[];
+  storyApprovalId?:string;clips?:Clip[];
   mode:'manual'|'assisted';notes:string;voice:Record<string,unknown>;
   issues?:{field:string;code:string}[];unresolved?:string[];
   plan:{title?:string;objective?:string;audience?:string;language?:Language;captionScript?:CaptionScript;scenes?:unknown[]}
@@ -34,10 +34,10 @@ export function stateOf(p:Project):Filter{
 }
 export function statusText(p:Project){
   switch(stateOf(p)){
-    case 'Generating':return p.translationJobId?'Translating':p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
+    case 'Generating':return p.revisionJobId?'Revising':p.translationJobId?'Translating':p.speechJobId?'Narration':p.planningJobId?'Planning':'Generating'+version(p.activeJob?.version);
     case 'Ready':return p.approvedExport?.renderId===p.lastRender?.id?'Approved · Download available':'Ready for review';
     case 'Needs attention':return p.activeJob?.state==='WAITING_FOR_QUOTA'?'Paused · Quota':
-      (p.translationJobId||p.speechJobId||p.planningJobId)&&p.activeJob?.state==='NEEDS_REVIEW'?'Paused · Retry available':'Needs attention';
+      (p.revisionJobId||p.translationJobId||p.speechJobId||p.planningJobId)&&p.activeJob?.state==='NEEDS_REVIEW'?'Paused · Retry available':'Needs attention';
     default:return 'Draft';
   }
 }

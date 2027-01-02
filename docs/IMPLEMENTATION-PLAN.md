@@ -7,11 +7,11 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 4.1 implemented, untested |
-| Progress | 22 of 31 phases accepted (71.0%) |
-| Last completed | Phase 3.4 - quota and provider recovery |
-| Current task | Phase 4.1 awaits creator acceptance. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 4.2 - scoped conversational revisions |
+| Current stage | Phase 4.2 implemented, untested |
+| Progress | 23 of 31 phases accepted (74.2%) |
+| Last completed | Phase 4.1 - translation and caption conversion |
+| Current task | Phase 4.2 awaits creator acceptance. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 4.3 - selective regeneration and preview corrections |
 | Blockers | Live eligibility is unverified. Remote access is disabled by default. |
 | Last updated | 2027-01-02 |
 
@@ -93,8 +93,8 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 4.1 | Implemented, untested | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
-| 4.2 | Planned | Add scene and global proposals, ambiguity handling, diff, discard and restore. D04, D06, T09 | Select scene three and open a second editing tab. | Ask for larger labels. Only scene three changes. Reject stale proposals and require a new story approval for changed meaning. |
+| 4.1 | Accepted | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
+| 4.2 | Implemented, untested | Add scene and global proposals, ambiguity handling, diff, discard and restore. D04, D06, T09 | Select scene three and open a second editing tab. | Ask for larger labels. Only scene three changes. Reject stale proposals and require a new story approval for changed meaning. |
 | 4.3 | Planned | Connect revision invalidation, preview corrections and history to rendering. D04–D07, T05, T07, T09 | Save a reviewed master and cache report. | Compare label, caption, voice and scene-order edits. Verify expected rebuilds and zero speech calls for spelling. Approve every new export separately. |
 | 4.4 | Planned | Review Flows A–G and resolve responsive, focus and recovery issues. D01–D08, T17 | Use the approved frames, keyboard, screen reader, reduced motion, 320 px width and 200% zoom. | Compare captures, navigate without a mouse and check mixed text. Every action remains reachable and status changes are announced. |
 
@@ -152,6 +152,16 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 4.2 delivery - Implemented, untested
+
+Branch `phase/4.2-revisions` adds [scene and whole-story revisions](../README.md#conversational-revisions) from Storyboard and Preview. Local commands and optional assisted proposals use a frozen source, scope checks, clarification, before/after comparisons, keep, discard and history restoration. Label sizing is independent of artwork sizing. A matching approval can be reused for visual styling. New spoken text requires replacement audio and approval. Existing approved exports stay available.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, startup, T09, conflict exercise, visual review, simulation or live provider request was performed. Scope enforcement, playback and approval reuse remain unverified. Phase 4.3 awaits approval.
+
+### 2027-01-02 - Phase 4.1 accepted
+
+The creator accepted [06a2bd7](https://github.com/nzaman7878/narratoon-ai/commit/06a2bd72d6a4c3b68ccfbff7de04911b20070464) and authorized Phase 4.2. No new manual results were reported.
 
 ### 2027-01-02 - Phase 4.1 delivery - Implemented, untested
 

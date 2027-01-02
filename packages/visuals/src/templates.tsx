@@ -120,7 +120,7 @@ export function TemplateFrame({data,frame,hideCaption}:Props & {hideCaption?:boo
         {highlight && <circle cx={x} cy={y} r={w*.55} stroke={coral} strokeWidth="10" fill="none"/>}
         <Art item={o} pins={pins} x={x} y={y} size={w*(.93+.07*progress)}/>
         <text x={labelX} y={labelY} textAnchor={labelX===x?'middle':'start'}
-          fontSize={Math.min(43,limit*1.5/Math.max(1,o.label.length))}>{o.label}</text>
+          fontSize={Math.min(o.labelSize==='large'?56:o.labelSize==='small'?34:43,limit*1.5/Math.max(1,o.label.length))}>{o.label}</text>
       </g>;
     })}
     {!hideCaption && caption.length>0 && <g><rect x="90" y="1330" width="810" height="260" rx="40" fill={ink}/>

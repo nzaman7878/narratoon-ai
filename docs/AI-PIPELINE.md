@@ -45,6 +45,12 @@ The [text adapter](../apps/worker/src/text.ts) uses [Gemini structured output](h
 
 The worker builds local labels, arrows and phrase anchors from a restricted scene description. It validates the full plan and installed assets before publishing a proposal. A malformed answer can trigger one repair using the invalid output and an error code. Transport failures and interrupted claims require a new action. Planning results stay in local job history. Keeping a proposal creates an editable draft and leaves recording and generation approval separate.
 
+## Conversational revisions
+
+The worker selects the saved draft or a project-scoped preview revision and narrows the instruction to the chosen scenes. Assisted requests include scene order, purpose, language, caption script, estimated duration, phrase text, label and artwork settings and installed asset names. Notes, recordings, timing marks and other scenes stay local for a scene request.
+
+The [revision contract](../packages/contracts/src/revisions.ts) permits only named fields and one-based positions. It checks the scene scope, duplicate edits, numeric terms, acronyms and registry compatibility. One focused question replaces an ambiguous proposal. The server derives the comparison and approval requirements from the resulting plan. The creator checks intent, names and factual meaning before saving. A pacing estimate never retimes recorded speech. A structural move uses whole-story scope.
+
 ## Translation
 
 Manual translation works offline. Assisted translation sends named text fields, labels, protected terms and the target pair. A Hinglish script conversion limits these fields to displayed captions. Neither path sends notes, clips or timing. The worker requires one response for each field key. It rejects duplicate or missing keys, malformed content and changed numeric tokens or acronyms. Names, scope and meaning require creator review. One repair is available through the usual planning queue.

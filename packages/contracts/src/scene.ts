@@ -64,6 +64,7 @@ const object = z.strictObject({
   asset: id,
   slot: id,
   sizePreset: id.optional(),
+  labelSize: z.enum(['small','regular','large']).optional(),
   label: plain.refine((s) => fits(s, 48), 'LABEL_LIMIT'),
 });
 const span = z.strictObject({ start: z.int().nonnegative(), end: z.int().positive() });

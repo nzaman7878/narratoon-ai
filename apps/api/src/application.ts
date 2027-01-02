@@ -2,6 +2,7 @@ import {storageRoutes} from './storage.js';
 import {providerRoutes} from './providers.js';
 import {count,disclosureVersion} from '../../../packages/providers/src/policy.js';
 import {exportRoutes} from './exports.js';
+import {revision as buildRevision,storyContent} from '../../../packages/contracts/src/revisions.js';
 import {translation} from '../../../packages/contracts/src/translation.js';
 import {jobRoutes,targetSchema} from './jobs.js';
 import express,{type Request} from 'express';
@@ -108,9 +109,11 @@ export function application(storage:Store){
     const speech=task?.kind==='sample'||task?.kind==='synthesize';
     const failed=latest?.state==='FAILED' && latest.draftRef?.draftId===p.draftId;
     return {id:key,title:p.title,failed,updatedAt:p.updatedAt,language:p.language,captionScript:p.captionScript,
+      revisionJobId:task?.kind==='revise'&&(job||task.draftRef?.draftId===p.draftId)&&
+        task.state!=='CANCELLED'&&!task.resultRef?.discarded?task._id:undefined,
       translationJobId:task?.kind==='translate'&&(job||task.draftRef?.draftId===p.draftId)&&task.state!=='CANCELLED'?task._id:undefined,
       speechJobId:speech&&(job||task?.draftRef?.draftId===p.draftId)&&task?.state!=='CANCELLED'?task?._id:undefined,
-      planningJobId:speech||task?.kind==='translate'?undefined:job?.draftRef?.planning?job._id:
+      planningJobId:speech||task?.kind==='translate'||task?.kind==='revise'?undefined:job?.draftRef?.planning?job._id:
         latest?.draftRef?.planning&&latest.draftRef.draftId===p.draftId&&latest.state!=='CANCELLED'?latest._id:undefined,
       latestJobId:(job??latest)?.draftRef?.planning?undefined:job?._id??latest?._id,
       latestMatchesDraft:!latest?.draftRef?.planning&&latest?.draftRef?.draftId===p.draftId,
@@ -184,8 +187,14 @@ export function application(storage:Store){
   });
   api.get('/projects/:project',async(req,res)=>{
     const {project,draft}=await current(id.parse(req.params.project));
+    const parentId=draft.parentRevisionId??project.approvedRevisionId;
+    const parent=parentId?await library.revisions.get(key,parentId):null;
+    const story=parent?.kind==='variant'?await library.revisions.get(key,parent.storyApprovalId):parent;
+    const valid=approve(draft.plan,{...catalog,sources:sources(project.notes)});
+    const reusable=story&&valid.ok&&storyContent(story.plan)===storyContent(valid.value.plan)&&
+      JSON.stringify(story.voice.recordingRefs)===JSON.stringify(draft.recordingRefs);
     res.set('ETag',tag(project)).json({project:await summary(project),
-      draft:{...pointer(project),plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
+      draft:{...pointer(project),storyApprovalId:reusable?story?._id:undefined,plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
         unresolved:draft.unresolved,parentRevisionId:draft.parentRevisionId,
         clips:draft.clips??await recoverClips(project._id,draft.plan,draft.recordingRefs,draft.manualTiming),
@@ -272,6 +281,54 @@ export function application(storage:Store){
     const source=await library.revisions.get(key,id.parse(req.params.revision));
     if(!source)return missing();
     res.json({plan:source.plan});
+  });
+
+  const decision=z.strictObject({proposalId:id});
+  api.post('/projects/:project/jobs/:job/discard',async(req,res)=>{
+    const key=id.parse(req.params.project),jobId=id.parse(req.params.job);
+    const body=decision.parse(req.body);
+    await post(req,res,body,async()=>{
+      await storage.jobs.discard(key,jobId,body.proposalId);
+      return {status:200,body:{discarded:true}};
+    });
+  });
+  api.post('/projects/:project/jobs/:job/apply',async(req,res)=>{
+    const key=id.parse(req.params.project),jobId=id.parse(req.params.job);
+    const body=decision.parse(req.body);
+    await post(req,res,body,async()=>{
+      const base=expected(req);
+      const {project,draft}=await current(key);
+      const job=await library.jobs.get(key,jobId);
+      const proposal=job?.resultRef,scope=job?.draftRef?.planning?.scope;
+      if(!job||job.kind!=='revise'||job.state!=='COMPLETED'||!scope||proposal?.proposalId!==body.proposalId||
+        proposal.discarded||!proposal.input||proposal.review?.question)throw new Problem(409,'INVALID_PROPOSAL');
+      if(job.draftRef.draftId!==base.draftId||job.draftRef.draftVersion!==base.draftVersion||
+        project.draftId!==base.draftId||project.draftVersion!==base.draftVersion||project.title!==scope.previousTitle)
+        throw new Problem(412,'STALE_DRAFT',{current:pointer(project)});
+      if(project.activeJobId)throw new Problem(409,'PROJECT_BUSY');
+      const frozen=scope.revisionId?await library.revisions.get(key,scope.revisionId):null;
+      if(scope.revisionId&&!frozen)return missing();
+      const source=frozen?.plan??draft.plan;
+      const notes=frozen?await revisionNotes(key,frozen._id,project.notes):project.notes;
+      const registry={...catalog,sources:sources(notes)};
+      const approved=approve(source,registry);
+      if(!approved.ok)throw new Problem(422,'INVALID_STORY');
+      let change;
+      try{change=buildRevision(approved.value.plan,scope,proposal.input,registry);}
+      catch{throw new Problem(422,'INVALID_PROPOSAL');}
+      const {plan,review}=change;
+      const {recordingRefs,...voice}=frozen?.voice??draft.voice;
+      const clips=clipList.parse(!frozen&&draft.clips?draft.clips:await recoverClips(key,source,
+        frozen?recordingRefs:draft.recordingRefs,frozen?frozen.mix.manualTiming:draft.manualTiming));
+      const kept=clips.filter(c=>!review.spoken.includes(c.sceneId));
+      if(kept.length!==clips.length)voice.replacementRequired=true;
+      const audio=await sceneAudio(library,key,plan.scenes,kept,voice.voiceId);
+      if(!frozen)plan.title=project.title;
+      return save(key,base,{plan,mode:mode.parse(draft.mode),notes,voice,clips:audio.clips,
+        recordingRefs:audio.recordingRefs,manualTiming:audio.manualTiming,unresolved:frozen?[]:draft.unresolved,
+        parentRevisionId:frozen?._id??draft.parentRevisionId??project.approvedRevisionId??undefined},201,
+        {from:scope.previousTitle,to:plan.title});
+    });
   });
 
   api.post('/projects/:project/translations',async(req,res)=>{

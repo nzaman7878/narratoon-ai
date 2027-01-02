@@ -53,7 +53,7 @@ export function Diagram({s,assets,selected,select,phrase,clock,clip}:{phrase:str
         return <button key={o.id} style={{left:x+'%',top:y+'%'}}
           className={(linked?'linked ':'')+(o.sizePreset??'regular')} aria-pressed={selected===o.id}
           onClick={()=>select(o.id)} aria-label={'Edit '+o.slot+' '+o.label}>
-          <IconArt asset={asset}/><span>{asset?o.label||pretty(o.asset):'Missing asset'}</span>
+          <IconArt asset={asset}/><span data-label-size={o.labelSize}>{asset?o.label||pretty(o.asset):'Missing asset'}</span>
         </button>;
       })}
       {phrase!=='gap'&&<p>{s.phrases.find(p=>p.id===phrase)?.displayText||s.phrases[0]?.displayText||'Caption preview'}</p>}
@@ -109,6 +109,9 @@ export function VisualEditor({s,assets,selected,select,update}:Props&{update:(pa
       </div>
       <div className="pair">
         <label>Label<input value={obj.label??''} onChange={e=>modify({label:e.target.value})}/></label>
+        <label>Label size<select value={obj.labelSize??'regular'} onChange={e=>modify({labelSize:e.target.value as Visual['labelSize']})}>
+          <option value="small">Small</option><option value="regular">Regular</option><option value="large">Large</option>
+        </select></label>
         <label>Size<select value={obj.sizePreset??'regular'} onChange={e=>modify({sizePreset:e.target.value})}>
           <option value="regular">Regular</option><option value="small">Small</option></select></label>
         <label>Position<select value={obj.slot} onChange={e=>{

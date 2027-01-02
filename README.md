@@ -41,6 +41,16 @@ A new language needs new audio. Select a compatible narrator and approve the tra
 
 For Hinglish, keep the language selected and switch **Roman** or **Mixed**. Only caption text is editable. **Save caption draft** retains the spoken text, voice, audio and phrase marks. Check the new captions before rendering another video. The mock translator recognizes a few examples such as Water, Sun and Light, plus the router sample sentence. Edit other fields manually.
 
+### Conversational revisions
+
+Open a structurally complete storyboard, or pause a preview on the scene you want to change. Choose **Revise**. Select one scene or **Whole story**. The request text stays in this browser tab while you work. If generation is active, wait for it to finish before submitting.
+
+Local commands work without a provider. Try `Make the labels larger`, `label "Water" to "Rain"`, `caption "old" to "new"` or `narration "old" to "new"`. For the whole story, try `move scene 3 to 1`. With eligible assisted planning, select Gemini for broader requests such as adapting the explanation for a younger audience.
+
+Review each original and proposed value. **Discard** keeps the saved version. **Keep changes** creates another draft. Proposals from Preview start from that video’s frozen story, so any newer draft edits remain in history. A change from another tab blocks applying an older proposal. Reopen the current story before requesting changes again.
+
+Use **Restore preceding draft** after keeping changes in this tab, or open **Version history**. Edited speech needs new audio for the affected scenes. Unchanged recordings stay linked. Visual changes can reuse a matching story approval. Every newly rendered video requires export approval.
+
 ### Storyboard editor
 
 Choose **Add first scene** and select Hook, Labeled diagram, Process flow or Takeaway. Enter the purpose and estimated duration. Write speech in phrases. The caption follows speech until you edit its display text separately. Pronunciation hints apply to spoken words. Open Full narration to read the whole script.
@@ -67,7 +77,7 @@ Wait for Saved, resolve story issues and confirm every recording. Choose **Appro
 
 ### Preview and export
 
-A completed generation opens the full-resolution player. Jump between scenes or seek on the timeline. Check the burned-in captions, speech and timing adjustments. **Revise** opens your current storyboard. **Approve for export** selects the validated master and opens Export without rendering again. Draft files cannot be approved.
+A completed generation opens the full-resolution player. Jump between scenes or seek on the timeline. Check the burned-in captions, speech and timing adjustments. **Revise** starts from the story used by this preview. **Storyboard** opens the current draft. **Approve for export** selects the validated master and opens Export without rendering again. Draft files cannot be approved.
 
 Use **Download MP4** to save the exact approved bytes. Expand the SHA-256 checksum to compare with a local file. From the library project menu, open the last preview or the approved export. Version history provides access to earlier approvals. **Back to edit** restores the selected story as a new draft after confirmation.
 
