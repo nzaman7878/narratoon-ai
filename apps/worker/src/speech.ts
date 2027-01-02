@@ -3,7 +3,7 @@ import {existsSync,readFileSync,statSync} from 'node:fs';
 import {resolve} from 'node:path';
 import type {Scene} from '../../../packages/contracts/src/index.js';
 import {style} from '../../../packages/contracts/src/narration.js';
-import {ff} from './pcm.js';
+import {ff,waveSamples} from './pcm.js';
 
 const hash=(input:Buffer|string)=>createHash('sha256').update(input).digest('hex');
 export function audioKey(operation:string,provider:string,model:string,voiceId:string,language:string,phrases:string[]){
@@ -22,8 +22,8 @@ export function openSpeech(folder:string){
   const clipChecksum=hash(readFileSync(file));
   const unchanged=()=>hash(readFileSync(file))===clipChecksum;
   const format=file.endsWith('.wav')?'wav':'mp3';
-  const decode=(rate:string)=>ff(['-xerror','-protocol_whitelist','file','-f',format,'-i',file,
-    '-map','0:a:0','-ac','1','-ar',rate,'-f','s16le','pipe:1']);
+  const decode=(rate:string)=>waveSamples(ff(['-xerror','-protocol_whitelist','file','-f',format,'-i',file,
+    '-map','0:a:0','-ac','1','-ar',rate,'-f','wav','pipe:1']));
   const pcm=decode('48000');
   if(!pcm.some(Boolean) || pcm.length>90*48000*2 || !unchanged()) throw new Error('INVALID_SPEECH');
   return {clipChecksum,pcm,unchanged,decode};

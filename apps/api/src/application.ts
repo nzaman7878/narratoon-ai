@@ -199,7 +199,7 @@ export function application(storage:Store){
   api.get('/projects/:project',async(req,res)=>{
     const {project,draft}=await current(id.parse(req.params.project));
     const parentId=draft.parentRevisionId??project.approvedRevisionId;
-    const impact=await renderImpact(key,parentId,draft.plan,project.notes,draft.recordingRefs);
+    const impact=await renderImpact(project._id,parentId,draft.plan,project.notes,draft.recordingRefs);
     res.set('ETag',tag(project)).json({project:await summary(project),
       draft:{...pointer(project),...impact,plan:draft.plan,notes:project.notes,mode:mode.parse(draft.mode),
         voice:draft.voice,recordingRefs:draft.recordingRefs,manualTiming:draft.manualTiming,
