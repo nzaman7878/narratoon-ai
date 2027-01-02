@@ -21,7 +21,9 @@ For a local simulation, start the API with `npm run api -- --mock-providers` in 
 
 For narration, select AI-assisted and either write scenes yourself or keep a proposed storyboard. Choose a narrator, save any pronunciation hints and select Create narration. Approve the spoken text, then use the clips and listen to each scene. Fill in missing marks and confirm timing before approving the video. If a voice is unavailable, choose a different narrator or use your own WAV or MP3 recordings. See [speech setup](docs/AI-PIPELINE.md#speech-setup).
 
-The local simulation uses illustrative English copy. Try `science` for clarification, `conflicting` in a selected note for a source question, `[repair once]` as the topic for a corrected response or `[invalid twice]` to leave the idea editable after a failed repair. Restart the API normally to disable simulations.
+The simulated storyboard uses eight scenes in English, Hindi or Hinglish. Try `Water cycle` with mixed captions, `Photosynthesis` in Hindi or `How the internet works` in any mode. The [built-in lessons](apps/worker/src/demo-lessons.ts) use fixed examples. Other topics get a practice outline. The simulator does not research topics or turn selected notes into verified facts. The approved recording determines the final duration. Edited drafts still need timing confirmation.
+
+Try `Make an interactive 3D map` for a request to use a diagram, `science` for clarification, `conflicting` in a selected note for a source question, `[repair once]` as the topic for a corrected response or `[invalid twice]` to leave the idea editable after a failed repair. Restart the API normally to disable simulations.
 
 [Worker eligibility](docs/AI-PIPELINE.md#worker-eligibility) explains the separate text and speech flags. Keep credentials private to the worker. Setup displays eligibility independently from live availability.
 
@@ -39,7 +41,7 @@ In Storyboard, save your edits and choose **Change language**. In Preview, the s
 
 A new language needs new audio. Select a compatible narrator and approve the translated narration, or attach new recordings. Open **Version history** to restore the original as another draft with its clips and timing. Previously approved downloads remain available.
 
-For Hinglish, keep the language selected and switch **Roman** or **Mixed**. Only caption text is editable. **Save caption draft** retains the spoken text, voice, audio and phrase marks. Check the new captions before rendering another video. The mock translator recognizes a few examples such as Water, Sun and Light, plus the router sample sentence. Edit other fields manually.
+For Hinglish, keep the language selected and switch **Roman** or **Mixed**. Only caption text is editable. **Save caption draft** retains the spoken text, voice, audio and phrase marks. Check the new captions before rendering another video. The mock translator can switch the built-in Hinglish lesson captions between Roman and mixed scripts. For language changes it recognizes a few examples such as Water, Sun and Light, plus the router sample sentence. Edit other fields manually.
 
 ### Correct a preview and regenerate
 

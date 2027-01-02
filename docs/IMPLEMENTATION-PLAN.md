@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 5.2 local evaluation delivered, MVP release on hold |
+| Current stage | Phase 5.2 fixes delivered, MVP release on hold |
 | Progress | 26 of 31 phases accepted (83.9%) |
 | Last completed | Phase 5.1 - offline regressions, remaining manual checks deferred |
-| Current task | Await creator decision on [Phase 5.2 results](#2027-01-02---phase-52-quality-results-and-release-hold). Reviews paused. |
+| Current task | Await creator decision on [Phase 5.2 fixes](#2027-01-02---phase-52-fixes-and-targeted-verification). Reviews paused. |
 | Next implementation | Address the quality gaps before release. Phase 6.1 requires separate authorization. |
-| Blockers | All 20 mock topics fell short of 60 seconds. Creator ratings, approved exports, phone checks and live eligibility remain open. |
+| Blockers | All 20 topics pass duration preflight. Creator ratings, active time, approved exports, phone checks and live eligibility remain open. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -103,7 +103,7 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
 | 5.1 | Accepted, manual checks deferred | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
-| 5.2 | Release held, awaiting creator decision | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
+| 5.2 | Fixes delivered, awaiting creator decision | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
 
 ### 6 · Personal V1 extension
 
@@ -152,6 +152,39 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 5.2 fixes and targeted verification
+
+The creator authorized duration, language and unsupported-request fixes on [7883b32](https://github.com/nzaman7878/narratoon-ai/commit/7883b328810cf1c9d2230cdc5087fb5aa5ec6e1a). Reviews stayed paused. Phase 6.1 has not started.
+
+- Replaced the three generic English scenes with eight-scene simulated lessons. Built-in examples include an observation, an explanation, a worked example and a question with its answer. Unmatched topics receive an editable practice outline. The simulator uses keyword matching and authored content. It does not verify arbitrary notes or guarantee language quality.
+- Localized the demo narration text, captions, labels and rendered headings. Roman and mixed Hinglish use the same spoken text. Known demo captions switch scripts without changing speech. Unsupported visual requests such as interactive 3D maps and unavailable chart templates prompt for a diagram. The live planning prompt now targets 75 seconds within the 60–90 second range. No live provider call ran.
+- The first six-scene attempt measured 48.67–53.70 seconds. The question and worked answer added two scenes. The existing speech speed, scheduler limits and master validator stayed unchanged.
+
+**Targeted results.** The final working tree on the phase branch passed the build, web type check, demo tests and [fixed topic matrix](TESTING-PLAN.md#evaluation-set). The local scorecard records the pre-commit base. These results cover the changes delivered with this entry.
+
+| Test | Result |
+| --- | --- |
+| 20 primary topics | 20/20 passed measured duration preflight. English 65.87–68.27 s, Hindi 69.73–72.03 s, Roman Hinglish 69.30–71.90 s, mixed Hinglish 68.20–70.87 s. |
+| Internet repeats | Hindi 70.63 s, Roman and mixed 68.17 s each. The two Hinglish runs had matching audio checksums for every scene. |
+| Input controls | 5/5 expected outcomes. Broad, unsupported and conflicting topics asked for clarification. Oversized input was blocked. The notation control produced a draft. |
+| Display and language | All 20 topics exercised in all four modes. Script conversion preserved spoken text. All 548 distinct captions fit within two lines in the bundled fonts. |
+| Single diagnostic render | Q04 water cycle, mixed Hinglish, 8 freshly rendered scenes, 2,087 frames, 69.57 s. The worker validated the H.264/AAC master with no added holds. Synthetic phrase boundaries used the longest internal quiet gaps. The fixture bypasses user approval and does not measure human timing accuracy. |
+
+Reproduce from the repository root with installed dependencies and Chrome. The render test writes only synthetic artifacts under ignored local storage.
+
+```powershell
+npm.cmd run build
+node_modules\.bin\tsc.cmd -p apps/web --noEmit --incremental false
+node tests/demo-lessons.mjs
+node tests/quality.mjs
+node tests/demo-render.mjs
+```
+
+The render fixture was run from a local copy before adding the clean-checkout output directory guard. The committed script also passed syntax checking. No broad regression run, hardware benchmark or design review ran.
+
+**Release remains on hold.** The 23 duration checks are preflight results. One diagnostic master cannot establish a 95% success rate among creator-approved storyboards. The 16/20 usability target, active creator time, final approved download comparisons, real phone checks and previously deferred cases remain open. For manual testing use [the local simulation](../README.md#optional-ai-safeguards), select Water cycle and mixed Hinglish, check each phrase and the last word, and verify the approved download. Record results privately. Await the creator’s decision on this fix before any extension work.
+
 
 ### 2027-01-02 - Phase 5.2 quality results and release hold
 

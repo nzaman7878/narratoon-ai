@@ -259,7 +259,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
               disabled={dirty||saving||!!failure||!!job}/>:
               <fieldset><legend>Narrator</legend><p><Mic/> Use my recording · Import WAV or MP3 in Storyboard.</p></fieldset>}
             {assisted&&<div className="providerInfo">
-              <p>{provider?.mock?'Local simulation uses illustrative English copy and no Gemini quota.':available?'Gemini can suggest ideas and scenes. Choose a narrator or import recordings.':'Planning is unavailable. You can write your own scenes.'}</p>
+              <p>{provider?.mock?'Local simulation uses sample lessons in your selected language and no Gemini quota.':available?'Gemini can suggest ideas and scenes. Choose a narrator or import recordings.':'Planning is unavailable. You can write your own scenes.'}</p>
               {provider&&<small>Worker eligibility · Text {provider.eligible.text?'confirmed':'unconfirmed'} · Speech {provider.eligible.speech?'confirmed':'unconfirmed'}</small>}
               {!available&&<button className="link" onClick={e=>{disclose(e.currentTarget,'storyboard');}}>What would planning share?</button>}
               {feedback&&<p role="status">{feedback}</p>}

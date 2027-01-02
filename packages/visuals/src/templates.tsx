@@ -92,14 +92,20 @@ export function TemplateFrame({data,frame,hideCaption}:Props & {hideCaption?:boo
   const caption=measured?.lines ?? scene.phrases[index]?.displayText.split('\n') ?? [];
   const hook=name==='hook';
   const title=scene.purpose.split('\n');
-  const headings={hook:'THE QUESTION',labeled_diagram:'INSIDE THE SYSTEM',process_flow:'HOW IT WORKS',takeaway:'REMEMBER'};
+  const headings=scene.language==='hindi'?
+    {hook:'सवाल',labeled_diagram:'एक नज़र',process_flow:'यह कैसे काम करता है',takeaway:'याद रखें'}:
+    scene.captionScript==='mixed'?
+    {hook:'एक सवाल',labeled_diagram:'एक example',process_flow:'Process समझें',takeaway:'याद रखें'}:
+    scene.captionScript==='roman'?
+    {hook:'Ek sawaal',labeled_diagram:'Ek example',process_flow:'Process samjhein',takeaway:'Yaad rakhein'}:
+    {hook:'THE QUESTION',labeled_diagram:'INSIDE THE SYSTEM',process_flow:'HOW IT WORKS',takeaway:'REMEMBER'};
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" fontFamily="Manrope, Noto Sans Devanagari, sans-serif"
     fontWeight="800" textAnchor="middle" fill={ink} role="img" aria-label={scene.purpose}>
     <rect width="1080" height="1920" fill={paper}/>
     <path d="M920 0H1080V1920H920Z" fill="#f5eddf"/>
     <circle cx="1064" cy="69" r="195" fill={hook?coral:violet} opacity=".32"/>
     <rect x="90" y="166" width="810" height="73" rx="37" fill={ink}/>
-    <text x="495" y="214" fontSize="31" letterSpacing="4" fill={paper}>{headings[name]}</text>
+    <text x="495" y="214" fontSize="31" letterSpacing={scene.language==='english'?4:0} fill={paper}>{headings[name]}</text>
     {title.map((line,i)=><text key={i} x="495" y={345+85*i} fontSize={Math.min(86,1280/Math.max(1,line.length))}>{line}</text>)}
     {hook && <circle cx="490" cy="805" r="284" fill="#f9e4cd"/>}
     {name==='takeaway' && <rect x="104" y="438" width="782" height="828" rx="65" fill="#efe7f9"/>}
