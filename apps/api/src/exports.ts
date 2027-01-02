@@ -34,7 +34,7 @@ export function exportRoutes(api:Router,store:Store,post:ReturnType<typeof comma
     const plan=parsed.value;
     const slug=plan.title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').slice(0,80).replace(/^-+|-+$/g,'');
     const filename=(slug||'video')+'-v'+String(revision.number).padStart(2,'0')+'.mp4';
-    async function read(){
+    const read=async()=>{
       const asset=await library.assets.get(projectId,assetId);
       if(render.availability!=='AVAILABLE'||asset?.type!=='master'||asset.checksum!==checksum||
         asset.bytes!==v.bytes)return unavailable();

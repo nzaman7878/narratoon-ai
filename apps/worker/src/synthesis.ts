@@ -2,13 +2,15 @@ import {providerResponse} from './provider-response.js';
 import {execFileSync} from 'node:child_process';
 import synth from 'espeak-ng';
 import type {Send} from './providers.js';
+import {waveSamples} from './pcm.js';
 import {executable} from './media-tools.js';
 
 export function convert(input:Buffer,format:'wav'|'s16le',rate:number){
-  return execFileSync(executable('ffmpeg'),['-v','error','-nostdin','-xerror','-protocol_whitelist','pipe',
+  const wave=execFileSync(executable('ffmpeg'),['-v','error','-nostdin','-xerror','-protocol_whitelist','pipe',
     '-f',format,...(format==='s16le'?['-ar','24000','-ac','1']:[]),'-i','pipe:0',
-    '-ac','1','-ar',String(rate),'-f',rate===48000?'wav':'s16le','pipe:1'],
+    '-ac','1','-ar',String(rate),'-f','wav','pipe:1'],
     {input,windowsHide:true,timeout:15000,maxBuffer:90*96000+1024,stdio:['pipe','pipe','pipe']});
+  return rate===48000?wave:waveSamples(wave);
 }
 
 export function cleanWave(input:Buffer,format:'wav'|'s16le'){

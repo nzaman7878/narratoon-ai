@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {executable} from './media-tools.js';
-import {ff} from './pcm.js';
+import {ff,waveSamples} from './pcm.js';
 import {minFrames,maxFrames} from './pacing.js';
 
 type Speech={start:number;end:number};
@@ -50,8 +50,8 @@ export function validateMaster(file:string,frames:number,intervals:Speech[]){
 
   ff(['-xerror','-err_detect','explode','-protocol_whitelist','file','-i',file,
     '-map','0:v:0','-c:v','rawvideo','-f','null','-']);
-  const pcm=ff(['-xerror','-err_detect','explode','-protocol_whitelist','file','-i',file,
-    '-map','0:a:0','-c:a','pcm_s16le','-f','s16le','pipe:1']);
+  const pcm=waveSamples(ff(['-xerror','-err_detect','explode','-protocol_whitelist','file','-i',file,
+    '-map','0:a:0','-c:a','pcm_s16le','-f','wav','pipe:1']));
   // AAC decoding can expose the last packet's encoder padding.
   const extra=pcm.length/2-frames*1600;
   if(extra<0 || extra>=1024) throw new Error('AUDIO_LENGTH');

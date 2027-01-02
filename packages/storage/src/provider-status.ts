@@ -10,7 +10,7 @@ export function providerStatus(db:mongo.Db){
   const reports=db.collection<Report>('providerStatus');
   return {
     async record(channel:Channel,decision:Decision){
-      await decisions.replaceOne({_id:channel},{_id:channel,...decision},{upsert:true});
+      await decisions.replaceOne({_id:channel},decision,{upsert:true});
     },
     async announce(owner:string,channels:Report['channels'],voices:Preset[]=[]){
       await reports.updateOne({_id:'local'},{$set:{owner,channels,voices},$currentDate:{updatedAt:true}},{upsert:true});

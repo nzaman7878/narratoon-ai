@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 4.3 implemented, untested |
-| Progress | 24 of 31 phases accepted (77.4%) |
-| Last completed | Phase 4.2 - scoped conversational revisions |
-| Current task | Phase 4.3 awaits creator acceptance. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 5.1 - regression testing (paused) |
-| Blockers | Live eligibility is unverified. Remote access is disabled by default. |
+| Current stage | Phase 5.1 local regression run delivered, partial coverage |
+| Progress | 25 of 31 phases accepted (80.6%) |
+| Last completed | Phase 4.3 - selective regeneration and preview corrections |
+| Current task | Await creator decision on [regression results](#2027-01-02---phase-51-offline-regression-results). Testing and reviews paused. |
+| Next implementation | Phase 5.2 - quality evaluation after 5.1 acceptance |
+| Blockers | Device, accessibility and recovery cases remain open. Live eligibility is unverified. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -95,14 +95,14 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | --- | --- | --- | --- | --- |
 | 4.1 | Accepted | Add language changes and independent Hinglish caption conversion. D03, D06, T06–T07 | Start with an approved Hindi project and original recording. | Cancel translation, then confirm a Hinglish draft. Original remains available. Switching caption script keeps audio and timing unchanged. |
 | 4.2 | Accepted | Add scene and global proposals, ambiguity handling, diff, discard and restore. D04, D06, T09 | Select scene three and open a second editing tab. | Ask for larger labels. Only scene three changes. Reject stale proposals and require a new story approval for changed meaning. |
-| 4.3 | Implemented, untested | Connect revision invalidation, preview corrections and history to rendering. D04–D07, T05, T07, T09 | Save a reviewed master and cache report. | Compare label, caption, voice and scene-order edits. Verify expected rebuilds and zero speech calls for spelling. Approve every new export separately. |
+| 4.3 | Accepted | Connect revision invalidation, preview corrections and history to rendering. D04–D07, T05, T07, T09 | Save a reviewed master and cache report. | Compare label, caption, voice and scene-order edits. Verify expected rebuilds and zero speech calls for spelling. Approve every new export separately. |
 | 4.4 | Planned | Review Flows A–G and resolve responsive, focus and recovery issues. D01–D08, T17 | Use the approved frames, keyboard, screen reader, reduced motion, 320 px width and 200% zoom. | Compare captures, navigate without a mouse and check mixed text. Every action remains reachable and status changes are announced. |
 
 ### 5 · MVP evaluation
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 5.1 | Planned | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
+| 5.1 | Partial coverage | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
 | 5.2 | Planned | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
 
 ### 6 · Personal V1 extension
@@ -152,6 +152,52 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 5.1 offline regression results
+
+The creator accepted [Phase 4.3 at b9e3e5f](https://github.com/nzaman7878/narratoon-ai/commit/b9e3e5f4eb1fbff773c2be8685abb333bf7479e5) and temporarily resumed testing. No creator test results were reported. The candidate is the delivery commit on `phase/5.1-regression`. Reviews remain paused. Phase 5.2 requires a separate decision.
+
+The initial build failed on an undefined project key, a nullable render captured by a nested function and a MongoDB replacement containing the immutable ID. Fixed all three. The first WAV import failed because the bundled Windows FFmpeg lacks the raw PCM output muxer. Imports, alignment conversion and master decoding now extract PCM from WAV output. Earlier harness failures involved an incorrect return-field assertion, a DELETE body without a length, mock setup, timing created before normalization and viewport width including the scrollbar. The corrected local checks passed.
+
+From the repository root with installed dependencies, Node 22.19, local Chrome, MongoDB 6.0 and bundled Windows media tools, run the following in PowerShell. The database and media folders are temporary. The router sample stays in ignored local storage. All fixtures are synthetic. No live provider or paid calls were made.
+
+```powershell
+npm.cmd test
+npm.cmd run check
+npm.cmd run sample
+node_modules\.bin\tsc.cmd -p apps/web --noEmit --incremental false
+$env:NEXT_TELEMETRY_DISABLED='1'
+node node_modules/next/dist/bin/next build apps/web --webpack
+node tests/library.mjs
+node tests/duration.mjs
+node tests/offline.mjs 'C:\Program Files\MongoDB\Server\6.0\bin\mongod.exe' --render
+```
+
+All 23 existing tests passed. Diagnostics, sample render, web type checking and production build passed. The render run used the normalized [router fixture](../packages/contracts/fixtures/router.v1.json), manual phrase boundaries and a synthetic tone repeated over 18 scenes. It checks the pipeline independently of speech quality. Omit `--render` for the shorter integration run. The full run passed before import cleanup and optional executable argument handling. The shorter run passed again afterward.
+
+| Case | Result | Evidence and outstanding work |
+| --- | --- | --- |
+| T01 | Partial | Empty library, create, rename, filter, reopen, delete and owned file removal passed. Check deletion during active work and external file preservation. |
+| T02 | Partial | Blank topic, 2,000/2,001 topic and 20,000/20,001 note limits passed. Check ambiguous, conflicting and embedded instructions in the UI. |
+| T03 | Pass | Contract tests rejected duplicate IDs, missing references, invalid endpoints, templates, assets and markup. |
+| T04 | Pass | Scheduler accepted 1,800 and 2,700 frames and rejected 1,799 and 2,701 without adjustment. Gap and total limits passed. Independent stream and frame probes verified 60 and 90 second masters. |
+| T05 | Partial | Router cue at frame 45 passed. A single label change reused 17 of 18 scene videos and all 18 timing records. Check reordering and adjacent transitions. |
+| T06 | Partial | Language mismatch rejected and language survived reopening. Check translation cancellation, confirmation and project switching. |
+| T07 | Partial | Display changes preserved spoken identity. Voice and pronunciation changes altered audio keys. Check script switching, missing presets and actual speech counts. |
+| T08 | Partial | WAV and MP3 decoding, 16 kHz conversion, manual fallback and invalid boundaries passed. Check long Hindi text and pauses visually. |
+| T09 | Partial | Preview label change kept the recording and requested confirmation. Spoken change required replacement. Old download stayed intact. Check in-flight editing and restore. |
+| T10 | Partial | Repeated admission and exclusive claims passed. Check lease expiry, worker termination at each checkpoint and stale publication. |
+| T11 | Partial | Late completion after cancellation was rejected. Two transient retries and daily quota pause passed. Check interruption during speech and reconnect. |
+| T12 | Pass | Seeded proxy refused, repeated bytes matched, same-length corruption returned 410. Both real 63 second exports matched their approved SHA-256. |
+| T13 | Partial | Competing writes returned 200 then 412 and preserved the winner. Check failed flush and debounce navigation in two tabs. |
+| T14 | Partial | Manual gate made zero mock calls. Two local 1,890-frame masters completed from stored clips with no provider adapter. Check network isolation and the entire manual UI path. |
+| T15 | Partial | Simulated zero space reported required bytes. Empty cache cleanup, distinct restore and damaged archive rejection passed. Check a populated cache and protected media. |
+| T16 | Partial | Wrong origin, invalid path and cross-project download denied. Browser build passed. Complete the diagnostics and backup privacy checks separately. |
+| T17 | Partial | Headless Chrome passed empty library width, reduced motion preference and Tab focus at 320 and 1,280 pixels. Check full keyboard flow, focus return, 200% zoom, screen reader and phone playback. |
+| T18 | Partial | Successful mock brainstorm, manual denial and two malformed responses with exactly one repair passed. Check unavailable voices and provider denial in the UI. |
+
+For manual testing, follow [preview correction steps](../README.md#correct-a-preview-and-regenerate) with disposable media. Keep the earlier approved download, edit one label, regenerate and approve the new master separately. Confirm the old download still matches and the new file plays through the last word on a phone. Report any lost draft, stale publication or mismatched download before release. The remaining matrix items and live eligibility are open. No release decision was made.
+
 
 ### 2027-01-02 - Phase 4.3 delivery - Implemented, untested
 
