@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {openStorage,StartupError} from '../../../packages/storage/src/index.js';
 import {QueueError,type Claim} from '../../../packages/storage/src/queue.js';
+import {workerProviders} from './providers.js';
 import {execute,PipelineError} from './pipeline.js';
 
 type Store=Awaited<ReturnType<typeof openStorage>>;
@@ -49,8 +50,10 @@ async function main(){
   if(stage!==undefined && !['PREPARING','CREATING_NARRATION','ALIGNING','RENDERING','VALIDATING'].includes(stage))
     throw new Error('INVALID_STAGE');
   const store=await openStorage();
-  console.log('Local generation worker ready.');
+  let providers:Awaited<ReturnType<typeof workerProviders>>|undefined;
   try{
+    providers=await workerProviders(store,workerId);
+    console.log('Local generation worker ready.');
     while(!stopping){
       try{
         const claim=await store.jobs.claim(workerId);
@@ -63,7 +66,7 @@ async function main(){
         await wait(5000);
       }
     }
-  }finally{await store.close();}
+  }finally{await providers?.stop();await store.close();}
 }
 main().catch(error=>{
   console.error(error instanceof StartupError?error.message:'Worker stopped. Check local storage and worker options.');

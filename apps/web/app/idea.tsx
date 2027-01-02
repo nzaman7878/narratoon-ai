@@ -3,6 +3,8 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {ArrowLeft,ArrowRight,Check,ChevronRight,HardDrive,History,Mic,Router,Server} from 'lucide-react';
 import {request,type CaptionScript,type Language,type Opened,type Pointer} from './library';
+import {count,disclosure,disclosureVersion} from '../../../packages/providers/src/policy';
+import {Modal} from './card';
 import './idea.css';
 
 const languages={
@@ -34,7 +36,14 @@ function Portrait({script}:{script?:CaptionScript}){
 type Props={item:Opened;start:(item:Opened)=>void;home:()=>void;unsaved:RefObject<boolean>};
 export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const {plan}=draft;
+  const [provider,setProvider]=useState<{mock:boolean;eligible:{text:boolean;speech:boolean}}>();
+  const [action,setAction]=useState<'storyboard'|'sample'>();
+  const [sending,setSending]=useState(false);
+  const [feedback,setFeedback]=useState('');
+  const submitting=useRef(false);
+  const trigger=useRef<HTMLButtonElement|null>(null);
   const [fields,setFields]=useState({
+    mode:draft.mode,
     title:project.title==='Untitled video' && !plan.title?'':project.title,
     objective:plan.objective??'',audience:plan.audience??'',notes:draft.notes,
     language:plan.language,captionScript:plan.captionScript,
@@ -49,18 +58,47 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
   const previousTitle=useRef(project.title);
   const writing=useRef(false);
   const {title,objective,audience,notes,language,captionScript}=fields;
+  const assisted=fields.mode==='assisted';
+  useEffect(()=>{
+    if(!assisted)return;
+    let live=true;
+    const load=()=>request<{disclosureVersion:string;adapters:NonNullable<typeof provider>}>('/provider-status')
+      .then(result=>{if(live&&result.disclosureVersion===disclosureVersion)setProvider(result.adapters);})
+      .catch(()=>{if(live)setProvider(undefined);});
+    void load();
+    const timer=setInterval(()=>{if(!document.hidden)void load();},15000);
+    return ()=>{live=false;clearInterval(timer);};
+  },[assisted]);
   const dirty=fields!==saved;
   const errors=[
     !title.trim()?'Enter a video title.':title.trim().length>200?'Shorten the title to 200 characters.':'',
-    objective.length>2000?'Shorten the topic to 2,000 characters.':'',
-    notes.length>20000?'Shorten the notes to 20,000 characters.':'',
+    count(objective)>2000?'Shorten the topic to 2,000 characters.':'',
+    count(notes)>20000?'Shorten the notes to 20,000 characters.':'',
   ];
   const invalid=title.trim().length>200||!!errors[1]||!!errors[2];
   const blocked=invalid||!title.trim()||!language||!captionScript;
   const path='/projects/'+encodeURIComponent(project.id)+'/draft';
   const [leaving,setLeaving]=useState(false);
   const conflict=failure==='412';
+  function closeDisclosure(){
+    setAction(undefined);
+    requestAnimationFrame(()=>trigger.current?.focus());
+  }
+  async function proceed(){
+    if(!provider?.mock||!action||dirty||saving||failure||!assisted||submitting.current)return;
+    submitting.current=true;setSending(true);
+    try{
+      const {draftId,draftVersion}=base.current;
+      await request('/projects/'+project.id+'/provider-actions','POST',{
+        projectId:project.id,draftId,draftVersion,version:disclosureVersion,provider:'mock',operation:action,
+      });
+      setFeedback('Simulation complete. Nothing left this device. No storyboard or audio was generated.');
+    }catch{
+      setFeedback('The action could not continue. Reopen the latest saved draft or continue manually.');
+    }finally{submitting.current=false;setSending(false);closeDisclosure();}
+  }
   function change(values:Partial<typeof fields>){
+    setFeedback('');
     unsaved.current=true;
     if(!conflict)setFailure('');
     setFields(old=>({...old,...values}));
@@ -70,7 +108,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
     change({language:value,captionScript:value==='english'?'latin':value==='hindi'?'devanagari':'roman'});
   }
   async function persist(action:'save'|'start'|'leave'){
-    if(writing.current || invalid || conflict || (action==='start' && blocked))return;
+    if(writing.current || (action==='start'&&assisted) || invalid || conflict || (action==='start' && blocked))return;
     writing.current=true;
     setSaving(true);setFailure('');setLeaving(action!=='save');
     const start=action==='start';
@@ -80,7 +118,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
         plan:{...plan,title:videoTitle,objective,audience,language,captionScript,
           scenes:start?[]:undefined},
         notes,voice:{...draft.voice,source:'recording'},
-        idea:{previousTitle:previousTitle.current,start},
+        idea:{previousTitle:previousTitle.current,start,mode:fields.mode},
       },undefined,base.current);
       base.current=result;
       previousTitle.current=videoTitle||'Untitled video';
@@ -88,7 +126,7 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       unsaved.current=latest.current!==fields;
       if(result.preferenceSaved===false)setWarning('Project saved. Couldn’t remember this language for new videos.');
       if(start)openBoard({project:{...project,title:videoTitle,language},draft:{
-        ...draft,...result,notes,voice:{...draft.voice,source:'recording'},issues:[],
+        ...draft,...result,mode:fields.mode,notes,voice:{...draft.voice,source:'recording'},issues:[],
         plan:{...plan,title:videoTitle,objective,audience,language,captionScript,scenes:[]}
       }});
       if(action==='leave' && !unsaved.current)home();
@@ -146,21 +184,30 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
       </div>}
       <div className="ideaGrid">
         <section>
-          <div className="local"><HardDrive/>Manual · Local only</div>
+          <div className="local"><HardDrive/>{assisted?'AI-assisted · '+(provider?.mock?'Local simulation':'Unavailable'):'Manual · Local only'}</div>
           <h1 id="idea-heading" tabIndex={-1}>What would you like to explain?</h1>
           <div className="ideaFields" inert={leaving}>
+            <fieldset>
+              <legend>How would you like to start?</legend>
+              <div className="choices">
+                <label><input type="radio" name="mode" checked={!assisted} onChange={()=>change({mode:'manual'})}/>
+                  <span>Manual<small>Keep everything on this device.</small></span></label>
+                <label><input type="radio" name="mode" checked={assisted} onChange={()=>change({mode:'assisted'})}/>
+                  <span>AI-assisted<small>{provider?.mock?'Local simulation only':'Remote actions unavailable'}</small></span></label>
+              </div>
+            </fieldset>
             <label>Video title<input id="video-title" value={title} required placeholder="Give your video a title"
               onChange={e=>change({title:e.target.value})} aria-invalid={dirty&&!!errors[0]}/></label>
-            <label>Topic or context <small>Optional</small>
+            <label>Topic or context <small>{assisted?'Required for planning':'Optional'}</small>
               <textarea rows={3} placeholder="What should viewers understand?" value={objective}
                 aria-invalid={!!errors[1]} onChange={e=>change({objective:e.target.value})}/>
-              <small className="counter">{objective.length.toLocaleString('en')} / 2,000</small>
+              <small className="counter">{count(objective).toLocaleString('en')} / 2,000</small>
             </label>
             <details open={!!draft.notes||!!errors[2]}>
               <summary>Reference notes <small>Optional · up to 20,000 characters</small></summary>
               <textarea rows={6} aria-label="Reference notes" aria-invalid={!!errors[2]} value={notes}
                 placeholder="Paste notes in any language" onChange={e=>change({notes:e.target.value})}/>
-              <small className="counter">{notes.length.toLocaleString('en')} / 20,000</small>
+              <small className="counter">{count(notes).toLocaleString('en')} / 20,000</small>
             </details>
             <label>Audience <small>Optional</small>
               <input value={audience} placeholder="For example, beginners aged 12+" onChange={e=>change({audience:e.target.value})}/>
@@ -195,17 +242,48 @@ export function Idea({item:{project,draft},home,unsaved,start:openBoard}:Props){
                 <span>Use my recording<small>Write your script, import a recording for each scene and set caption timing in Storyboard.</small></span>
               </label></div>
             </fieldset>
+            {assisted&&<div className="providerInfo">
+              <p>{provider?.mock?'Local simulation uses no Gemini quota.':'Live planning and narration are unavailable. You can continue manually with the same text.'}</p>
+              {provider&&<small>Worker eligibility · Text {provider.eligible.text?'confirmed':'unconfirmed'} · Speech {provider.eligible.speech?'confirmed':'unconfirmed'}</small>}
+              <button className="link" disabled={dirty||saving||!!failure} onClick={e=>{trigger.current=e.currentTarget;setAction('sample');}}>
+                {provider?.mock?'Simulate voice sample':'What would a voice sample share?'}</button>
+              {!provider?.mock&&<button className="link" onClick={e=>{trigger.current=e.currentTarget;setAction('storyboard');}}>What would planning share?</button>}
+              {feedback&&<p role="status">{feedback}</p>}
+            </div>}
             <div className="start">
               <div aria-live="polite" tabIndex={0}>
                 {errors.map((error,i)=>error&&<p key={i} className={dirty?'invalid':''}>{error}</p>)}
                 {!language&&<p>Choose a video language to continue.</p>}
+                {assisted&&!objective.trim()&&<p>Enter a topic to plan a storyboard.</p>}
+                {assisted&&dirty&&<p>Wait for your changes to save.</p>}
               </div>
-              <button className="primary" disabled={blocked||saving||conflict} onClick={()=>persist('start')}>Start manually<ArrowRight/></button>
+              {assisted?<div className="providerActions">
+                {provider?.mock&&<button className="primary" disabled={blocked||dirty||saving||!!failure||!objective.trim()}
+                  onClick={e=>{trigger.current=e.currentTarget;setAction('storyboard');}}>Simulate storyboard request</button>}
+                <button className="outline" onClick={()=>change({mode:'manual'})}>Continue manually</button>
+              </div>:<button className="primary" disabled={blocked||saving||conflict} onClick={()=>persist('start')}>Start manually<ArrowRight/></button>}
             </div>
           </div>
         </section>
         <Portrait script={captionScript}/>
       </div>
     </main>
+    {action&&<Modal title="Before using Gemini" locked={sending} close={closeDisclosure}>
+      <h2>Before using Gemini</h2>
+      <p>A live {action==='sample'?'voice sample':'storyboard request'} would send the following to Google Gemini.</p>
+      <p><strong>{disclosure[action]}</strong></p>
+      {action==='sample'&&<p>“Your router sends the request to a server.” · Mock A</p>}
+      <p>Google may use free-tier requests and responses to improve its products. Leave out sensitive information.</p>
+      <p>{provider?.mock?'This simulation runs locally and grants no permission for future live requests.':'Live requests are disabled. Nothing will be sent.'}</p>
+      <footer>
+        <button className="outline" data-initial disabled={sending} onClick={closeDisclosure}>Cancel</button>
+        <button className="link" disabled={sending} onClick={()=>{
+          setAction(undefined);change({mode:'manual'});
+          requestAnimationFrame(()=>document.getElementById('video-title')?.focus());
+        }}>Continue manually</button>
+        <button className="primary" disabled={!provider?.mock||sending} onClick={proceed}>
+          {sending?'Continuing…':provider?.mock?'Continue simulation':'Continue with Gemini'}</button>
+      </footer>
+    </Modal>}
   </div>;
 }

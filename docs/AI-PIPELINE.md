@@ -8,6 +8,17 @@ Default to disabled. Configure GEMINI_API_KEY, GEMINI_TEXT_MODEL and GEMINI_TTS_
 
 Before the first remote request, including a sample, explain which content leaves the device and possible use for product improvement. Offer **Continue manually**. In manual mode block outbound work at the adapter boundary even when keys exist. Keep cached previews local. Check the [PRD references](Narratoon-AI-PRD.md) during setup rather than assuming quotas or available voices.
 
+## Worker eligibility
+
+Phase 3.1 installs the [adapter boundary](../packages/providers/src/policy.ts) and [worker configuration](../apps/worker/src/providers.ts). Live transports are absent. Text planning belongs to Phase 3.2 and speech to Phase 3.3. No startup probe contacts Gemini.
+
+1. Keep the key and model settings in the worker process environment or its private, ignored configuration. Do not put credentials in command arguments. Keep the API and browser free of provider credentials.
+2. Check the dedicated project's billing status, access to each exact model and both input and output pricing. If any of these are uncertain, omit the corresponding flags. Use the normal worker command for manual work.
+3. Only after those checks, use `npm run worker -- --verified-unbilled --verified-free-text` to attest to text access for that worker run. Use `--verified-free-speech` for speech, independently or alongside text. The flags are operator attestations. They do not query billing or establish provider access automatically.
+4. The worker records the model ID, decision and UTC check time locally. On restart, prior decisions alone cannot enable a channel. Restart without the flags if conditions change. A denied or uncertain access response closes the affected channel. There is no paid fallback.
+
+The worker reports separate eligibility booleans every ten seconds. Reports older than thirty seconds are ignored. A positive eligibility report cannot activate a missing transport. The dispatcher reopens the saved draft, matches the request and consent to the exact project, draft version, operation and provider, and rejects manual work before invoking an adapter. Only the listed fields for each operation can cross the boundary. Local simulation and live consent are distinct. Keep cached sample playback local and never dispatch a sample on page load.
+
 ## Request contracts
 
 | Operation | Minimum input | Result |

@@ -142,7 +142,7 @@ export default function Library(){
     if(!editingIdea && draft.plan.scenes && draft.plan.language && draft.plan.captionScript)
       return <Board key={address} showJob={showJob} focusScene={target} item={selected} home={home} unsaved={unsaved} flushBoard={flushBoard}
         editIdea={item=>{setSelected(item);setEditingIdea(true);}}/>;
-    if(draft.mode==='manual' && !selected.project.activeJob && !draft.plan.scenes?.length)
+    if(!selected.project.activeJob && !draft.plan.scenes?.length)
       return <Idea key={route} item={selected} home={home} unsaved={unsaved}
         start={item=>{setSelected(item);setEditingIdea(false);}}/>;
   }

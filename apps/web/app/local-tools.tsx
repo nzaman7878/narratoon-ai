@@ -45,13 +45,22 @@ async function operation<T>(path:string,body:unknown,update:(s:string)=>void){
   }
 }
 function Setup({down}:{down:boolean}){
+  const [access,setAccess]=useState<{mock:boolean;eligible:{text:boolean;speech:boolean}}>();
   const [states,setStates]=useState<Record<string,string>>({});
   async function check(key:string){
     setStates(old=>({...old,[key]:'Checking…'}));
     const row=await request<{ready:boolean}>('/library/setup/'+key).catch(()=>null);
     setStates(old=>({...old,[key]:row?.ready?'Ready':'Needs setup'}));
   }
-  useEffect(()=>{for(const key of Object.keys(checks))void check(key);},[down]);
+  useEffect(()=>{
+    for(const key of Object.keys(checks))void check(key);
+    let live=true;
+    const update=()=>request<{adapters:NonNullable<typeof access>}>('/provider-status')
+      .then(row=>{if(live)setAccess(row.adapters);}).catch(()=>{if(live)setAccess(undefined);});
+    void update();
+    const timer=setInterval(()=>{if(!document.hidden)void update();},15000);
+    return ()=>{live=false;clearInterval(timer);};
+  },[down]);
   return <section>
     <h2>Local setup</h2><p>Use your own recordings and set timing manually, even without internet.</p>
     <div className="utilityLine"><strong>Local service</strong>{down?'Needs setup':'Ready'}</div>
@@ -63,7 +72,10 @@ function Setup({down}:{down:boolean}){
       <button className="link" disabled={states[key]==='Checking…'} onClick={()=>check(key)}>Check again</button>
     </div>)}
     <div className="utilityLine"><strong>Automatic alignment</strong>Optional · Use manual timing</div>
-    <div className="utilityLine"><strong>AI features</strong>Optional · Manual mode available</div>
+    <div className="utilityLine"><div><strong>AI features · Optional</strong>
+      <p>{access?.mock?'Local simulation only.':'Live requests disabled.'} Manual mode available.</p>
+      <p>Worker eligibility · Text {access?.eligible.text?'confirmed':'unconfirmed'} · Speech {access?.eligible.speech?'confirmed':'unconfirmed'}</p>
+    </div></div>
   </section>;
 }
 
