@@ -61,6 +61,8 @@
 .board .stage button[aria-pressed=true]{border:2px solid var(--wine)}
 .board .stage button[aria-pressed=true]:after{content:"";position:absolute;right:-4px;bottom:-4px;background:var(--wine);width:8px;height:8px}
 .board .stage .glyph{width:90%;height:auto}
+.board .stage [data-label-size=large]{font-size:18px}
+.board .stage [data-label-size=small]{font-size:12px}
 .board .stage .small .glyph{width:56%}
 .board .stage p{position:absolute;bottom:4%;left:4%;width:92%;background:var(--ink);color:var(--paper);padding:6px;text-align:center;max-height:60px;overflow:hidden;border-radius:5px}
 .board .approval{position:sticky;bottom:0;background:var(--paper);padding:14px 18px;justify-content:flex-end;border:1px solid var(--rule);border-radius:12px 12px 0 0;margin-top:24px;z-index:1}
@@ -97,3 +99,12 @@
  .board .assetGrid{gap:8px}
  .board .assetGrid button{padding:6px}
 }
+
+.board dialog:has(.revisionForm){width:min(620px,calc(100% - 32px));text-align:left}
+.board .revisionForm{display:grid;gap:14px;overflow-wrap:anywhere;margin-top:18px;white-space:normal}
+.board .revisionForm label{font-weight:600}
+.board .revisionForm textarea,.board .revisionForm select{width:100%;display:block;margin-top:6px;font-weight:400}
+.board .revisionForm input[type=checkbox]{height:18px;width:18px;margin:0 6px 0 0;vertical-align:middle;accent-color:var(--copper)}
+.board .revisionForm section{border-left:3px solid var(--copper);padding:10px 14px;background:var(--recess)}
+.board .revisionForm p{margin:4px 0}
+.board .revisionForm section small{display:inline-block;min-width:52px}

@@ -70,6 +70,16 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
 
+## Phase 4.2 conversational revisions
+
+POST P/plans accepts kind revise, provider local or gemini, current disclosure version, draftId, draftVersion, instruction (1–2,000 Unicode code points), optional sceneId and optional revisionId. Use If-Match and a fresh operation key. A preview revision must belong to this project. The local command interpreter runs in the worker without an adapter. Gemini requires an assisted draft and eligible text access.
+
+GET P/jobs/{job} returns the frozen scope and, on completion, a proposalId and review inside result. A clarification has a question and no changes. Otherwise review contains a summary, changed scene IDs and before/after values, updated speech IDs and a story-change flag.
+
+- POST P/jobs/{job}/apply accepts proposalId and the original If-Match. The server revalidates the stored edits against the source, rejects draft or title conflicts and creates a child draft. Client-supplied replacement plans are rejected.
+- POST P/jobs/{job}/discard accepts proposalId and retires the proposal without moving the draft pointer. Use the ordinary cancel route during processing.
+- Restore the preceding snapshot with the storyboard restore endpoint. Approved exports are independent of draft selection.
+
 ## Phase 4.1 language drafts
 
 The source is the current draft or a project-scoped story identified by revisionId. GET P/revisions/{revision}/plan supplies a frozen preview source. The target has language, captionScript and optional revisionId. Allowed combinations are english/latin, hindi/devanagari and hinglish/roman or hinglish/mixed.
@@ -114,7 +124,7 @@ Job status adds the frozen title, version, language, script, sceneIds, recording
 
 The generation, job status, cancel and retry routes below are implemented for local recordings. Use the header rules above. Store a fresh operation key per POST action. Keys for generation commands are scoped by project. A duplicate generation returns the original accepted job and revision IDs before checking whether the draft pointer has moved. A changed payload, target or action for the same key returns 409. The body draft pointer must match the quoted If-Match header.
 
-The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and keep its nonvisual plan content identical. A changed caption or narration currently requires story approval. A later draft save leaves the running revision unchanged.
+The worker uses the frozen plan, version pins, recording asset IDs and confirmed manual marks. A story submission creates an approved revision. A variant must name an approved story in the same project and retain its recording IDs and story content. Visual styling and minor display punctuation may reuse approval. Changed words, narration and order require story approval. A later draft save leaves the running revision unchanged.
 
 Status includes state, stage, attempt, retries, checkpoint count, safe error code, optional retry delay and the final render ID. Cancellation releases ownership before a worker can publish. Cancelling a terminal job reports its state. A paused job holds the project slot. Retry uses the same snapshot and requires a fresh key. Cancel a paused job first to submit changed input. Completed and cancelled jobs cannot restart. Planning jobs use the same status and cancellation endpoints. Disclosure version 3 covers up to two automatic transport retries per request. Provider job status includes attempt, retries, completed scene count, retryInMs, state and a safe error category. QUEUED with TRANSIENT resumes automatically. WAITING_FOR_QUOTA and NEEDS_REVIEW require explicit POST P/jobs/{job}/retry with an empty object and a fresh idempotency key. Reuse that key when reconciling the same retry. The server rejects early retries, changed draft pointers and terminal provider decisions. Cancel before editing a paused draft. A rejected request requires correction and a new action.
 

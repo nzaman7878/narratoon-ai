@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Download,History,Maximize,Minimize,Pause,Play,Volume2,VolumeX} from 'lucide-react';
 import {download,request,version,type Approved,type Opened} from './library';
+import {Revise} from './revise';
 import {ChangeLanguage} from './language-change';
 import {Modal} from './card';
 import {duration,sequence} from './story';
@@ -188,7 +189,8 @@ export function Preview({item,renderId,home}:Props){
               <button disabled={busy} className="outline" onClick={restore}>Back to edit</button></div>
           </section>:<>
             <div className="tools">
-              <button className="outline" onClick={edit}>Revise</button>
+              <Revise item={item} base={draft} scene={selected?.id} scenes={scenes}
+                revisionId={file.revisionId} disabled={busy} pause={()=>player.current?.pause()}/>
               {approved?<button className="primary" onClick={()=>setExporting(true)}>View export</button>:
                 <button className="primary" disabled={!ready||busy||!file.canApprove} onClick={approve}>Approve for export</button>}
             </div>

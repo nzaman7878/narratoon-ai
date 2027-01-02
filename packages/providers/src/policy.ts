@@ -7,7 +7,7 @@ export type Mode='manual'|'assisted';
 export type Pointer={projectId:string;draftId:string;draftVersion:number};
 export type Intent=Pointer & {operation:Operation};
 export type Decision={model:string;checkedAt:string;unbilled:boolean;freeInput:boolean;freeOutput:boolean;access:boolean};
-export type ProviderKind='mock'|'gemini';
+export type ProviderKind='mock'|'gemini'|'local';
 export type Consent=Intent & {version:string;provider:ProviderKind};
 export const channel=(op:Operation):Channel=>op==='sample'||op==='synthesize'?'speech':'text';
 export const count=(text:string)=>Array.from(text).length;
@@ -85,7 +85,7 @@ export function providerGate(read:(id:string)=>Promise<State|undefined>,adapters
       grant.projectId!==state.projectId||grant.draftId!==state.draftId||grant.draftVersion!==state.draftVersion)
       throw new Error('DISCLOSURE_REQUIRED');
     const request=minimize(payload);
-    if(repair&&(!['storyboard','brainstorm','translate'].includes(intent.operation)||repair.invalid.length>48000||
+    if(repair&&(!['storyboard','brainstorm','translate','revise'].includes(intent.operation)||repair.invalid.length>48000||
       !/^[A-Z_]{1,64}$/.test(repair.issue)))throw new Error('INVALID_INPUT');
     try{return await adapter.send(repair?{...request,repair:{invalid:repair.invalid,issue:repair.issue}}:request);}
     catch(error){

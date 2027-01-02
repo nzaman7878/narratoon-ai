@@ -10,6 +10,7 @@ import {Modal} from './card';
 import {HistoryPanel} from './history';
 import {Diagram,IconArt,VisualEditor} from './visual-editor';
 import {Narrator} from './narrator';
+import {Revise} from './revise';
 import {ChangeLanguage} from './language-change';
 import {Speech} from './speech';
 import {initial,createScene,cloneScene,layout,duration,sequence,keepCopy,names,templates,
@@ -77,6 +78,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const [importing,setImporting]=useState(false);
   const blocked=importing||invalid||!!failure||dirty||!!working||!scenes.length||!!issues.length||
     !!draft.unresolved?.length||!!pending||!!audioIssues.length;
+  const reuse=base.current.draftId===draft.draftId?draft.storyApprovalId:undefined;
   async function generate(){
     if(blocked||inFlight.current||current.current!==saved||(project.activeJob&&!project.speechJobId))return;
     const {draftId,draftVersion}=base.current;
@@ -85,7 +87,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
     inFlight.current=true;setWorking('generate');setSubmission('');
     try{
       const reply=await request<{jobId:string}>(path+'/generations','POST',
-        {draftId,draftVersion,approval:'story'},operation.current.key,base.current);
+        {draftId,draftVersion,approval:reuse?'variant':'story',storyApprovalId:reuse},operation.current.key,base.current);
       if(current.current===saved)showJob(reply.jobId);
       else setSubmission('Generation started. Save your later edits before returning to the library.');
     }catch(error){
@@ -181,7 +183,10 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
       }
       if(intent==='export'&&project.approvedExport)
         location.hash='project/'+project.id+'/render/'+project.approvedExport.renderId;
-      if(intent==='progress'&&project.latestJobId)showJob(project.latestJobId);
+      if(intent==='progress'){
+        if(project.latestJobId)showJob(project.latestJobId);
+        else if(project.lastRender)location.hash='project/'+project.id+'/render/'+project.lastRender.id;
+      }
       if(intent==='library')home();
       if(intent==='history')setModal('history');
       if(intent==='idea')editIdea({project:{...project,title:snapshot.title.trim()},
@@ -259,12 +264,12 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
           else document.getElementById('story-objective')?.focus();
         }}>Idea</button>
         <button aria-current="step" onClick={()=>document.getElementById('purpose')?.focus()}>Storyboard</button>
-        <button disabled={!project.latestJobId||!!working||invalid||conflict} onClick={()=>persist('progress')}>Preview</button>
+        <button disabled={(!project.latestJobId&&!project.lastRender)||!!working||invalid||conflict} onClick={()=>persist('progress')}>Preview</button>
         <button disabled={!project.approvedExport||!!working||invalid||conflict} onClick={()=>persist('export')}>
           Export{version(project.approvedExport?.version)}</button>
       </nav>
       {draft.voice.replacementRequired===true&&linkedClips.length<scenes.length&&<p className="banner">
-        This translation needs new audio. {draft.mode==='assisted'?'Choose a compatible narrator or import':'Import'} recordings
+        This draft needs new audio. {draft.mode==='assisted'?'Choose a compatible narrator or import':'Import'} recordings
         for the remaining {scenes.length-linkedClips.length} scenes. The original audio is in version history.
       </p>}
       {notice&&<p role="status"  className="banner">{notice}</p>}
@@ -282,6 +287,9 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         <div className="row overview">
           <h1>Storyboard</h1>
           <strong>{scenes.length} {scenes.length===1?'scene':'scenes'} · Estimated {duration(scenes.reduce((sum,row)=>sum+(audio.current.get(row.id)?.durationMs??row.estimatedDurationMs),0))}</strong>
+          {!!scenes.length&&<Revise item={item} base={base.current} scene={active}
+            scenes={scenes.map(row=>({id:row.id,title:row.purpose}))}
+            disabled={dirty||!!working||invalid||!!failure||importing}/>}
           {!!scenes.length&&addButton}
         </div>
         <div className="pair metadata">
@@ -388,9 +396,9 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
         {project.activeJob?<><small>Changes stay in a separate draft. The approved story is frozen.</small>
           <button className="primary" disabled={!!working||invalid||conflict} onClick={()=>persist('progress')}>View generation</button></>:<>
           <small>{importing||dirty||pending?'Wait for changes to save.':blocked?'Resolve story issues and confirm timing for every scene.':
-            'Approve saved draft '+base.current.draftVersion+' · '+scenes.length+' scenes · '+
+            (reuse?'Approved story · Draft ':'Approve saved draft ')+base.current.draftVersion+' · '+scenes.length+' scenes · '+
             duration(linkedClips.reduce((sum,c)=>sum+c.durationMs,0))+' recorded · Later edits stay separate.'}</small>
-          <button className="primary" disabled={blocked} onClick={generate}>Approve &amp; generate video</button>
+          <button className="primary" disabled={blocked} onClick={generate}>{reuse?'Generate updated preview':'Approve & generate video'}</button>
         </>}
       </div>
     </main>

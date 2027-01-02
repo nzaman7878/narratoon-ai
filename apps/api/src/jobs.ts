@@ -29,6 +29,11 @@ const translate=z.strictObject({
   kind:z.literal('translate'),draftId:id,draftVersion:z.int().positive(),target:targetSchema,
   version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),
 });
+const revise=z.strictObject({
+  kind:z.literal('revise'),draftId:id,draftVersion:z.int().positive(),version:z.literal(disclosureVersion),
+  instruction:z.string().trim().min(1).refine(s=>count(s)<=2000),sceneId:z.string().min(1).optional(),
+  revisionId:id.optional(),provider:z.enum(['local','gemini']),
+});
 const planning=z.strictObject({
   kind:z.enum(['brainstorm','storyboard']),draftId:id,draftVersion:z.int().positive(),
   version:z.literal(disclosureVersion),provider:z.enum(['mock','gemini']),selected:z.array(id),
@@ -37,7 +42,7 @@ const planning=z.strictObject({
 export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolean;remotePlanning:boolean;voices:{language:string;id:string}[]}>){
   const {jobs}=store;
   api.post('/projects/:project/plans',async(req,res)=>{
-    const body=z.union([planning,speech,translate]).parse(req.body);
+    const body=z.union([planning,speech,translate,revise]).parse(req.body);
     const command=action(req,body);
     const {projectId}=command;
     const {draftId,draftVersion,kind,provider,version}=body;
@@ -47,6 +52,29 @@ export function jobRoutes(api:Router,store:Store,status:()=>Promise<{mock:boolea
     if(!opened)throw new Problem(404,'UNKNOWN_RESOURCE');
     const {project,draft}=opened;
     if(project.draftId!==draftId||project.draftVersion!==draftVersion)throw new Problem(412,'STALE_DRAFT',{current:{draftId:project.draftId,draftVersion:project.draftVersion}});
+    if(body.kind==='revise'){
+      if(provider==='gemini'&&(draft.mode!=='assisted'||!(await status()).remotePlanning))
+        throw new Problem(409,'PROVIDER_DISABLED');
+      const frozen=body.revisionId?await store.library.revisions.get(projectId,body.revisionId):null;
+      if(body.revisionId&&!frozen)throw new Problem(404,'UNKNOWN_RESOURCE');
+      const source=approve(frozen?.plan??draft.plan,{...catalog,
+        sources:frozen?new Set<string>(frozen.sourceIds):sources(draft.notes)});
+      if(!source.ok)throw new Problem(422,'INVALID_STORY');
+      const {scenes}=source.value.plan;
+      let sceneId=body.sceneId;
+      const mentioned=/\bscene\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i.exec(body.instruction);
+      if(mentioned&&!/\b(move|reorder|swap)\b/i.test(body.instruction)){
+        const words='one two three four five six seven eight nine ten eleven twelve'.split(' ');
+        const value=mentioned[1]!.toLowerCase();
+        const row=scenes[(Number(value)||words.indexOf(value)+1)-1];
+        if(!row||sceneId&&row.id!==sceneId)throw new Problem(422,'SCOPE_CONFLICT');
+        sceneId=row.id;
+      }
+      if(sceneId&&!scenes.some(s=>s.id===sceneId))throw new Problem(422,'INVALID_SCOPE');
+      const scope={instruction:body.instruction,sceneId,revisionId:body.revisionId,previousTitle:project.title};
+      const consent={projectId,draftId,draftVersion,operation:body.kind,provider:body.provider,version};
+      return res.status(202).json(await jobs.plan(command,{consent,scope,selected:[]}));
+    }
     if(draft.mode!=='assisted')throw new Problem(409,'MANUAL_ONLY');
     const {objective,audience,language,captionScript,scenes,title}=draft.plan;
     const available=await status();

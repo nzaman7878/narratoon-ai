@@ -5,6 +5,7 @@ import {QueueError,type Claim} from '../../../packages/storage/src/queue.js';
 import {ProviderFailure} from '../../../packages/providers/src/policy.js';
 import {geminiSpeech,narrate} from './narration.js';
 import {geminiText} from './text.js';
+import {reviseJob} from './revisions.js';
 import {planJob} from './planning.js';
 import {workerProviders} from './providers.js';
 import {execute,PipelineError} from './pipeline.js';
@@ -31,6 +32,7 @@ async function processClaim(store:Store,claim:Claim,providers:Awaited<ReturnType
   try{
     if(claim.planning){
       if(claim.planning.voiceId)await narrate(store,claim,providers,controller.signal);
+      else if(claim.planning.consent.operation==='revise')await reviseJob(store,claim,providers,controller.signal);
       else await planJob(store,claim,providers,controller.signal);
       return;
     }

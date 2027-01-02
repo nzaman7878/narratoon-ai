@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {Consent,Repair,FailureCode} from '../../providers/src/policy.js';
 import type {mongo} from 'mongoose';
+import {storyContent,type Scope} from '../../contracts/src/revisions.js';
 import type {Target} from '../../contracts/src/translation.js';
 import type {Approval} from '../../contracts/src/index.js';
 
@@ -19,7 +20,7 @@ type Command={id:string;job:Job;revision?:Row;render?:Row}|{id:string;approval:R
 export type Claim={planning?:Planning;interrupted?:boolean;retries?:number;attempt?:number;projectId:string;jobId:string;owner:string;revisionId:string;
   inputHash:string;checkpoints:Checkpoint[]};
 type Action={projectId:string;key:string;hash:string};
-type Planning={target?:Target;consent:Consent;selected:string[];voiceId?:string;approved?:boolean;
+type Planning={scope?:Scope;target?:Target;consent:Consent;selected:string[];voiceId?:string;approved?:boolean;
   clips?:{sceneId:string;assetId:string;durationMs:number;format:'wav';confirmed:false;reviewedPhraseFallbacks:number[];
     phrases:{id:string;startMs:number|null;endMs:number|null}[]}[];
   request?:string;repair?:Repair;pending?:boolean;completed?:number;manualRetries?:number};
@@ -151,10 +152,8 @@ export function queue(db:mongo.Db){
       const storyApprovalId=approval==='story'?revisionId:action.storyApprovalId;
       if(approval==='variant'){
         const story=await revisions.findOne({projectId,_id:storyApprovalId,kind:'story'});
-        // Only a purely visual change may reuse an approved story.
-        const storyText=(s:Approval['plan'])=>JSON.stringify({...s,scenes:s.scenes.map(
-          ({objects,animations,template,...content})=>content)});
-        if(!story || !storyApprovalId || storyText(story.plan)!==storyText(plan)) reject('APPROVAL_REQUIRED');
+        if(!story||!storyApprovalId||storyContent(story.plan)!==storyContent(plan)||
+          JSON.stringify(story.voice.recordingRefs)!==JSON.stringify(draft.recordingRefs))reject('APPROVAL_REQUIRED');
       }
       const voice={...draft.voice,recordingRefs:draft.recordingRefs??[]};
       const generated=await db.collection<Row>('assets').findOne({projectId,_id:{$in:voice.recordingRefs},
@@ -385,6 +384,12 @@ export function queue(db:mongo.Db){
         return {};
       });
     },
+    async discard(projectId:string,jobId:string,proposalId:string){
+      await current(projectId);
+      const row=await jobs.updateOne({projectId,_id:jobId,kind:'revise',state:'COMPLETED','resultRef.proposalId':proposalId},
+        {$set:{resultRef:{proposalId,discarded:true}}});
+      if(!row.matchedCount)reject('UNKNOWN_RESOURCE');
+    },
     async status(projectId:string,jobId:string){
       const project=await current(projectId);
       const job=await lookup(projectId,jobId);
@@ -392,7 +397,7 @@ export function queue(db:mongo.Db){
         draftId:job.draftRef.draftId,draftVersion:job.draftRef.draftVersion,
         retries:job.retries,attempt:job.attempt,completed:job.draftRef.planning.completed??0,
         retryInMs:job.retryAfterMs&&project.activeJobId===jobId?Math.max(0,Number(project.readyAt)-Date.now()):0,
-        target:job.draftRef.planning.target,simulation:job.draftRef.planning.consent.provider==='mock',result:job.resultRef,error:job.error,recovery:undefined};
+        scope:job.draftRef.planning.scope,target:job.draftRef.planning.target,simulation:job.draftRef.planning.consent.provider==='mock',result:job.resultRef,error:job.error,recovery:undefined};
       const revision=await revisions.findOne({_id:job.revisionId,projectId},{projection:{
         number:1,'plan.title':1,'plan.language':1,'plan.captionScript':1,'plan.scenes.id':1}});
       const scenes=revision?.plan?.scenes??[];
