@@ -8,7 +8,7 @@ The [local server](../apps/api/src/server.ts) listens on `127.0.0.1:4317` with t
 
 This phase covers library and editor routes below except deletion jobs. Generation commands are described below. Local maintenance routes are documented below. The catalog returns installed visuals with empty voice and sample lists until voice eligibility is implemented. Bootstrap exposes storage startup status and local adapter flags. It makes no provider calls.
 
-- Use `application/json` for write bodies up to 2 MiB. Send disclosure acceptance as `{"version":"1"}`. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
+- Use `application/json` for write bodies up to 2 MiB. Disclosure version 2 distinguishes provider and operation. A saved disclosure preference alone cannot authorize a request. An optional language and caption script must form a supported pair. Set both on the plan or in the draft request. Include plan, notes and voice on each draft PUT. Optional fields are recordingRefs, manualTiming and unresolved. The server preserves draft mode and parent revision.
 - A missing draft precondition returns 428. A stale PUT returns 412 with `error.current`, `error.candidate` and the current ETag. Both drafts remain stored. Reload before resolving edits. Restoring a revision uses an empty object, a fresh POST key and the current draft ETag. It creates a new draft without changing the approved snapshot.
 - Project lists accept a case-insensitive title filter. Pass nextCursor as cursor. Page sizes default to 25 with a maximum of 100. Revision lists use the same cursor convention.
 - POST assets as multipart fields `file` and `role` with role `recording`. The request limit is 32 MiB including multipart overhead. Audio must decode locally as non-silent WAV or MP3 up to 90 seconds. Original filenames are discarded. GET supports a single byte range. Extension effects remain deferred.
@@ -40,7 +40,7 @@ The approved story list and approved revision restore routes remain separate. Re
 
 ### Phase 2.5 manual ideas
 
-The web client copies the last confirmed language pair from bootstrap only when creating a new project. A manual draft PUT may include `idea: {previousTitle, start}` alongside the usual fields. Send `voice.source` as `recording`. The project title and draft pointer change together only if the previous title and draft ETag still match. Incomplete ideas use the library title “Untitled video”. The title limit is 200 characters, context 2,000 and notes 20,000.
+The web client copies the last confirmed language pair from bootstrap only when creating a new project. An Idea draft PUT may include `idea: {previousTitle, start}` alongside the usual fields. Send `voice.source` as `recording`. The project title and draft pointer change together only if the previous title and draft ETag still match. Incomplete ideas use the library title “Untitled video”. The title limit is 200 characters, context 2,000 and notes 20,000.
 
 Starting requires a nonblank title and supported language pair. It saves an empty scenes array and updates the local language preference. A successful draft response with `preferenceSaved: false` means the project saved but the default could not be updated. An absent scenes field represents an idea still being edited. The manual editor does not submit provider requests.
 
@@ -69,6 +69,14 @@ In the tables P means `/projects/{projectId}`. POST commands use Idempotency-Key
 | POST P/assets | multipart file and role recording or extension effect | 201 validated asset ID, checksum, duration |
 | GET P/assets/{id} | authorized project asset | 200 or 206 playable media |
 | POST /preferences/disclosure | accepted version | 200 recorded choice |
+
+## Phase 3.1 provider safeguards
+
+GET /provider-status and bootstrap expose the disclosure version, manual availability, local simulation flag, text and speech eligibility booleans and live adapter availability. They return no provider credential, account identifier or configured model. Both live capabilities remain false in Phase 3.1.
+
+An Idea PUT may include mode in the idea object. The local blank-storyboard action requires manual mode. Topic and note limits count Unicode code points. Switching modes preserves the editor fields. Existing draft preconditions still apply.
+
+Only an API started with `--mock-providers` accepts POST P/provider-actions. Supply the matching projectId, draftId and draftVersion, operation (storyboard or sample), provider (mock) and version (2 as a string). Use the session and idempotency headers. The server derives content from the saved assisted idea or a fixed sample. A stale pointer, disabled simulation or manual draft returns 409. The response acknowledges a simulation without persisting a real consent or producing generated content. Neither bootstrap nor the disclosure preference endpoint dispatches work.
 
 ## Phase 2.10 local maintenance
 

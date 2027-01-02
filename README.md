@@ -13,6 +13,14 @@ Install dependencies with `npm ci` at the root after updating to Phase 2.4. Foll
 
 The web server proxies requests to the local API. The empty library offers a blank video and the internet example. Both save a project immediately. The library uses schematic portrait covers. Storage shows available space. Use Storage to manage disk space and backups.
 
+### Optional AI safeguards
+
+New projects start in Manual mode. Selecting AI-assisted preserves the current text. Live storyboard planning and speech remain unavailable until their respective implementation phases. No API key is needed to use manual mode.
+
+For a local simulation, start the API with `npm run api -- --mock-providers` in place of the usual API command. Use a disposable idea with synthetic text. Choose AI-assisted, enter a title and topic, select a language and wait for Saved. Simulate a storyboard request or sample. Cancel returns to the trigger. Continue manually keeps the text and hides provider actions. Continue simulation acknowledges only that action and produces no storyboard or audio. Restart the API normally to disable simulations.
+
+[Worker eligibility](docs/AI-PIPELINE.md#worker-eligibility) explains the separate text and speech flags. Keep credentials private to the worker. Setup displays eligibility independently from live availability.
+
 ### Manual Idea editor
 
 Create a video or open an unfinished manual idea. Enter a title, optionally add context, audience and reference notes, then choose English, Hindi or Hinglish. Hinglish starts in Roman script and also offers Mixed. The portrait uses a fixed example sentence. The editor uses local services only.

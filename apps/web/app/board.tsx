@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {ArrowLeft,ArrowDown,ArrowUp,Check,Copy,GripVertical,History,Plus,Trash2} from 'lucide-react';
 import {request,download,version,type Opened,type Pointer,type Clip,type TimingIssue} from './library';
+import {count} from '../../../packages/providers/src/policy';
 import {AudioEditor} from './audio-editor';
 import {Modal} from './card';
 import {HistoryPanel} from './history';
@@ -66,7 +67,7 @@ export function Board({showJob,focusScene,item,home,unsaved,editIdea,flushBoard}
   const clip=audio.current.get(active);
   const audioIssues=scenes.filter(row=>!audio.current.get(row.id)?.confirmed);
   const linkedClips=scenes.flatMap(row=>audio.current.get(row.id)??[]);
-  const invalid=!plan.title.trim()||plan.title.trim().length>200||plan.objective.length>2000;
+  const invalid=!plan.title.trim()||plan.title.trim().length>200||count(plan.objective)>2000;
   const [submission,setSubmission]=useState('');
   const operation=useRef({draft:'',key:''});
   const [importing,setImporting]=useState(false);

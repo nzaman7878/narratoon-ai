@@ -35,6 +35,15 @@
 .choices svg{flex:none;width:20px}
 .idea .start{justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:20px}
 .idea .start button{min-height:48px}
+.idea .providerInfo{display:grid;justify-items:start;gap:6px;background:var(--recess);padding:16px;border-radius:12px}
+.idea .providerInfo small{margin:0}
+.idea .providerActions{display:flex;flex-wrap:wrap;gap:8px}
+.idea .providerInfo button{white-space:normal}
+@media(max-width:759px){
+  .idea .providerActions{width:100%}
+  .idea dialog{width:100%;max-width:100%;margin:auto 0 0;inset:auto 0 0;border-radius:16px 16px 0 0}
+  .idea dialog footer button{width:100%}
+}
 .blankBoard{justify-items:start;overflow-wrap:anywhere}
 .sample{position:sticky;top:20px;padding:0 8%;width:100%;max-width:440px;margin:auto;margin-top:0}
 .sample .row{margin-bottom:12px}

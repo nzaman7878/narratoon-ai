@@ -1,4 +1,6 @@
 import {storageRoutes} from './storage.js';
+import {providerRoutes} from './providers.js';
+import {count,disclosureVersion} from '../../../packages/providers/src/policy.js';
 import {exportRoutes} from './exports.js';
 import {jobRoutes} from './jobs.js';
 import express,{type Request} from 'express';
@@ -16,18 +18,18 @@ const script=z.enum(['latin','devanagari','roman','mixed']);
 const title=z.string().trim().min(1).max(200);
 const mode=z.enum(['manual','assisted']);
 const pair={language:language.optional(),captionScript:script.optional()};
-const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).max(2000).optional()});
+const create=z.strictObject({title,mode,...pair,topic:z.string().trim().min(1).refine(v=>count(v)<=2000).optional()});
 const edit=z.strictObject({
   clips:clipList.optional(),
   storyboard:z.strictObject({previousTitle:title}).optional(),
-  idea:z.strictObject({previousTitle:title,start:z.boolean()}).optional(),
-  plan:z.unknown(),...pair,notes:z.string().max(20000),
+  idea:z.strictObject({previousTitle:title,start:z.boolean(),mode:mode.optional()}).optional(),
+  plan:z.unknown(),...pair,notes:z.string().refine(v=>count(v)<=20000),
   voice:z.record(id,z.union([z.string().max(256),z.boolean(),z.number()])),
   recordingRefs:z.array(id).optional(),manualTiming:z.record(id,z.json()).optional(),
   unresolved:z.array(z.string().max(512)).optional(),
 });
 const page=z.strictObject({cursor:id.optional(),limit:z.coerce.number().int().min(1).max(100).default(25)});
-const disclosureVersion='1';
+
 const registryVersion='1.2';
 
 function storyIssues(plan:unknown){
@@ -63,6 +65,7 @@ export function application(storage:Store){
   const {app,issue}=transport();
   const api=express.Router({caseSensitive:true});
   const post=commands();
+  const providerStatus=providerRoutes(api,storage,post);
   const {library}=storage;
   const {projects}=library;
 
@@ -113,7 +116,7 @@ export function application(storage:Store){
       voiceId:prefs?.lastVoiceId},checks:{database:!!prefs,mediaAtStartup:true,
       lowSpaceAtStartup:storage.availableBytes<256*1024*1024},
       disclosureVersion,acceptedDisclosure:prefs?.disclosureVersion===disclosureVersion,
-      adapters:{manual:true,remoteSpeech:false,remotePlanning:false},registryVersion});
+      adapters:await providerStatus(),registryVersion});
   });
   api.get('/catalog',(req,res)=>{
     const q=z.strictObject({language:language.optional(),
@@ -208,16 +211,17 @@ export function application(storage:Store){
     plan.language=body.language??plan.language;
     plan.captionScript=body.captionScript??plan.captionScript;
     checkPair(plan.language,plan.captionScript);
-    if((plan.objective?.length??0)>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
+    if(count(plan.objective??'')>2000) throw new Problem(422,'INVALID_DRAFT',{field:'objective'});
     const {draft}=await current(key);
     const idea=body.idea;
     if(body.storyboard && (idea || !plan.scenes || !plan.language || !plan.title || plan.title.length>200))
       throw new Problem(422,'INVALID_DRAFT');
     if(idea){
       const existing=readDraft(draft.plan);
-      if(draft.mode!=='manual' || !existing.ok || existing.value.scenes?.length || plan.scenes?.length ||
+      if(!existing.ok || existing.value.scenes?.length || plan.scenes?.length ||
         (plan.title?.length??0)>200 || body.voice.source!=='recording')
         throw new Problem(422,'INVALID_DRAFT');
+      if(idea.start && (idea.mode??draft.mode)!=='manual')throw new Problem(409,'MANUAL_ONLY');
       if(idea.start && !plan.title) throw new Problem(422,'INVALID_DRAFT',{field:'title'});
       if(idea.start && !plan.language) throw new Problem(422,'LANGUAGE_REQUIRED');
       if(idea.start) plan.scenes=[];
@@ -225,7 +229,7 @@ export function application(storage:Store){
     if(body.clips && (!body.storyboard||body.manualTiming||body.recordingRefs))
       throw new Problem(422,'INVALID_RECORDING');
     const audio=body.clips?await sceneAudio(library,key,plan.scenes as Parameters<typeof sceneAudio>[2],body.clips):undefined;
-    const reply=await save(key,base,{plan,mode:mode.parse(draft.mode),notes:body.notes,voice:body.voice,
+    const reply=await save(key,base,{plan,mode:idea?.mode??mode.parse(draft.mode),notes:body.notes,voice:body.voice,
       parentRevisionId:draft.parentRevisionId??undefined,recordingRefs:audio?.recordingRefs??body.recordingRefs??draft.recordingRefs,
       clips:audio?.clips??draft.clips,manualTiming:audio?.manualTiming??body.manualTiming??draft.manualTiming,unresolved:body.unresolved??draft.unresolved},200,
       idea?{from:idea.previousTitle,to:plan.title||'Untitled video'}:

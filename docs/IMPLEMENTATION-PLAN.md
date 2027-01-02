@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 2.10 implemented, untested |
-| Progress | 17 of 31 phases accepted (54.8%) |
-| Last completed | Phase 2.9 - playback, approval and verified downloads |
-| Current task | D08 approved. Phase 2.10 awaits creator acceptance. The creator handles manual testing. Assistant testing and reviews remain paused. |
-| Next implementation | Phase 3.1 - adapter policy, eligibility, consent and manual boundaries |
-| Blockers | Phase 3.1 awaits Phase 2.10 acceptance. |
+| Current stage | Phase 3.1 implemented, untested |
+| Progress | 18 of 31 phases accepted (58.1%) |
+| Last completed | Phase 2.10 - storage, cleanup, backup and restore |
+| Current task | Phase 3.1 awaits creator acceptance. Assistant testing and reviews remain paused. |
+| Next implementation | Phase 3.2 - brainstorming, planning and validation |
+| Blockers | Live eligibility is unverified. Remote access remains disabled. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -78,13 +78,13 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 | 2.7 | Accepted | Connect per-scene audition, tap timing, numeric edits and error navigation. D04, T08 | Use sample WAV, MP3 and damaged clips with alignment disabled. | Import, audition and correct a boundary. Block damaged clips and overlapping phrases. Hear the entire final word. |
 | 2.8 | Accepted | Connect approval, durable progress, cancellation and recovery screens. D05, T09–T10 | Open a complete manual storyboard. | Double-click Generate, close the tab and reopen. Rejoin one job. Edits create a later draft and leave approved input intact. |
 | 2.9 | Accepted | Build player, approval, download, checksum check and previous export access. D06–D07, T12, T14 | Disconnect the network, remove test keys and run Flow G from scratch. | Seek and approve the full preview. Download twice and compare hashes. A failed revision preserves the old download. |
-| 2.10 | Implemented, untested | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
+| 2.10 | Accepted | Add usage reports, cleanup, backup and isolated restore. D08, T15 | Use a disposable project and simulated disk limits. | Clear cache, restore a valid backup to a new ID and reject a damaged copy. Low space never replaces the approved master. |
 
 ### 3 · Optional AI
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 3.1 | Planned | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
+| 3.1 | Implemented, untested | Implement [adapter policy](AI-PIPELINE.md), eligibility, consent and manual boundaries. D02, T14, T18 | Start with mock adapters. Enable live checks only after verifying an unbilled project. | Decline disclosure and test manual mode. Confirm zero requests, including samples. Report unverified live access separately. |
 | 3.2 | Planned | Connect brainstorming, source notes, clarification, validation and one repair. D02, D04, T02, T18 | Load broad, contradictory and malformed response fixtures. | Choose an idea, inspect changed fields and force two invalid responses. Preserve the draft after one repair. |
 | 3.3 | Planned | Connect eligible speech, pronunciation rules, alignment and recording fallback. D03–D04, T07–T08 | Use listening fixtures for each language and remove one preset. | Listen to SQL and names, change pronunciation and inspect clip hashes. A missing preset offers recording without silent substitution. |
 | 3.4 | Planned | Handle short delays, daily exhaustion, rejection and late results. D05, T11, T18 | Simulate outages and quota exhaustion after scene two. | Observe at most two transient retries, manual daily retry and reuse of verified clips. Policy rejection cannot loop. |
@@ -152,6 +152,20 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 3.1 delivery - Implemented, untested
+
+Branch `phase/3.1-providers` adds [worker eligibility](AI-PIPELINE.md#worker-eligibility), separate text and speech decisions, operation-specific disclosure, saved draft mode checks and [local simulations](../README.md#optional-ai-safeguards). Manual mode remains the default. The worker requires an explicit per-run attestation for each model. Live planning and speech transports remain in Phases 3.2 and 3.3.
+
+The creator handles manual testing. Assistant testing and reviews remain paused. No build, app startup, mock runs, T14, T18 or live provider requests were performed. No billing, pricing, model access or voice eligibility was verified.
+
+### 2027-01-02 - Phase 2.10 accepted
+
+The creator accepted [79491df](https://github.com/nzaman7878/narratoon-ai/commit/79491df921a9c2dd927fb69301b1995da1ffd096), completing Milestone 2, and authorized Phase 3.1. The intervening local status note is preserved. No new manual results were reported.
+
+### 2027-01-02 - Project status check
+
+The clean local branch and remote `phase/2.10-backup` both pointed to implementation `79491df` before this documentation update. The checklist confirms 17 accepted phases out of 31. Phase 2.10 remains implemented and untested. No build, T15, app or provider checks ran. Phase 3.1 remains on hold for creator acceptance.
 
 ### 2027-01-02 - Phase 2.10 delivery - Implemented, untested
 

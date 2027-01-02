@@ -17,6 +17,8 @@ Use Mongoose with explicit schema versions. IDs are opaque strings, dates UTC, d
 | Collection | Required fields beyond id and timestamps | Indexes |
 | --- | --- | --- |
 | preferences | lastLanguage?, lastCaptionScript?, lastVoiceId?, disclosureVersion?, mediaRoot | singleton |
+| providerDecisions | channel ID, model, UTC check time, unbilled, free input, free output and access flags | latest local operator decision per channel |
+| providerStatus | worker owner, text and speech eligibility flags, updatedAt | local singleton, ignored after 30 seconds |
 | projects | title, notes, draftId, draftVersion, language?, captionScript?, approvedRevisionId?, lastGoodRenderId?, latestApprovedExportId?, activeJobId?, deletingAt?, command? | updatedAt descending |
 | drafts | projectId, version, parentRevisionId?, mode, plan, voice, recordingRefs, clips, manualTiming, unresolved | unique projectId + id + version |
 | revisions | projectId, number, parentRevisionId?, plan, language, captionScript, voice, mix, pins, inputHash, storyApprovalId, approvedAt, kind | unique projectId + number |
@@ -55,6 +57,10 @@ Support a local standalone database. Use a single atomic project update as the c
 Keep authoritative lease fields on the project alongside activeJobId and mirror them in jobs. Proposed starting values are 10 s heartbeat and 60 s lease. Use database time. Claim or reclaim with an atomic match on job ID and empty or expired lease, rotating the token. A pending publication must reconcile before reclaim. Every checkpoint records stage, input hash, artifact IDs and checksums. Recheck the lease before committing references. Lost owners can leave temporary files only.
 
 Waiting for quota and needs review retain the slot without a running lease. Release on cancellation, failure or completion. Retry requires a free slot or the same paused job. Replacing input cancels the paused operation and reserves a fresh one. Invalidate the token before stopping child processes.
+
+## Phase 3.1 provider state
+
+Provider reports and decisions contain no credentials and are outside project backups. Eligibility is advisory in the UI. The worker uses its current configuration and the persisted draft mode at dispatch. A disclosure preference records acknowledgement only. A request must have matching action-specific consent.
 
 ## Phase 2.10 maintenance
 
