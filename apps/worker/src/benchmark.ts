@@ -10,10 +10,17 @@ import {executable} from './media-tools.js';
 import {track} from './trial.js';
 
 let stage = 'setup';
-function used(dir:string):number {
+function used(dir:string,transient=false):number {
   return readdirSync(dir,{withFileTypes:true}).reduce((sum,entry)=>{
     const path = join(dir,entry.name);
-    return sum + (entry.isDirectory()?used(path):entry.isFile()?statSync(path).size:0);
+    const temporary=transient||entry.name==='temp';
+    try {
+      return sum + (entry.isDirectory()?used(path,temporary):entry.isFile()?statSync(path).size:0);
+    } catch(error) {
+      // Chrome may remove a file even during the baseline scan between runs.
+      if(temporary && ['ENOENT','EBUSY','EPERM','EACCES'].includes((error as NodeJS.ErrnoException).code??'')) return sum;
+      throw error;
+    }
   },0);
 }
 
@@ -30,6 +37,7 @@ function verify(file:string) {
 }
 
 async function run(dir:string, variant:Variant, label:string) {
+  stage='storage baseline';
   const start = performance.now();
   const elapsed = () => Math.round(performance.now()-start);
   const disk = statfsSync(dir);
@@ -38,12 +46,7 @@ async function run(dir:string, variant:Variant, label:string) {
   function sample() {
     peakSystemBytes = Math.max(peakSystemBytes,totalmem()-freemem());
     peakWorkerBytes = Math.max(peakWorkerBytes,process.memoryUsage().rss);
-    // Browser profiles can vanish while a sample is walking them.
-    try {
-      peakRunBytes = Math.max(peakRunBytes,used(dir)-initialBytes);
-    } catch (error) {
-      if (!['ENOENT','EBUSY','EPERM','EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-    }
+    peakRunBytes = Math.max(peakRunBytes,used(dir)-initialBytes);
   }
   const timer = setInterval(sample,1000);
   try {

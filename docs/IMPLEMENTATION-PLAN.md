@@ -7,12 +7,12 @@
 | Field | Current status |
 | --- | --- |
 | Project | Narratoon AI |
-| Current stage | Phase 5.1 local regression run delivered, partial coverage |
-| Progress | 25 of 31 phases accepted (80.6%) |
-| Last completed | Phase 4.3 - selective regeneration and preview corrections |
-| Current task | Await creator decision on [regression results](#2027-01-02---phase-51-offline-regression-results). Testing and reviews paused. |
-| Next implementation | Phase 5.2 - quality evaluation after 5.1 acceptance |
-| Blockers | Device, accessibility and recovery cases remain open. Live eligibility is unverified. |
+| Current stage | Phase 5.2 local evaluation delivered, MVP release on hold |
+| Progress | 26 of 31 phases accepted (83.9%) |
+| Last completed | Phase 5.1 - offline regressions, remaining manual checks deferred |
+| Current task | Await creator decision on [Phase 5.2 results](#2027-01-02---phase-52-quality-results-and-release-hold). Reviews paused. |
+| Next implementation | Address the quality gaps before release. Phase 6.1 requires separate authorization. |
+| Blockers | All 20 mock topics fell short of 60 seconds. Creator ratings, approved exports, phone checks and live eligibility remain open. |
 | Last updated | 2027-01-02 |
 
 Refresh this dashboard when a phase starts and after every phase delivery, fix, requested verification and review, including change requests and acceptance decisions. Update the date and all affected fields alongside the checklist and [review log](#review-log) in the same commit. Count only phases explicitly accepted by the creator. Keep the current task and next implementation separate while review is pending.
@@ -102,8 +102,8 @@ Each phase inherits the accepted setup from prior phases. Use disposable test da
 
 | ID | Status | Implementation and checks | Setup for review | Manual action and expected result |
 | --- | --- | --- | --- | --- |
-| 5.1 | Partial coverage | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
-| 5.2 | Planned | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
+| 5.1 | Accepted, manual checks deferred | Freeze the candidate and run T01–T18 from the [test matrix](TESTING-PLAN.md). | Use clean local data, simulated providers and separate eligible live runs. | Review each result and reproduce any failure. Require no lost work, invalid exports, paid calls or broken manual workflow. |
+| 5.2 | Release held, awaiting creator decision | Evaluate the 20 topics, repeats, phone playback and measured system requirements. | Use the frozen candidate, score sheet, target phone and benchmark PC. | Check at least 16/20 usable within two rounds, ≥95% valid generation success, median active time ≤10 min and every export in range with matching bytes. Record the release decision. |
 
 ### 6 · Personal V1 extension
 
@@ -152,6 +152,74 @@ Use the suggested subject when it accurately describes the delivered change. Inc
 | 6.3 | `phase/6.3-mix` | `feat(audio): mix effects locally without shifting the timeline` |
 
 ## Review log
+
+### 2027-01-02 - Phase 5.2 quality results and release hold
+
+The creator accepted [Phase 5.1 at bb99b7b](https://github.com/nzaman7878/narratoon-ai/commit/bb99b7b21f1d3698f34fa0a83fd7c65fa389bd63) with the remaining manual checks deferred. That revision is the frozen application candidate. Only Phase 5.2 tests ran. Reviews remain paused.
+
+**Release decision — hold the MVP.** The offline simulator produced no full-length videos for the [20 fixed topics](TESTING-PLAN.md#evaluation-set). The separate internet benchmark passed media checks. It cannot establish creator acceptance, real provider performance or phone playback.
+
+| Gate | Observed result |
+| --- | --- |
+| At least 16 of 20 usable within two rounds | 0 of 20 demonstrated. All 20 incomplete cases count as unusable. Zero creator ratings, zero edit rounds. |
+| At least 95% generation success | No creator-approved inputs. Rate undefined. All 20 stopped at duration preflight. Three repeats are excluded. |
+| Median active creator time at most 10 minutes | No observed creator sessions. Render waits are excluded. |
+| 60–90 seconds and matching approved downloads | No approved topic exports to compare. Five separate 64-second benchmark files passed media validation. |
+| No paid calls | Passed. Only local simulations and synthesis ran. Live eligibility remains unverified. |
+| Phone and human timing checks | Pending on the target phone. No hand marks or subjective ratings assumed. |
+
+#### Topic results
+
+Each cell shows the fixture ID and measured speech length in seconds after rounding each clip up to a frame. The planner made one mock request per input, with no repair retries. Each draft used hook, process flow and takeaway templates version 1.2 with local eSpeak NG 1.0.2. The test reimported the first four sets of generated WAVs to verify decoding in all modes. Personal recordings were excluded.
+
+| English | Hindi | Roman Hinglish | Mixed Hinglish |
+| --- | --- | --- | --- |
+| Q01 Internet 8.10 | Q02 Photosynthesis 7.83 | Q03 Bicycle brakes 7.80 | Q04 Water cycle 7.67 |
+| Q05 RAM and storage 8.17 | Q06 Renewable energy 7.63 | Q07 Evaporation and boiling 8.40 | Q08 Solar and wind 8.20 |
+| Q09 Butterfly life cycle 8.17 | Q10 Seed germination 7.77 | Q11 Parcel delivery 8.07 | Q12 Moon phases 7.60 |
+| Q13 Feedback loops 7.80 | Q14 Coin probability 8.20 | Q15 Sorting 8.00 | Q16 Thermostat 8.17 |
+| Q17 SQL acronyms 7.97 | Q18 Kilometres and metres 8.20 | Q19 25% of 80 8.60 | Q20 Sample counts 10, 20 and 30 — 9.37 |
+
+Internet repeats measured R01 Hindi 8.00 s, R02 Roman 8.10 s and R03 mixed 8.10 s. All three stopped at the same gate. The mock planner uses three generic English questions or statements even when a different language is requested. Actual synthesized lengths were 228–281 frames against a minimum of 1,800. The scheduler correctly refused to fill the gap. No script was padded or substituted. The test uses in-memory job storage and simulated consent for synthetic clips only.
+
+Four of five controls behaved as expected. Vague and conflicting topics prompted clarification. Oversized input was blocked before dispatch. A notation case with a name, a large number and mixed units reached a plan, with semantic accuracy unassessed. An unsupported request for a live 3D map received a generic plan without clarification. The first run recorded these failures. The test now exits with a failing status for blocked drafts or unexpected controls. A repeat produced identical result data.
+
+#### Playback and hardware
+
+Windows 11 x64 build 26300, AMD Ryzen 5 5600H, 15.35 GiB usable RAM and 28.64 GiB initially free on disk. Chrome used SwiftShader with two rendering workers and software H.264. These results cover one workstation. Minimum and recommended hardware remain unestablished.
+
+| Scripted internet run | Preview s | First frame s | Alignment ms | Export s | Through validation s | Peak system GiB | Worker MiB | Run growth MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| English cold | — | 23.0 | 12.2 | 164.7 | 166.9 | 12.28 | 928 | 121 |
+| English warm | 24.3 | 23.4 | 11.6 | 165.3 | 167.4 | 12.04 | 862 | 104 |
+| Hindi | 20.6 | 21.2 | 11.8 | 162.9 | 165.0 | 11.87 | 817 | 114 |
+| Roman Hinglish | 20.4 | 23.3 | 11.6 | 165.7 | 167.8 | 11.48 | 821 | 110 |
+| Mixed Hinglish | 12.8 | 14.8 | 12.9 | 157.6 | 159.7 | 12.13 | 781 | 115 |
+
+Cold starts a worker with existing OS caches. Preview measures setup through one half-size still. Mixed reuses Roman speech. Alignment measures energy detection within known slots. Peak system usage includes unrelated processes. Worker RSS excludes child processes. Disk growth and RAM are sampled, so short peaks may be missed.
+
+The first preview attempt stopped after Roman. The exact cause was unconfirmed. The benchmark now tolerates disappearing browser files during baseline and periodic storage sampling and identifies the baseline stage separately. A fresh preview run passed all four modes.
+
+All five scripted outputs passed 1080 × 1920, 30 fps, H.264, mono 48 kHz AAC, frame timestamp and audio checks. English runs were byte-identical. The two Hinglish versions shared encoded AAC and cue frames. Caption panel visibility matched all 9,600 frames. All 120 decoded speech starts and 40 packet appearances matched their expected frames using the fixed-slot detector and pixel probes. No automated outlier exceeded 200 ms. These checks cannot establish intelligibility, glyph quality or semantic alignment.
+
+#### Reproduction and manual evidence
+
+Run from the repository root with installed dependencies and local Chrome. Use the full run directory printed by the benchmark in the last command. Keep generated data under ignored `renders/`.
+
+```powershell
+npm.cmd run build
+node tests/quality.mjs
+node dist/apps/worker/src/benchmark.js --preview
+node dist/apps/worker/src/benchmark.js
+node tests/playback.mjs renders/internet-<full-run-id>
+```
+
+The [topic test](../tests/quality.mjs) writes local results and a scorecard in a new quality directory. Its exit code is 1 for this candidate. The [playback check](../tests/playback.mjs) writes local checksums, cue results and a cue sheet alongside the five videos. The phase run used a fresh full benchmark followed by the preview retry. No regression suite or live provider test ran.
+
+For manual checks, play the four language files on the target phone through the last word. Check contrast, caption clipping, pronunciation and repeated or missing speech. In the cue sheet record heard phrase starts, observed packet starts and any intentional offsets in milliseconds for scenes 1, 4 and 8. Flag absolute differences over 200 ms after offsets. Keep any phone evidence private.
+
+Before reconsidering release, use complete localized scripts and eligible narration, rerun the same topics without substitutions, and retain original failures. Record creator approvals, active seconds excluding waits, revisions, usability and approved/downloaded hashes separately for each case. Resolve or explicitly account for deferred Phase 5.1 checks. Phase 6.1 remains outside the MVP and needs separate authorization.
+
 
 ### 2027-01-02 - Phase 5.1 offline regression results
 
